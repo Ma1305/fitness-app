@@ -1,0 +1,20 @@
+# dependencies
+node_modules/
+
+# local tooling and editor state
+.claude/
+.vscode/
+.idea/
+.DS_Store
+
+# firebase emulator and cache
+.firebase/
+*-debug.log
+firebase-debug.*.log
+ui-debug.log
+
+# secrets and local env (nothing here is committed)
+.env
+.env.*
+*.pem
+serviceAccount*.json

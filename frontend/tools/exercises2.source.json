@@ -1,0 +1,2177 @@
+{
+  "exercises": [
+    {
+      "name": "Ab Crunch Machine",
+      "equipment": "machine",
+      "category": "core",
+      "primary": ["abs"],
+      "secondary": ["obliques"],
+      "movement": "core",
+      "aliases": ["abs machine", "crunch machine", "seated crunch machine", "abdominal machine"],
+      "setup": "Adjust the seat so the machine's pivot lines up with the bottom of your rib cage and the pads sit on your upper chest or shoulders, with feet secured under the rollers or flat on the floor. Start with a light plate and add weight only once you can feel the abs, not the arms, moving the load.",
+      "cues": [
+        "Rest your hands lightly on the grips or pads; they are for balance, not for pulling.",
+        "Exhale and curl your rib cage down toward your pelvis, rounding the upper back.",
+        "Pause a second in the fully crunched position and squeeze the abs.",
+        "Return slowly under control without letting the plates touch down between reps.",
+        "Keep the neck neutral; look at a point on the floor in front of you rather than tucking the chin to the chest."
+      ],
+      "mistakes": [
+        "Pulling with the arms — the abs stop doing the work and the shoulders and hip flexors take over; lighten the load and let the arms rest passively on the pads.",
+        "Pivot set at the wrong height — the machine bends you at the hips instead of the spine; raise or lower the seat until the pivot sits at the bottom of the ribs.",
+        "Rocking with momentum and slamming the stack — drops tension off the abs and jars the lower back; use a 2-3 second lowering phase and stop just above the stack.",
+        "Loading too heavy and shortening the range — turns a full crunch into a tiny shrug; pick a load that lets you round fully through the trunk on every rep."
+      ],
+      "tips": "Spinal flexion under controlled load is safe for healthy people; if you feel it in the lower back or neck, drop the weight and re-check the seat height.",
+      "repRange": [10, 15],
+      "unilateral": false,
+      "sources": [
+        "https://gravitus.com/guides/exercises/abdominal-crunch-machine/",
+        "https://www.hamiltonhomefitness.com/ab-machine-mistakes",
+        "https://www.researchgate.net/publication/232156729_To_Crunch_or_Not_to_Crunch_An_Evidence-Based_Examination_of_Spinal_Flexion_Exercises_Their_Potential_Risks_and_Their_Applicability_to_Program_Design"
+      ]
+    },
+    {
+      "name": "Torso Rotation Machine",
+      "equipment": "machine",
+      "category": "core",
+      "primary": ["obliques"],
+      "secondary": ["abs", "lower-back"],
+      "movement": "core",
+      "aliases": ["rotary torso", "oblique machine", "twist machine", "seated torso twist"],
+      "setup": "Set the seat so the pads sit at shoulder height (not on the chest) and select the direction of rotation on the dial before you sit in. Start with a light plate; the obliques respond to control and a pause, not heavy loads.",
+      "cues": [
+        "Sit tall with the chest against the pad, hips and knees locked into the machine.",
+        "Brace, then rotate the ribs away from the start position through the upper back; the hands only guide the handles.",
+        "Turn only as far as you can without the hips or pelvis shifting, and pause at the end range.",
+        "Come back slowly and stop just before the plates touch so the obliques stay loaded.",
+        "Finish all reps on one side, reset the dial, then repeat on the other side."
+      ],
+      "mistakes": [
+        "Cranking the handles with the arms — the obliques barely work; lighten the load and think hands guide, ribs turn.",
+        "Letting the hips rotate or tilt with the torso — moves the twist into the lumbar spine; keep the pelvis pinned and rotate from the ribcage.",
+        "Letting the stack bang down between reps — dumps tension and jolts the lower back; keep the weight slightly elevated the whole set.",
+        "Loading too heavy and rushing — produces hip rocking and lumbar rotation; use moderate weight, slow tempo and a pause."
+      ],
+      "tips": "Skip this if you have a current lower-back disc issue or the rotation reproduces pain; a Pallof press or cable chop gives similar work with less lumbar twist.",
+      "repRange": [10, 15],
+      "unilateral": true,
+      "sources": [
+        "https://bodybuilding-wizard.com/seated-rotary-torso-machine/",
+        "https://www.skelcore.com/blogs/news/torso-rotation-machine-building-a-strong-mobile-core-for-real-world-performance"
+      ]
+    },
+    {
+      "name": "Back Extension",
+      "equipment": "machine",
+      "category": "compound",
+      "primary": ["glutes", "hamstrings", "lower-back"],
+      "secondary": ["hip-adductors"],
+      "movement": "hinge",
+      "aliases": ["hyperextension", "45 degree back extension", "roman chair", "hyper"],
+      "setup": "Set the hip pad so its top edge sits 2-3 inches below your hip crease, letting the pelvis hinge freely over the edge; hook your heels under the foot rollers with feet flat. Cross your arms over the chest or hold a plate against it.",
+      "cues": [
+        "Hinge at the hips and lower until you feel a full stretch in the hamstrings and glutes.",
+        "Drive the hips into the pad and squeeze the glutes to lift back up to a straight line from head to heels.",
+        "For a glute focus, turn the feet out slightly, keep a soft round in the upper back and tuck the pelvis at the top.",
+        "For an erector focus, keep the spine neutral throughout and stop when the body is in line with the legs.",
+        "Control the lowering phase; do not drop into the bottom."
+      ],
+      "mistakes": [
+        "Rising past the straight line into lumbar hyperextension — the lower back, not the glutes, finishes the rep; stop when the body is in line with the legs and squeeze the glutes.",
+        "Pad set too high across the belly — locks the hips and turns it into a pure spinal extension; drop the pad below the hip crease.",
+        "Bouncing out of the bottom — loses the eccentric work and jars the back; lower for 2-3 seconds and pause.",
+        "Adding weight before owning bodyweight — most people can get a hard glute stimulus with sets of 15-30 bodyweight reps; hold a plate or band only once those are easy."
+      ],
+      "tips": "Bret Contreras rates the 45-degree hyper among the best glute builders; a 3x20-30 bodyweight finisher with 45 s rest is an easy way to use it.",
+      "repRange": [10, 15],
+      "unilateral": false,
+      "sources": [
+        "https://bretcontreras.com/back-extensions/",
+        "https://bretcontreras.com/industry-rant-back-extensions-reverse-hypers/",
+        "https://builtwithscience.com/fitness-tips/best-glutes-exercises/"
+      ]
+    },
+    {
+      "name": "Chest-Supported Machine Row",
+      "equipment": "machine",
+      "category": "compound",
+      "primary": ["upper-back", "lats"],
+      "secondary": ["rear-delts", "biceps", "forearms"],
+      "movement": "horizontal-pull",
+      "aliases": ["seated row machine", "machine row", "hammer strength row", "chest supported row"],
+      "setup": "Adjust the seat so the handles arrive at your lower ribs, not your shoulders, when you row, and the chest pad supports your sternum with the feet planted. Take a neutral or overhand grip depending on the handles available.",
+      "cues": [
+        "Keep the chest glued to the pad for the whole set.",
+        "Start by pulling the shoulder blades back and down, then drive the elbows toward your hips.",
+        "Pause with the handles at the ribs and squeeze the mid-back.",
+        "Let the arms extend fully and the shoulder blades glide forward at the start for a full stretch.",
+        "Keep the elbows tucked at roughly 30-45 degrees, not flared to the sides."
+      ],
+      "mistakes": [
+        "Lifting the chest off the pad to heave the weight — turns the row into a back-arch; lighten the load and keep the sternum on the pad.",
+        "Pulling with the arms and never retracting the shoulder blades — biceps burn, back does little; think elbows to hips and blades together.",
+        "Flaring the elbows and pulling high to the chest — shifts work to the rear delts and traps; pull to the lower ribs with elbows tucked.",
+        "Seat set too high or low — handles land at the wrong height and the row becomes a shrug or a pulldown; set the handles level with the lower chest."
+      ],
+      "tips": "One of the safest heavy rows for the lower back, so it is a good place to push effort close to failure.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://learn.athleanx.com/articles/back-for-men/chest-supported-row",
+        "https://www.repbro.app/blog/ex-chest-supported-row-mistakes"
+      ]
+    },
+    {
+      "name": "Reverse Pec Deck",
+      "equipment": "machine",
+      "category": "isolation",
+      "primary": ["rear-delts"],
+      "secondary": ["upper-back"],
+      "movement": "isolation",
+      "aliases": ["rear delt machine", "reverse fly machine", "rear delt fly machine", "pec deck reverse"],
+      "setup": "Set the handles in the rear-delt position (close together in front) and the seat so the handles are at shoulder height with your chest against the pad. Choose a light load; this is an isolation movement.",
+      "cues": [
+        "Sit with the chest on the pad, shoulders down away from the ears.",
+        "Keep a slight, fixed bend in the elbows and lead the movement with the elbows, not the hands.",
+        "Open the arms out in a wide arc until they are in line with the body, and pause briefly.",
+        "Return slowly, keeping tension on the rear delts rather than letting the plates stack.",
+        "Keep the neck neutral and eyes forward."
+      ],
+      "mistakes": [
+        "Going too heavy and swinging — momentum moves the weight and the rear delts get little work; drop the load and slow the tempo.",
+        "Shrugging the shoulders up — shifts the work onto the upper traps; keep the shoulders down and back.",
+        "Pulling the arms far behind the body or bending the elbows into a row — turns it into a row for the mid-back; stop when the arms are in line with the torso.",
+        "Wrong seat height — handles above or below the shoulders change the line of pull; set them level with the shoulders."
+      ],
+      "tips": "Rear delts recover quickly and tolerate high reps, so this pairs well as a finisher after pressing days.",
+      "repRange": [12, 20],
+      "unilateral": false,
+      "sources": [
+        "https://www.setforset.com/blogs/news/reverse-pec-deck-fly",
+        "https://fitnessvolt.com/reverse-pec-deck-fly/"
+      ]
+    },
+    {
+      "name": "Cable Crossover",
+      "equipment": "cable",
+      "category": "isolation",
+      "primary": ["chest"],
+      "secondary": ["front-delts"],
+      "movement": "isolation",
+      "aliases": ["cable fly", "cable chest fly", "standing cable fly", "crossover"],
+      "setup": "Set both pulleys at roughly shoulder height (higher biases the lower chest, lower biases the upper chest) and take a handle in each hand. Stand centred in a staggered stance a step in front of the machine with a slight forward lean.",
+      "cues": [
+        "Pull the shoulders back and down and keep the chest proud before you start.",
+        "Keep a slight, fixed bend in the elbows and sweep the arms together in a wide arc.",
+        "Think about bringing the upper arms toward each other, not pushing the handles forward.",
+        "Squeeze the chest as the hands meet in front of the sternum, then open back up slowly.",
+        "Stop the stretch when the hands are roughly in line with the shoulders; do not let the stack yank the arms behind you."
+      ],
+      "mistakes": [
+        "Bending and straightening the elbows — makes it a press and shifts work to the triceps; lock in the elbow angle and move only at the shoulder.",
+        "Letting the shoulders roll forward at the finish — reduces chest tension and stresses the shoulder; keep the shoulder blades back throughout.",
+        "Using too much weight and leaning the whole body into it — turns it into a momentum push; lighten the load and keep the torso still.",
+        "Opening the arms far behind the torso — strains the front of the shoulder; stop the stretch around shoulder line."
+      ],
+      "tips": "Cross the hands past each other at the finish only if the shoulders stay back; otherwise just bring the handles together.",
+      "repRange": [10, 15],
+      "unilateral": false,
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library/cable-crossover",
+        "https://www.gymnoteplus.com/blog/how-to-cable-fly"
+      ]
+    },
+    {
+      "name": "Cable Pull-Through",
+      "equipment": "cable",
+      "category": "compound",
+      "primary": ["glutes", "hamstrings"],
+      "secondary": ["lower-back"],
+      "movement": "hinge",
+      "aliases": ["pull through", "rope pull through", "cable hip hinge", "glute pull through"],
+      "setup": "Set the pulley to its lowest position with a rope attachment, face away from the machine and reach between your legs to hold the rope. Walk out until the stack is lifted, feet a bit wider than hip width.",
+      "cues": [
+        "Keep the arms straight and relaxed; they are just hooks for the rope.",
+        "Push the hips back and let the rope travel between the legs, knees only slightly bent, back flat.",
+        "Stop when you feel a strong stretch in the hamstrings, then drive the hips forward.",
+        "Squeeze the glutes hard at the top and stand tall without leaning back.",
+        "Keep the whole foot on the floor and the weight over mid-foot."
+      ],
+      "mistakes": [
+        "Bending the knees a lot and squatting the weight — shifts work onto the quads; keep the shins vertical and hinge from the hips.",
+        "Pulling with the arms — turns it into a row; keep the elbows straight and let the hips do the lifting.",
+        "Hyperextending the lower back at the top — the erectors finish instead of the glutes; stand tall and squeeze the glutes, ribs down.",
+        "Rounding the back at the bottom — usually means too much weight or too deep; shorten the range to where the back stays flat."
+      ],
+      "tips": "A good way to learn the hip hinge before deadlifts or kettlebell swings, and easy to take close to failure safely.",
+      "repRange": [10, 15],
+      "unilateral": false,
+      "sources": [
+        "https://legionathletics.com/cable-pull-through/",
+        "https://learn.athleanx.com/articles/legs-for-men/how-to-do-the-cable-pull-through"
+      ]
+    },
+    {
+      "name": "Cable Glute Kickback",
+      "equipment": "cable",
+      "category": "isolation",
+      "primary": ["glutes"],
+      "secondary": ["hamstrings"],
+      "movement": "isolation",
+      "aliases": ["cable kickback", "glute kickback", "cable hip extension", "donkey kick cable"],
+      "setup": "Set the pulley low and strap an ankle cuff to one leg, then face the machine holding the frame for balance. Hinge slightly forward at the hips so the cable line of pull runs roughly perpendicular to the shin at the start.",
+      "cues": [
+        "Start with the working knee slightly bent and the foot just in front of the standing leg.",
+        "Drive the heel back and up by squeezing the glute, not by arching the back.",
+        "Stop where the glute is fully contracted and the hip is extended, and pause for a second.",
+        "Return under control to a stretched position in front of the body.",
+        "Keep the hips square and the standing leg soft."
+      ],
+      "mistakes": [
+        "Arching the lower back to kick higher — the extra range comes from the spine, not the hip; keep the ribs down and stop when the hip is fully extended.",
+        "Using too much weight and swinging the leg — momentum replaces glute tension; lighten the load and slow both phases.",
+        "Rotating the hips open — shifts work off the glute max; keep the pelvis facing the machine.",
+        "Standing bolt upright with a straight leg — shortens the range and moment arm; hinge slightly forward with a soft knee so the glute is loaded through the whole arc."
+      ],
+      "tips": "Best used at the end of a session for high-quality reps with a strong squeeze rather than heavy progressive loading.",
+      "repRange": [12, 20],
+      "unilateral": true,
+      "sources": [
+        "https://bretcontreras.com/how-to-design-an-optimal-glute-training-program/",
+        "https://sweat.com/exercises/cable-kickback"
+      ]
+    },
+    {
+      "name": "Glute-Ham Raise",
+      "equipment": "machine",
+      "category": "compound",
+      "primary": ["hamstrings", "glutes"],
+      "secondary": ["lower-back", "calves"],
+      "movement": "hinge",
+      "aliases": ["ghr", "glute ham developer", "ghd", "ghr machine"],
+      "setup": "Adjust the foot plate so your knees sit just behind the top of the knee pad and your feet are firmly locked between the rollers. Start with the body horizontal, forming a straight line from knees to head.",
+      "cues": [
+        "Squeeze the glutes and brace so the hips stay locked; move only at the knees.",
+        "Lower slowly under control until the body is straight and near horizontal, or as far as you can control.",
+        "Pull with the hamstrings and dig the toes into the plate to curl yourself back up.",
+        "Keep knees, hips and shoulders in one line the whole way; think of a rigid plank.",
+        "Finish upright without arching the lower back."
+      ],
+      "mistakes": [
+        "Folding at the hips on the way up — it becomes a back extension and the hamstrings are unloaded; keep the hips extended and curl from the knees.",
+        "Hyperextending the lumbar spine to finish — strains the lower back; squeeze the glutes and stop at a straight line.",
+        "Dropping into the bottom and bouncing — removes the eccentric stimulus; lower for 3-5 seconds.",
+        "Knees set too far in front of the pad — the pad pushes into the thigh and limits knee flexion; set the knees just behind the top of the pad."
+      ],
+      "tips": "If you cannot complete a full rep, do eccentric-only reps, push off a box with the hands, or use a band for assistance and build from there.",
+      "repRange": [6, 10],
+      "unilateral": false,
+      "sources": [
+        "https://www.syattfitness.com/conditioning/glute-ham-raise-progression/",
+        "https://www.muscleandstrength.com/exercises/glute-ham-raise"
+      ]
+    },
+    {
+      "name": "Calf Press on Leg Press",
+      "equipment": "machine",
+      "category": "isolation",
+      "primary": ["calves"],
+      "secondary": [],
+      "movement": "isolation",
+      "aliases": ["leg press calf raise", "calf press", "calf raise on leg press", "sled calf raise"],
+      "setup": "Sit in the leg press with the back flat against the pad, place only the balls of the feet on the bottom edge of the platform about hip width apart, and release the safeties. Keep the knees straight but not locked, with a soft 5-10 degree bend.",
+      "cues": [
+        "Lower the heels slowly until you feel a deep stretch in the calves.",
+        "Pause in the stretched position for a second rather than bouncing.",
+        "Push through the balls of the feet and rise as high onto the toes as you can.",
+        "Hold the top for a second, then take 2-3 seconds down.",
+        "Keep the knee angle fixed; only the ankles move."
+      ],
+      "mistakes": [
+        "Loading too heavy and moving only an inch — the calves need full range to grow; drop the weight until you can stretch fully and rise fully.",
+        "Bouncing out of the bottom — uses the tendon stretch rather than the muscle; pause at the bottom.",
+        "Letting the knees bend and straighten — the quads press the sled; keep the knees fixed and move only the ankles.",
+        "Feet placed too far onto the platform — limits heel drop; use just the balls of the feet on the edge."
+      ],
+      "tips": "Always keep the safety stops engaged so the sled cannot come down on you if a foot slips.",
+      "repRange": [10, 15],
+      "unilateral": false,
+      "sources": [
+        "https://www.ritfitsports.com/blogs/article/leg-press-calf-raise-setup-form-and-growth-plan",
+        "https://www.hevyapp.com/exercises/how-to-calf-press-machine/"
+      ]
+    },
+    {
+      "name": "Smith Machine Bench Press",
+      "equipment": "machine",
+      "category": "compound",
+      "primary": ["chest"],
+      "secondary": ["front-delts", "triceps"],
+      "movement": "horizontal-push",
+      "aliases": ["smith bench", "smith press", "smith machine chest press", "smith machine bench"],
+      "setup": "Position a flat bench so the bar travels over your mid to lower chest when you lie down, and set the safety stops just below chest level. Grip a little wider than shoulder width with thumbs wrapped, and unrack by rotating the hooks.",
+      "cues": [
+        "Pull the shoulder blades together and down, plant the feet and keep a modest arch.",
+        "Lower the bar under control to the lower chest with elbows at roughly 45-75 degrees from the torso.",
+        "Touch the chest lightly, then press back up along the rails.",
+        "Keep the wrists stacked over the elbows and the forearms vertical.",
+        "Finish with the arms straight; a full lockout is fine."
+      ],
+      "mistakes": [
+        "Bench in the wrong spot so the bar lands on the neck or belly — the fixed path forces the shoulders into a bad position; slide the bench until the bar touches the lower chest.",
+        "Bouncing the bar off the chest — the rails let you cheat the bottom; pause lightly on the chest.",
+        "Flaring the elbows straight out — stresses the shoulder; tuck them slightly.",
+        "Letting the shoulder blades roll forward at the top — the shoulders take over; keep them pinned to the bench."
+      ],
+      "tips": "Set the safety stops so you can lower the bar onto them if a rep fails; because of the fixed path it is a good option for training close to failure without a spotter.",
+      "repRange": [6, 10],
+      "unilateral": false,
+      "sources": [
+        "https://repfitness.com/blogs/training/smith-machine-bench-press",
+        "https://www.setforset.com/blogs/news/smith-machine-bench-press"
+      ]
+    },
+    {
+      "name": "Smith Machine Incline Press",
+      "equipment": "machine",
+      "category": "compound",
+      "primary": ["chest", "front-delts"],
+      "secondary": ["triceps"],
+      "movement": "horizontal-push",
+      "aliases": ["smith incline", "smith incline bench", "smith machine incline bench press", "incline smith press"],
+      "setup": "Set an adjustable bench to 30-45 degrees and slide it so the bar lands on your upper chest between the nipple line and collarbones, then set the safety stops just below that point. Grip just outside shoulder width so the forearms are vertical at the bottom.",
+      "cues": [
+        "Pin the shoulder blades back and down before unracking.",
+        "Lower the bar for 2-3 seconds to the upper chest with elbows about 45 degrees from the torso.",
+        "Press straight up along the rails and exhale.",
+        "Keep the feet planted and the hips on the bench.",
+        "Use a full range: touch the chest and straighten the arms."
+      ],
+      "mistakes": [
+        "Bench too steep — above about 45 degrees the front delts dominate; use 30-45 degrees.",
+        "Bench positioned so the bar hits the throat or mid chest — breaks the pressing groove; move the bench until the bar meets the upper chest.",
+        "Half reps with too much weight — less muscle worked; lower the load and touch the chest every rep.",
+        "Bouncing off the chest — loses tension and can bruise the sternum; pause lightly."
+      ],
+      "tips": "Set the safeties one notch below chest height so a failed rep just settles on the stops.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://www.majorfitness.com/blogs/wiki/how-to-do-incline-bench-press-on-smith-machine-a-step-by-step-guide",
+        "https://repfitness.com/blogs/training/smith-machine-bench-press"
+      ]
+    },
+    {
+      "name": "T-Bar Row",
+      "equipment": "barbell",
+      "category": "compound",
+      "primary": ["upper-back", "lats"],
+      "secondary": ["biceps", "rear-delts", "lower-back", "forearms"],
+      "movement": "horizontal-pull",
+      "aliases": ["t bar row", "landmine row", "t-bar rows", "chest supported t-bar row"],
+      "setup": "Load one end of a barbell in a landmine (or use a T-bar station) and straddle the bar with a V-handle hooked under it. Hinge to roughly 45 degrees with knees soft, back flat and the bar hanging at arm's length.",
+      "cues": [
+        "Brace and keep the torso angle fixed for the whole set.",
+        "Drive the elbows back and up toward the hips, keeping them close to the body.",
+        "Pull the handle to the upper stomach and squeeze the shoulder blades together.",
+        "Lower under control to a full stretch without rounding the upper back.",
+        "Think of the hands as hooks; the back does the pulling."
+      ],
+      "mistakes": [
+        "Standing up with the weight or rocking the torso — turns the row into a hip hinge and unloads the lats; lighten the weight and keep the chest angle constant.",
+        "Rounding the lower back — loads the spine instead of the back muscles; hinge with a flat back and stop the set when it can no longer be held.",
+        "Flaring the elbows wide — shifts the work to the rear delts and stresses the shoulder; keep the elbows tucked.",
+        "Going too heavy and using the biceps and lower back — quality of contraction matters more; pick a load you can pause at the top."
+      ],
+      "tips": "A more upright torso targets the upper back and traps; closer to parallel targets the lats.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://www.hevyapp.com/exercises/how-to-t-bar-row/",
+        "https://learn.athleanx.com/articles/back-for-men/how-to-do-t-bar-rows",
+        "https://muscularstrength.com/article/six-dumbest-t-bar-row-mistakes-sabotaging-back-growth"
+      ]
+    },
+    {
+      "name": "Machine Preacher Curl",
+      "equipment": "machine",
+      "category": "isolation",
+      "primary": ["biceps"],
+      "secondary": ["forearms"],
+      "movement": "isolation",
+      "aliases": ["preacher curl machine", "bicep curl machine", "machine curl", "seated preacher curl"],
+      "setup": "Set the seat so your armpits sit on top of the pad with the upper arms flat against it and the elbows aligned with the machine's pivot. Grip the handles underhand with the wrists straight.",
+      "cues": [
+        "Press the backs of the upper arms into the pad and keep them there for every rep.",
+        "Curl the handles up until the biceps are fully shortened, and squeeze.",
+        "Lower for 2-3 seconds to a full stretch, stopping just short of the elbows snapping straight.",
+        "Keep the wrists neutral; do not let them bend back.",
+        "Sit tall and keep the shoulders down; no leaning back to finish reps."
+      ],
+      "mistakes": [
+        "Elbows lifting off the pad — the front delts take over and the biceps lose the stretch; lower the weight and keep the arms glued to the pad.",
+        "Cutting the bottom short — the preacher's value is loading the stretched position; lower all the way with control.",
+        "Wrists collapsing backward — shifts tension to the forearm flexors and wrists; keep a straight line from knuckles to elbow.",
+        "Seat set too low or high — either the elbows hang below the pivot or the shoulders shrug; adjust until the elbows line up with the pivot."
+      ],
+      "tips": "Because the arm is supported, this is a safe place to take biceps to failure; just lower under control on the last rep.",
+      "repRange": [10, 15],
+      "unilateral": false,
+      "sources": [
+        "https://adapt-hub.com/exercises/machine-preacher-curl",
+        "https://www.hamiltonhomefitness.com/preacher-curl-mistakes"
+      ]
+    },
+    {
+      "name": "Machine Triceps Extension",
+      "equipment": "machine",
+      "category": "isolation",
+      "primary": ["triceps"],
+      "secondary": [],
+      "movement": "isolation",
+      "aliases": ["tricep extension machine", "seated triceps extension", "triceps machine", "machine tricep pushdown"],
+      "setup": "Adjust the seat so the backs of your upper arms rest on the pad and your elbows line up with the machine's pivot, then grip the handles with a neutral grip. Sit tall with the back against the pad and feet flat.",
+      "cues": [
+        "Keep the upper arms in contact with the pad throughout.",
+        "Extend the elbows until the arms are straight and squeeze the triceps.",
+        "Return slowly to a full bend for a stretch, keeping tension on the stack.",
+        "Keep the ribs down and the lower back from arching.",
+        "Look straight ahead and keep the shoulders down."
+      ],
+      "mistakes": [
+        "Elbows drifting off the pad — the shoulders and chest push the weight; lighten the load and pin the upper arms.",
+        "Elbows flaring outward — reduces triceps tension and stresses the elbow; keep them in line with the handles.",
+        "Arching the back and using body English — momentum replaces muscle; brace the core and keep the back on the pad.",
+        "Short, fast reps — the stretch at full bend is where much of the growth stimulus comes from; use the full range at a steady tempo."
+      ],
+      "tips": "Locking the elbows out fully at the top is fine and gives the strongest triceps contraction.",
+      "repRange": [10, 15],
+      "unilateral": false,
+      "sources": [
+        "https://www.muscleandstrength.com/exercises/machine-tricep-extension",
+        "https://fitbod.me/exercises/machine-tricep-extension"
+      ]
+    },
+    {
+      "name": "Seated Dip Machine",
+      "equipment": "machine",
+      "category": "compound",
+      "primary": ["triceps", "chest"],
+      "secondary": ["front-delts"],
+      "movement": "vertical-push",
+      "aliases": ["dip machine", "tricep dip machine", "machine dip", "seated dips"],
+      "setup": "Set the seat so the handles are at chest level with your elbows bent to about 90 degrees at the start, and sit with the back and shoulders against the pad and feet flat. Take a neutral grip with the wrists straight.",
+      "cues": [
+        "Keep the chest up and the shoulders down and back before you push.",
+        "Press the handles down until the arms are straight and squeeze the triceps.",
+        "Keep the elbows tucked close to the body, not flared.",
+        "Lower slowly until the elbows are at or slightly past 90 degrees.",
+        "Stay upright for triceps emphasis; a slight forward lean shifts more to the chest."
+      ],
+      "mistakes": [
+        "Flaring the elbows out to the sides — improves leverage but shifts work off the triceps and onto the shoulder; keep the elbows tucked.",
+        "Shrugging or rolling the shoulders forward — puts the shoulder in a poor position; keep the shoulder blades back against the pad.",
+        "Loading too heavy and using partial reps — the bottom stretch is lost; lower the weight and use the full range.",
+        "Lifting the hips or bouncing — momentum does the work; keep the seat contact and control the tempo."
+      ],
+      "tips": "A good alternative for people who find parallel-bar dips uncomfortable in the shoulders, since the machine controls the depth.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://fitbod.me/exercises/machine-tricep-dip",
+        "https://bodybuilding-wizard.com/seated-machine-dips/"
+      ]
+    },
+    {
+      "name": "Straight-Arm Pulldown",
+      "equipment": "cable",
+      "category": "isolation",
+      "primary": ["lats"],
+      "secondary": ["triceps", "abs"],
+      "movement": "vertical-pull",
+      "aliases": ["straight arm pulldown", "stiff arm pulldown", "cable pullover", "rope pulldown"],
+      "setup": "Set the pulley high with a straight bar or rope, take a step back and hinge slightly forward at the hips with the arms extended overhead. Keep a soft, fixed bend in the elbows.",
+      "cues": [
+        "Pull the shoulder blades down first, then sweep the bar down to the thighs in an arc.",
+        "Keep the elbows locked at the same slight bend for the whole rep.",
+        "Think of pulling the upper arms toward your back pockets rather than pulling with the hands.",
+        "Squeeze the lats when the bar reaches the thighs.",
+        "Return slowly, letting the lats stretch as the arms rise overhead."
+      ],
+      "mistakes": [
+        "Bending the elbows as the weight gets heavy — makes it a triceps pushdown; lighten the load and keep the arms rigid.",
+        "Rounding the upper back — shortens the lats and reduces their work; keep the chest tall.",
+        "Over-arching the lower back at the finish — shifts stress to the lumbar spine; brace the core and stop the bar at the thighs.",
+        "Rushing the return — the stretch phase is valuable; take 2-3 seconds up."
+      ],
+      "tips": "If you only feel it in the shoulders or triceps, the weight is too heavy or the range is too aggressive; drop the load and shorten the overhead position.",
+      "repRange": [12, 15],
+      "unilateral": false,
+      "sources": [
+        "https://learn.athleanx.com/articles/back-for-men/how-to-do-a-straight-arm-pulldown",
+        "https://coresatraining.com/exercises/straight-arm-pulldown/"
+      ]
+    },
+    {
+      "name": "Close-Grip Lat Pulldown",
+      "equipment": "cable",
+      "category": "compound",
+      "primary": ["lats"],
+      "secondary": ["biceps", "upper-back", "forearms"],
+      "movement": "vertical-pull",
+      "aliases": ["v-bar pulldown", "neutral grip pulldown", "close grip pulldown", "narrow grip lat pulldown"],
+      "setup": "Attach a V-bar or narrow neutral handle to the high pulley, set the thigh pad so your legs are locked in with feet flat, and sit with the arms fully extended overhead. Lean back only a few degrees from vertical.",
+      "cues": [
+        "Depress the shoulder blades and lift the chest before you pull.",
+        "Drive the elbows down toward the hips and bring the handle to the upper chest.",
+        "Pause and squeeze the lats with the elbows tucked to the sides.",
+        "Let the arms extend fully and the shoulders rise slightly at the top for a full stretch.",
+        "Keep the torso still; think of the hands as hooks."
+      ],
+      "mistakes": [
+        "Leaning back and whipping the torso — turns it into a row driven by momentum; stay within a few degrees of vertical and keep the body quiet.",
+        "Pulling with the biceps and curling the wrists — the arms burn and the back does little; lead with the elbows and lighten the load.",
+        "Pulling the handle down to the stomach — over-extends the shoulders; stop at the upper chest.",
+        "Shrugging the shoulders at the top — the traps take over; pull the shoulder blades down before each rep."
+      ],
+      "tips": "The neutral grip is easier on the shoulders and wrists than a wide overhand grip and lets most people use more weight.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://legionathletics.com/close-grip-lat-pulldown/",
+        "https://www.setforset.com/blogs/news/close-grip-lat-pulldown"
+      ]
+    },
+    {
+      "name": "Cable Overhead Triceps Extension",
+      "equipment": "cable",
+      "category": "isolation",
+      "primary": ["triceps"],
+      "secondary": [],
+      "movement": "isolation",
+      "aliases": ["overhead rope extension", "cable overhead extension", "overhead tricep rope", "overhead cable tricep extension"],
+      "setup": "Attach a rope to a low pulley, grab it and turn to face away from the stack with the hands behind the head and elbows pointing forward. Take a staggered stance, lean forward slightly and stack the ribs over the hips.",
+      "cues": [
+        "Keep the upper arms next to the ears and still for the whole set.",
+        "Extend the elbows until the arms are straight overhead and split the rope at the end.",
+        "Lower slowly to a deep elbow bend with the hands behind the head for a full stretch.",
+        "Keep the ribs down and the core braced; no arching the lower back.",
+        "Let the elbows travel slightly outward at the bottom if that feels natural in the shoulders."
+      ],
+      "mistakes": [
+        "Elbows flaring wide and drifting forward — the arms come in front of the body and the long head loses its stretch; keep the elbows close to the head.",
+        "Not bending the elbows fully — misses the stretch that makes this exercise useful; lower until the hands are behind the head.",
+        "Arching the lower back to counter the load — stresses the spine; brace and lean forward slightly from the hips.",
+        "Too much weight and shoulder movement — the shoulders press the weight; drop the load and move only at the elbow."
+      ],
+      "tips": "The overhead position loads the long head of the triceps in a stretched position, which is hard to get from pushdowns.",
+      "repRange": [10, 15],
+      "unilateral": false,
+      "sources": [
+        "https://www.strengthlog.com/overhead-cable-triceps-extension/",
+        "https://legionathletics.com/cable-overhead-triceps-extension/"
+      ]
+    },
+    {
+      "name": "Cable Rear Delt Fly",
+      "equipment": "cable",
+      "category": "isolation",
+      "primary": ["rear-delts"],
+      "secondary": ["upper-back"],
+      "movement": "isolation",
+      "aliases": ["cable reverse fly", "rear delt cable crossover", "cross cable rear delt", "cable rear delt raise"],
+      "setup": "Set both pulleys at about chest to face height and grab the left handle with the right hand and the right handle with the left so the cables cross. Stand centred with one foot slightly forward and a slight forward lean.",
+      "cues": [
+        "Keep a soft, fixed bend in the elbows.",
+        "Lead with the elbows and pull the handles out and slightly back until the arms are in line with the torso.",
+        "Squeeze the rear delts for a second at the end.",
+        "Return slowly, letting the hands cross and the rear delts stretch.",
+        "Keep the shoulders down away from the ears."
+      ],
+      "mistakes": [
+        "Shrugging — the upper traps take over; keep the shoulders depressed.",
+        "Bending the elbows and pulling straight back — becomes a row for the mid-back; keep the arc wide with a fixed elbow.",
+        "Pulling the hands above shoulder height — shifts work upward to the traps; finish at shoulder level.",
+        "Too much weight and torso swing — momentum does the work; lighten the load and slow the tempo."
+      ],
+      "tips": "A single-arm version done side-on to the stack works well if you struggle to feel the rear delt.",
+      "repRange": [12, 20],
+      "unilateral": false,
+      "sources": [
+        "https://www.setforset.com/blogs/news/cable-rear-delt-fly",
+        "https://bellsofsteel.us/blogs/content/reverse-cable-fly"
+      ]
+    },
+    {
+      "name": "Cable Woodchop",
+      "equipment": "cable",
+      "category": "core",
+      "primary": ["obliques", "abs"],
+      "secondary": ["shoulders", "glutes"],
+      "movement": "core",
+      "aliases": ["woodchopper", "cable chop", "high to low chop", "rotational chop"],
+      "setup": "Set the pulley high (high-to-low chop) or low (low-to-high lift), attach a single handle and stand side-on to the stack with feet shoulder width and knees soft. Hold the handle with both hands, arms nearly straight.",
+      "cues": [
+        "Brace and rotate the ribcage away from the stack, letting the hips and back foot pivot with you.",
+        "Keep the arms mostly straight; they transmit force, the trunk creates it.",
+        "Move the handle diagonally across the body from high to low (or low to high) in one smooth arc.",
+        "Control the return; do not let the stack pull you back.",
+        "Keep the ribs stacked over the pelvis; no leaning back."
+      ],
+      "mistakes": [
+        "Swinging with the arms while the trunk stays still — the obliques barely work; lighten the weight and rotate the torso first, arms follow.",
+        "Feet nailed to the floor with the hips locked — the rotation lands in the lumbar spine; let the back foot pivot and the hips turn.",
+        "Leaning back or shrugging to move a heavy stack — drop the weight a couple of plates.",
+        "Rushing the return — the eccentric is half the exercise; control both directions."
+      ],
+      "tips": "Keep the load moderate and the reps crisp; this is a control and power drill, not a place to chase heavy stacks.",
+      "repRange": [10, 15],
+      "unilateral": true,
+      "sources": [
+        "https://bodybuilding-wizard.com/standing-cable-woodchopper/",
+        "https://sweat.com/exercises/cable-woodchop"
+      ]
+    },
+    {
+      "name": "Machine Incline Chest Press",
+      "equipment": "machine",
+      "category": "compound",
+      "primary": ["chest", "front-delts"],
+      "secondary": ["triceps"],
+      "movement": "horizontal-push",
+      "aliases": ["incline press machine", "hammer strength incline", "incline chest press machine", "incline machine press"],
+      "setup": "Adjust the seat so the handles start level with your upper chest, around the collarbones, with the forearms roughly horizontal. Sit with the whole back on the pad, feet flat and shoulder blades pulled down and back.",
+      "cues": [
+        "Lift the chest and keep the shoulder blades pinned to the backrest.",
+        "Press the handles up and away until the arms are straight, exhaling.",
+        "Lower under control until the handles are back at chest level and you feel a stretch in the upper chest.",
+        "Keep the wrists straight and stacked over the elbows.",
+        "Keep the elbows about 45 degrees from the torso, not flared."
+      ],
+      "mistakes": [
+        "Seat too high or low — handles that start at the neck or mid chest redirect the load to the front delts or triceps; set the handles at the upper chest.",
+        "Letting the shoulders roll forward at the top — the chest loses tension and the shoulder does the work; keep the shoulder blades back at lockout.",
+        "Overloading and doing partial reps — less muscle worked; drop the weight and use the full range.",
+        "Flaring the elbows or letting the wrists collapse — both reduce force and stress the joints; tuck the elbows and keep the wrists neutral."
+      ],
+      "tips": "Locking out fully is fine; just keep the shoulder blades back so the chest, not the shoulder, finishes the rep.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://meetmyo.com/machine-chest-press-form/",
+        "https://bodybuilding-wizard.com/machine-incline-press-exercise/"
+      ]
+    },
+    {
+      "name": "Machine Lateral Raise",
+      "equipment": "machine",
+      "category": "isolation",
+      "primary": ["side-delts"],
+      "secondary": ["upper-back"],
+      "movement": "isolation",
+      "aliases": ["lateral raise machine", "side raise machine", "delt machine", "shoulder raise machine"],
+      "setup": "Adjust the seat so the pads sit just above the elbows against the outside of the upper arms with the shoulder joint level with the machine's pivot. Sit upright with the back on the pad, feet flat and hands lightly on the handles.",
+      "cues": [
+        "Push the pads out and up with the elbows, as if pushing the walls apart.",
+        "Stop when the elbows reach shoulder height and pause.",
+        "Lower slowly over 2-3 seconds without letting the plates touch.",
+        "Keep the shoulders down and the neck relaxed.",
+        "Keep a slight bend in the elbows and let the wrists stay loose."
+      ],
+      "mistakes": [
+        "Pads on the forearms instead of the upper arms — the leverage changes and the forearms push; set the seat so the pads contact just above the elbows.",
+        "Raising above shoulder height — the upper traps take over; stop at shoulder level.",
+        "Shrugging — pulls the tension off the side delts; keep the shoulders depressed.",
+        "Rushing through light sets — the side delts respond to control; slow down and pause at the top."
+      ],
+      "tips": "The machine keeps tension through the bottom of the range better than dumbbells, so it suits high-rep sets close to failure.",
+      "repRange": [12, 20],
+      "unilateral": false,
+      "sources": [
+        "https://fitnessvolt.com/machine-lateral-raise-exercise-guide/",
+        "https://backmusclesolutions.com/blogs/the-ql-blawg/lateral-raise-machine"
+      ]
+    },
+    {
+      "name": "Sumo Deadlift",
+      "equipment": "barbell",
+      "category": "compound",
+      "primary": ["glutes", "quads", "hamstrings"],
+      "secondary": ["lower-back", "hip-adductors", "upper-back", "forearms"],
+      "movement": "hinge",
+      "aliases": ["sumo", "wide stance deadlift", "sumo dl", "sumo pull"],
+      "setup": "Take a wide stance with the shins roughly vertical when viewed from the front and the toes turned out about 45 degrees so the knees track over the toes, with the bar over mid-foot. Grip the bar with the hands directly below the shoulders, inside the legs.",
+      "cues": [
+        "Big breath, brace, then pull the hips down to the bar while pushing the knees out.",
+        "Get the chest up and the back flat before the bar leaves the floor.",
+        "Try to rip the floor apart between your feet; drive the knees out and the hips through.",
+        "Keep the bar dragging up the legs and the shoulders just in front of it.",
+        "Finish by standing tall with hips and knees locked; no need to lean back."
+      ],
+      "mistakes": [
+        "Hips shooting up first — the back takes over and the lift becomes a stiff-leg pull; keep the chest up and push the knees out as the bar breaks the floor.",
+        "Knees caving inward — reduces quad and adductor contribution and misgrooves the lift; spread the floor and point the knees at the toes.",
+        "Setting up with the bar off mid-foot — the bar drifts forward and the lift stalls; start with the bar over the middle of the foot and shins close to it.",
+        "Yanking the bar off the floor before tension is built — sumo is unforgiving of a sloppy start; take the slack out, then push."
+      ],
+      "tips": "If you miss a rep, just set the bar back down; sumo does not reduce lower-back demand as much as people think, so brace hard every rep.",
+      "repRange": [4, 6],
+      "unilateral": false,
+      "sources": [
+        "https://www.strongerbyscience.com/how-to-deadlift/",
+        "https://www.strongerbyscience.com/should-you-deadlift-conventional-or-sumo/",
+        "https://www.strengthlog.com/sumo-deadlift/"
+      ]
+    },
+    {
+      "name": "Trap Bar Deadlift",
+      "equipment": "barbell",
+      "category": "compound",
+      "primary": ["quads", "glutes", "hamstrings"],
+      "secondary": ["lower-back", "upper-back", "forearms"],
+      "movement": "hinge",
+      "aliases": ["hex bar deadlift", "trap bar", "hex bar", "trap bar dl"],
+      "setup": "Step inside the bar with the feet hip width and the centre of the plates over mid-foot, then hinge down and grip the middle of each handle. Squeeze the chest up and flatten the back so the hips sit a little above the knees.",
+      "cues": [
+        "Take a big breath and brace before you pull.",
+        "Push the floor away with both feet, keeping the chest up.",
+        "Let the bar travel straight up and down; the hips and shoulders rise together.",
+        "Stand tall at the top and squeeze the quads and glutes.",
+        "Lower under control with the same flat back and reset each rep."
+      ],
+      "mistakes": [
+        "Rounding the back to reach the handles — loads the spine; set the hips lower and squeeze the chest up before pulling.",
+        "Squatting it straight down with the hips very low — wastes the hinge and stalls the pull; keep the hips above the knees and hinge in.",
+        "Not centring the grip on the handles — the bar tips forward or back; hold the middle of each handle.",
+        "Looking straight up at the ceiling — cranks the neck; keep the neck neutral with eyes a few metres ahead."
+      ],
+      "tips": "The high handles and upright torso make this the most beginner-friendly heavy pull and an easy way to load the legs without a back-squat setup.",
+      "repRange": [5, 8],
+      "unilateral": false,
+      "sources": [
+        "https://barbell-logic.com/gym-shorts-the-trap-bar-deadlift-how-to/",
+        "https://breakingmuscle.com/trap-bar-deadlift/"
+      ]
+    },
+    {
+      "name": "Good Morning",
+      "equipment": "barbell",
+      "category": "compound",
+      "primary": ["hamstrings", "glutes", "lower-back"],
+      "secondary": ["abs", "upper-back"],
+      "movement": "hinge",
+      "aliases": ["barbell good morning", "good mornings", "gm", "barbell hip hinge"],
+      "setup": "Set the bar on the upper back as for a low-bar squat with a tight grip and the shoulder blades pinned, then unrack with the feet shoulder width. Start light; the lever arm is long and the load builds fast.",
+      "cues": [
+        "Unlock the knees slightly and keep that bend fixed.",
+        "Push the hips straight back and let the torso tilt forward with a flat back.",
+        "Hinge as far as you can without the back rounding or the knees moving forward.",
+        "Drive the hips forward to stand back up; think push the hips through, not lift the chest.",
+        "Squeeze the glutes at the top and stand tall without arching the lower back."
+      ],
+      "mistakes": [
+        "Rounding the back as you lean forward — the load ends up on the spine instead of the hips; shorten the range to where the back stays flat.",
+        "Knees travelling forward — turns it into a squat; the knees stay put while the hips go back.",
+        "Loading too heavy — you lose range and the back rounds; pick a weight that allows a full hinge with a flat back.",
+        "Hyperextending the lower back at the top — squeeze the glutes at lockout, not the erectors."
+      ],
+      "tips": "Set the safety pins just below the bottom position so you can dump the bar forward onto them if the hips stop moving.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://barbell-logic.com/the-good-morning-shorts-how-to/",
+        "https://barbend.com/good-morning-exercise/"
+      ]
+    },
+    {
+      "name": "Barbell Shrug",
+      "equipment": "barbell",
+      "category": "isolation",
+      "primary": ["upper-back"],
+      "secondary": ["forearms"],
+      "movement": "isolation",
+      "aliases": ["shrugs", "barbell shrugs", "trap shrug", "standing shrug"],
+      "setup": "Stand tall holding a barbell in front of the thighs with an overhand grip just outside the legs (straps are fine), feet hip width. Pull the shoulder blades back slightly and keep the chest up.",
+      "cues": [
+        "Lift the shoulders straight up toward the ears as high as they will go.",
+        "Squeeze the traps hard for a full second at the top.",
+        "Lower slowly and let the traps stretch at the bottom.",
+        "Keep the arms straight; the elbows do not bend.",
+        "Keep the knees soft but still; no bouncing with the legs."
+      ],
+      "mistakes": [
+        "Rolling the shoulders forward and back — adds nothing for the traps and irritates the shoulder; move straight up and down.",
+        "Loading so heavy the bar moves an inch — the traps need range; lighten the load and get a full stretch and full squeeze.",
+        "Using the legs to bounce the weight up — momentum replaces muscle; lock the knees and let only the shoulders move.",
+        "Bending the elbows — turns it into a partial upright row; keep the arms straight."
+      ],
+      "tips": "Straps let you train the traps past the point where your grip gives out.",
+      "repRange": [10, 15],
+      "unilateral": false,
+      "sources": [
+        "https://www.aworkoutroutine.com/rolling-shoulders-during-shrugs/",
+        "https://www.hevyapp.com/exercises/shrug-barbell/"
+      ]
+    },
+    {
+      "name": "Barbell Curl",
+      "equipment": "barbell",
+      "category": "isolation",
+      "primary": ["biceps"],
+      "secondary": ["forearms"],
+      "movement": "isolation",
+      "aliases": ["bicep curl", "straight bar curl", "standing barbell curl", "bb curl"],
+      "setup": "Stand with the feet hip width, holding a straight bar with an underhand grip about shoulder width, arms hanging straight. Pull the shoulders back and brace so the torso stays still.",
+      "cues": [
+        "Keep the elbows pinned at your sides; only the forearms move.",
+        "Curl the bar up until the biceps are fully contracted, then squeeze.",
+        "Lower for 2-3 seconds all the way to straight arms.",
+        "Keep the wrists straight; do not let them curl back.",
+        "Stay tall; no swinging the torso to start the rep."
+      ],
+      "mistakes": [
+        "Swinging the body to move the bar — momentum does the work; lighten the load and keep the torso still.",
+        "Elbows drifting forward at the top — the front delts take over; keep them by the sides.",
+        "Wrists bending backward — stresses the wrists and shifts tension away from the biceps; keep a straight line from knuckles to elbow.",
+        "Cutting the bottom short — the stretched position is where the biceps get much of the stimulus; extend fully each rep."
+      ],
+      "tips": "If a straight bar hurts the wrists, use the EZ-bar; a narrow grip slightly biases the outer (long) head and a wide grip the inner head.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://www.fitnessandpower.com/training/bodybuilding-exercises/biceps-exercises/barbell-curls",
+        "https://www.acefitness.org/resources/pros/expert-articles/9033/building-better-biceps-evidence-based-exercises-for-strength-and-function/"
+      ]
+    },
+    {
+      "name": "EZ-Bar Curl",
+      "equipment": "barbell",
+      "category": "isolation",
+      "primary": ["biceps"],
+      "secondary": ["forearms"],
+      "movement": "isolation",
+      "aliases": ["ez curl", "ez bar bicep curl", "curl bar curl", "ez bar curls"],
+      "setup": "Hold an EZ-bar on the angled inner or outer grips so the palms face slightly inward, standing with feet hip width and arms straight. Brace the core and keep the shoulders back.",
+      "cues": [
+        "Pin the elbows at the sides and curl the bar toward the shoulders.",
+        "Squeeze the biceps at the top for a moment.",
+        "Lower under control to full extension.",
+        "Keep the wrists neutral and the forearms engaged.",
+        "Keep the body still; if you have to rock, the weight is too heavy."
+      ],
+      "mistakes": [
+        "Swinging and rocking to lift more — momentum replaces muscle; reduce the load and control the tempo.",
+        "Letting the wrists bow back — stresses the wrists and reduces biceps tension; keep them straight.",
+        "Elbows drifting forward — the shoulders start doing the work; keep the upper arms still.",
+        "Half reps — losing the stretch at the bottom reduces the stimulus; extend fully."
+      ],
+      "tips": "The angled grip is easier on the wrists than a straight bar and brings the brachialis in a little more.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://learn.athleanx.com/articles/how-to-do-ez-bar-curls",
+        "https://liftvault.com/exercises/ez-curl-vs-straight-bar-curls/"
+      ]
+    },
+    {
+      "name": "Preacher Curl",
+      "equipment": "barbell",
+      "category": "isolation",
+      "primary": ["biceps"],
+      "secondary": ["forearms"],
+      "movement": "isolation",
+      "aliases": ["ez bar preacher curl", "preacher bench curl", "scott curl", "preacher curls"],
+      "setup": "Adjust the preacher bench so your armpits sit on the top edge of the pad with the upper arms flat against it, and hold an EZ-bar with an underhand grip. Sit or stand so the chest is close to the pad and the feet are planted.",
+      "cues": [
+        "Keep the backs of the upper arms pressed into the pad the whole set.",
+        "Curl the bar up until the forearms are near vertical and squeeze.",
+        "Lower over 2-3 seconds to a full stretch, stopping just short of the elbows locking.",
+        "Keep the wrists straight and the shoulders down.",
+        "Control the last rep down; do not let the arms snap straight."
+      ],
+      "mistakes": [
+        "Elbows lifting off the pad — the shoulders help and the biceps lose the stretched-position load; lighten the weight and keep the arms glued down.",
+        "Dropping the bar into a locked elbow at the bottom — the hard stop loads the tendon; slow the lowering and stop just short.",
+        "Wrists collapsing backward — shifts work to the forearms and wrists; keep a straight line through the wrist.",
+        "Cutting the bottom short — the preacher's advantage is the stretch; use the full range."
+      ],
+      "tips": "Start lighter than you would for standing curls; the bench removes momentum and the bottom position is much harder.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://www.setforset.com/blogs/news/preacher-curl",
+        "https://www.hamiltonhomefitness.com/preacher-curl-mistakes"
+      ]
+    },
+    {
+      "name": "Skull Crusher",
+      "equipment": "barbell",
+      "category": "isolation",
+      "primary": ["triceps"],
+      "secondary": [],
+      "movement": "isolation",
+      "aliases": ["lying triceps extension", "skullcrusher", "ez bar tricep extension", "french press"],
+      "setup": "Lie on a flat bench holding an EZ-bar on the inner grips with the arms straight over the chest and the upper arms angled back slightly toward the head. Plant the feet and keep the lower back in light contact with the bench.",
+      "cues": [
+        "Keep the upper arms fixed, tilted about 5-10 degrees back toward the head.",
+        "Bend only at the elbows and lower the bar to just behind the top of the head.",
+        "Lower for 2-3 seconds and feel the stretch in the triceps.",
+        "Extend back up until the arms are straight and squeeze.",
+        "Keep the elbows pointing at the ceiling, not flaring out."
+      ],
+      "mistakes": [
+        "Upper arms swinging back and forth — it becomes a partial press and the triceps get less work; lock the upper arm angle.",
+        "Elbows flaring wide — reduces triceps tension and stresses the elbow; keep them roughly shoulder width.",
+        "Lowering fast toward the face — the bar is travelling at your head; control the descent every rep.",
+        "Starting with the arms pointed straight up — lets the triceps rest at the top; angle the arms slightly back so they stay loaded."
+      ],
+      "tips": "Use a spotter or a load you are sure of; if you fail, lower the bar to the chest and sit up rather than trying to muscle it past your head.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://www.muscleandstrength.com/exercises/ez-bar-skullcrusher.html",
+        "https://learn.athleanx.com/articles/how-to-do-skullcrushers-correctly"
+      ]
+    },
+    {
+      "name": "Close-Grip Bench Press",
+      "equipment": "barbell",
+      "category": "compound",
+      "primary": ["triceps", "chest"],
+      "secondary": ["front-delts"],
+      "movement": "horizontal-push",
+      "aliases": ["close grip bench", "cgbp", "narrow grip bench", "close grip bench press"],
+      "setup": "Set up as for a normal bench press with the shoulder blades retracted, feet planted and the eyes under the bar, then grip so the hands sit roughly above the shoulder joints (about shoulder width), not touching. Unrack with straight arms over the shoulders.",
+      "cues": [
+        "Lower the bar to the lower chest, slightly below the normal bench touch point.",
+        "Keep the elbows about 30 degrees from the torso; tucked, not pinned to the ribs.",
+        "Keep the wrists stacked over the elbows at the bottom.",
+        "Press up and slightly back so the bar finishes over the shoulders.",
+        "Lock the elbows fully at the top to finish the triceps."
+      ],
+      "mistakes": [
+        "Grip far too narrow with hands nearly touching — internally rotates the shoulders and stresses the wrists; use roughly shoulder width.",
+        "Touching at the same point as a wide bench — the narrow grip changes the elbow angle; move the touch point down a little.",
+        "Over-tucking the elbows to the ribs — inefficient and awkward; keep about 30 degrees.",
+        "Flaring the elbows out — takes the work off the triceps and onto the shoulders; tuck them slightly."
+      ],
+      "tips": "Use safeties or a spotter as with any bench; if you fail, lower the bar to the chest and roll it down to the hips rather than fighting it.",
+      "repRange": [6, 10],
+      "unilateral": false,
+      "sources": [
+        "https://barbend.com/close-grip-bench-press-mistakes/",
+        "https://www.nasm.org/resource-center/exercise-library/close-grip-bench-press"
+      ]
+    },
+    {
+      "name": "Decline Bench Press",
+      "equipment": "barbell",
+      "category": "compound",
+      "primary": ["chest"],
+      "secondary": ["triceps", "front-delts"],
+      "movement": "horizontal-push",
+      "aliases": ["decline bench", "decline press", "decline barbell press", "decline barbell bench"],
+      "setup": "Set the bench to a 15-30 degree decline, hook the legs under the foot pads, and lie with the eyes under the bar and the shoulder blades pulled together. Grip slightly wider than shoulder width and have a spotter help with the unrack.",
+      "cues": [
+        "Keep the shoulder blades back and the chest lifted.",
+        "Lower the bar under control to the lower chest, just below the nipple line.",
+        "Keep the elbows about 45 degrees from the torso.",
+        "Press up in a slight arc so the bar finishes over the shoulders.",
+        "Keep the hips and upper back on the bench throughout."
+      ],
+      "mistakes": [
+        "Using too much weight — the decline lets you move more load but form goes first; pick a weight you can pause on the chest.",
+        "Flaring the elbows out — puts the shoulders in a weak position; tuck them slightly.",
+        "Bouncing the bar off the chest — risks the sternum and loses tension; lower slowly.",
+        "Pressing the bar up and back toward the face — shifts work onto the shoulders; press over the chest."
+      ],
+      "tips": "Always have a spotter or use a rack with safeties; getting out from under a failed decline rep on your own is awkward and risky.",
+      "repRange": [6, 10],
+      "unilateral": false,
+      "sources": [
+        "https://barbend.com/decline-bench-press/",
+        "https://www.setforset.com/blogs/news/decline-bench-press"
+      ]
+    },
+    {
+      "name": "Push Press",
+      "equipment": "barbell",
+      "category": "compound",
+      "primary": ["shoulders", "triceps"],
+      "secondary": ["quads", "glutes", "upper-back", "abs"],
+      "movement": "vertical-push",
+      "aliases": ["barbell push press", "bb push press", "overhead push press", "leg drive press"],
+      "setup": "Rack the bar high on the front of the shoulders with the hands just outside shoulder width, elbows slightly in front of the bar, and take a hip-width stance. Brace and keep the weight over the mid-foot.",
+      "cues": [
+        "Dip straight down into a shallow quarter squat with the torso vertical.",
+        "Immediately drive the legs and hips to full extension, keeping the heels down until the drive finishes.",
+        "Only once the legs are straight, press the already-moving bar overhead past the face.",
+        "Finish with the bar over the mid-foot, arms locked and the head pushed through.",
+        "Lower the bar back to the shoulders and absorb it with a slight knee bend."
+      ],
+      "mistakes": [
+        "Leaning the chest forward in the dip — the bar tips forward and the drive is lost; dip straight down and practise it against a wall.",
+        "Pressing with the arms before the hips finish — wastes the leg drive; drill dip-and-drive without pressing until the timing is automatic.",
+        "Pausing at the bottom of the dip — kills the stretch reflex; turn around immediately.",
+        "Dipping by sitting the hips back — makes the platform unstable; keep the hips under the shoulders."
+      ],
+      "tips": "Start with a load you can strict press for a few reps; if the bar drifts forward, drop it in front of you rather than fighting it overhead.",
+      "repRange": [5, 8],
+      "unilateral": false,
+      "sources": [
+        "https://www.crossfit.com/essentials/the-push-press",
+        "https://www.hevyapp.com/exercises/how-to-push-press/"
+      ]
+    },
+    {
+      "name": "Landmine Press",
+      "equipment": "barbell",
+      "category": "compound",
+      "primary": ["front-delts", "chest"],
+      "secondary": ["triceps", "abs", "upper-back"],
+      "movement": "vertical-push",
+      "aliases": ["landmine shoulder press", "single arm landmine press", "angled barbell press", "kneeling landmine press"],
+      "setup": "Load one end of a barbell in a landmine sleeve (or a corner), pick the other end up and hold it at the shoulder with a neutral grip, wrist stacked over the elbow. Stand in a half-kneeling or staggered stance with the ribs down and core braced.",
+      "cues": [
+        "Press the bar up and slightly forward along its natural arc, not straight up.",
+        "Keep the wrist stacked over the elbow and the elbow under the bar.",
+        "Finish with the arm straight and the shoulder blade reaching forward around the ribcage.",
+        "Lower under control to the shoulder without letting the elbow drift behind the body.",
+        "Keep the ribs down and the hips square throughout."
+      ],
+      "mistakes": [
+        "Arching the lower back to get the bar higher — the spine does the lifting; brace and keep the ribs down.",
+        "Swinging the bar forward like a front raise — loses the pressing pattern; drive up along the bar's arc.",
+        "Palm facing the ceiling with the wrist bent back — strains the wrist; use a neutral grip with a straight wrist.",
+        "Elbow sneaking behind the torso at the bottom — over-stretches the front of the shoulder; stop with the hand at the shoulder."
+      ],
+      "tips": "A good overhead-pressing substitute for people whose shoulders dislike a strict vertical press; do it half-kneeling if you tend to arch.",
+      "repRange": [8, 12],
+      "unilateral": true,
+      "sources": [
+        "https://tonygentilcore.com/2017/07/landmine-press-cues-mistakes-make-functional/",
+        "https://ericcressey.com/correcting-common-landmine-press-mistakes-video/",
+        "https://barbend.com/landmine-press/"
+      ]
+    },
+    {
+      "name": "Reverse Curl",
+      "equipment": "barbell",
+      "category": "isolation",
+      "primary": ["forearms", "biceps"],
+      "secondary": [],
+      "movement": "isolation",
+      "aliases": ["reverse barbell curl", "overhand curl", "pronated curl", "reverse curls"],
+      "setup": "Hold a straight bar or EZ-bar with an overhand grip about shoulder width, arms straight, standing tall with the elbows at the sides. Start light; you will be much weaker than on a normal curl.",
+      "cues": [
+        "Keep the wrists straight and locked in line with the forearms.",
+        "Curl the bar up with the elbows pinned at the sides.",
+        "Squeeze at the top, then lower slowly to full extension.",
+        "Keep the shoulders down and the torso still.",
+        "Grip the bar hard throughout."
+      ],
+      "mistakes": [
+        "Wrists bending up to help — shifts the work away from the brachioradialis; keep them straight.",
+        "Swinging the torso — momentum lifts the bar; lighten the load.",
+        "Shoulders creeping forward and up — takes tension off the arms and strains the neck; keep them down and back.",
+        "Cutting the bottom short — extend the elbows fully without hyperextending."
+      ],
+      "tips": "An EZ-bar is easier on the wrists; expect to use around half of your regular curl weight.",
+      "repRange": [10, 15],
+      "unilateral": false,
+      "sources": [
+        "https://learn.athleanx.com/articles/how-to-do-reverse-curls",
+        "https://muscularstrength.com/article/three-dumbest-barbell-reverse-curl-mistakes"
+      ]
+    },
+    {
+      "name": "Arnold Press",
+      "equipment": "dumbbell",
+      "category": "compound",
+      "primary": ["shoulders", "front-delts"],
+      "secondary": ["side-delts", "triceps"],
+      "movement": "vertical-push",
+      "aliases": ["arnold shoulder press", "rotating dumbbell press", "arnolds", "arnold dumbbell press"],
+      "setup": "Sit on a bench with back support holding dumbbells at shoulder height with the palms facing you and the elbows in front of the body, as at the top of a curl. Plant the feet and brace.",
+      "cues": [
+        "Press up while rotating the palms outward in one continuous motion, so they face forward at the top.",
+        "Drive the elbows out and up as you press to bring in the side delts.",
+        "Finish with the dumbbells over the shoulders, arms straight.",
+        "Reverse the path on the way down, rotating the palms back toward you as the weights return to the shoulders.",
+        "Keep the ribs down and the lower back against the pad."
+      ],
+      "mistakes": [
+        "Splitting the rep into rotate-then-press — you just swap from a front-delt to a side-delt position; rotate smoothly through the whole press.",
+        "Elbows dropping behind the shoulders — strains the front of the shoulder; keep them under or slightly in front of the dumbbells.",
+        "Too much weight — the rotation gets sloppy and the lower back arches; use less than your normal shoulder-press load.",
+        "Cutting the range — bring the weights all the way back to the shoulders each rep."
+      ],
+      "tips": "If the rotation bothers your shoulders, a standard neutral-grip dumbbell press gives most of the benefit with less fuss.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://www.setforset.com/blogs/news/arnold-press",
+        "https://fitnessvolt.com/arnold-press-mistakes/"
+      ]
+    },
+    {
+      "name": "Dumbbell Front Raise",
+      "equipment": "dumbbell",
+      "category": "isolation",
+      "primary": ["front-delts"],
+      "secondary": ["side-delts", "chest"],
+      "movement": "isolation",
+      "aliases": ["front raise", "front delt raise", "anterior raise", "dumbbell front raises"],
+      "setup": "Stand with the feet slightly wider than hip width or in a split stance, holding dumbbells against the front of the thighs with an overhand grip and a slight bend in the elbows. Brace the core and pull the shoulders down and back.",
+      "cues": [
+        "Exhale and raise the dumbbells in front of you with the elbows and upper arms leading slightly.",
+        "Stop when the arms are level with the shoulders, parallel to the floor.",
+        "Rotate the arms slightly so the inside edge of the dumbbell points up as you pass 60-70 degrees.",
+        "Lower slowly back to the thighs.",
+        "Keep the torso still and the shoulder blades set."
+      ],
+      "mistakes": [
+        "Swinging the weights up with the body — momentum does the lifting; use lighter dumbbells and a slow tempo.",
+        "Raising above shoulder height — the traps take over; stop at parallel.",
+        "Arching the lower back — stresses the spine; brace the core and stay upright.",
+        "Locking the elbows straight — loads the joint; keep a slight bend."
+      ],
+      "tips": "Most people already get plenty of front-delt work from pressing; use this sparingly and keep the load light.",
+      "repRange": [12, 15],
+      "unilateral": false,
+      "sources": [
+        "https://www.acefitness.org/resources/everyone/exercise-library/54/front-raise/",
+        "https://performaxx.com.au/blogs/how-to-do-dumbbell-front-raises/"
+      ]
+    },
+    {
+      "name": "Bent-Over Rear Delt Fly",
+      "equipment": "dumbbell",
+      "category": "isolation",
+      "primary": ["rear-delts"],
+      "secondary": ["upper-back"],
+      "movement": "isolation",
+      "aliases": ["rear delt fly", "reverse fly", "bent over reverse fly", "rear delt raise"],
+      "setup": "Hold light dumbbells with a neutral grip, soften the knees and hinge at the hips until the torso is near parallel to the floor with a flat back. Let the arms hang below the shoulders with a slight bend in the elbows.",
+      "cues": [
+        "Lead with the elbows and raise the arms out to the sides in a wide arc.",
+        "Stop when the upper arms are in line with the torso and squeeze the rear delts.",
+        "Keep the same slight elbow bend the whole rep.",
+        "Lower slowly and keep tension at the bottom.",
+        "Keep the neck neutral and the torso angle fixed."
+      ],
+      "mistakes": [
+        "Going too heavy — the torso bobs and the traps and momentum take over; use light weights and slow reps.",
+        "Rounding the lower back — the hinged position loads the spine; keep the back flat and shorten the set if it rounds.",
+        "Bending the elbows and pulling the weights to the ribs — becomes a row; keep the arc wide.",
+        "Pulling the arms far behind the body — shifts the work away from the rear delts; stop in line with the torso."
+      ],
+      "tips": "Resting the forehead on an incline bench or sitting on the end of a bench removes the lower-back demand.",
+      "repRange": [12, 20],
+      "unilateral": false,
+      "sources": [
+        "https://www.muscleandstrength.com/exercises/bent-over-dumbbell-reverse-fly.html",
+        "https://thefitnessmaverick.com/bent-over-dumbbell-flyes-for-rear-delts-youre-probably-doing-them-wrong/"
+      ]
+    },
+    {
+      "name": "Incline Dumbbell Curl",
+      "equipment": "dumbbell",
+      "category": "isolation",
+      "primary": ["biceps"],
+      "secondary": ["forearms"],
+      "movement": "isolation",
+      "aliases": ["incline curl", "incline bench curl", "seated incline curl", "incline dumbbell curls"],
+      "setup": "Set an incline bench to about 45-60 degrees and sit back fully with the head and upper back on the pad, letting the arms hang straight down and slightly behind the body. Hold dumbbells with the palms facing forward.",
+      "cues": [
+        "Keep the upper arms hanging still, slightly behind the torso, for the whole set.",
+        "Curl the dumbbells up while keeping the pinky slightly higher than the thumb.",
+        "Squeeze at the top for a second.",
+        "Lower slowly to a full stretch at the bottom.",
+        "Keep the shoulders back against the bench; no shrugging forward."
+      ],
+      "mistakes": [
+        "Elbows drifting forward as you curl — the front delts help and the stretch is lost; keep the upper arms pinned back.",
+        "Sitting forward off the bench — reduces the stretch; press the back fully into the pad.",
+        "Too much weight — the shoulders swing; use less than your standing curl load.",
+        "Cutting the descent short — the stretched position is the point of the exercise; lower all the way."
+      ],
+      "tips": "The deep stretch loads the long head; if the front of the shoulder aches, raise the bench a notch.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://repfitness.com/blogs/training/how-to-do-incline-dumbbell-curls",
+        "https://www.setforset.com/blogs/news/incline-dumbbell-curl"
+      ]
+    },
+    {
+      "name": "Concentration Curl",
+      "equipment": "dumbbell",
+      "category": "isolation",
+      "primary": ["biceps"],
+      "secondary": ["forearms"],
+      "movement": "isolation",
+      "aliases": ["concentration curls", "seated concentration curl", "one arm curl", "inner thigh curl"],
+      "setup": "Sit on the end of a bench with the feet wide, hold a dumbbell in one hand and brace the back of that upper arm against the inside of the same-side thigh. Let the arm hang fully extended with the chest up.",
+      "cues": [
+        "Keep the elbow anchored to the thigh from start to finish.",
+        "Curl the dumbbell straight up toward the shoulder on the same side.",
+        "Squeeze the biceps hard at the top.",
+        "Lower slowly to a fully extended arm.",
+        "Keep the chest up and the shoulders back; do not hunch."
+      ],
+      "mistakes": [
+        "Elbow riding up the thigh as you curl — makes the rep easier and shifts the load; keep it fixed low on the thigh.",
+        "Hunching the shoulder forward — takes tension off the biceps; sit tall.",
+        "Too heavy — the isolation is lost to swinging; pick a weight you can pause at the top.",
+        "Curling across the body to the chest — changes the line of pull; curl straight up to the shoulder."
+      ],
+      "tips": "Ranked highest for biceps activation in ACE's EMG study; keep it strict and it works with light dumbbells.",
+      "repRange": [10, 15],
+      "unilateral": true,
+      "sources": [
+        "https://www.acefitness.org/resources/pros/expert-articles/9033/building-better-biceps-evidence-based-exercises-for-strength-and-function/",
+        "https://repfitness.com/blogs/training/concentration-curls"
+      ]
+    },
+    {
+      "name": "Dumbbell Pullover",
+      "equipment": "dumbbell",
+      "category": "isolation",
+      "primary": ["lats", "chest"],
+      "secondary": ["triceps"],
+      "movement": "isolation",
+      "aliases": ["pullover", "db pullover", "lat pullover", "dumbbell pullovers"],
+      "setup": "Lie along a flat bench (or across it with only the upper back supported) with feet planted and hold one dumbbell by the inside of the top plate with both hands over the chest. Keep a slight bend in the elbows.",
+      "cues": [
+        "Keep the elbows slightly bent and fixed at that angle.",
+        "Lower the dumbbell in an arc behind the head until you feel a stretch in the lats and chest.",
+        "Pull the weight back over the chest using the lats, thinking of dragging the upper arms down.",
+        "Keep the ribs down and the lower back from arching.",
+        "Stop the return when the dumbbell is over the chest, not the face."
+      ],
+      "mistakes": [
+        "Elbows bending as the weight gets heavy — becomes a triceps extension; lighten the load and keep the angle fixed.",
+        "Arching the lower back and flaring the ribs — takes tension off the target muscles and loads the spine; brace and keep the ribs down.",
+        "Going too deep too soon — the bottom is a loaded stretch; work into the range gradually.",
+        "Flaring the elbows wide — reduces chest work and strains the shoulder; keep them pointing forward."
+      ],
+      "tips": "Think about the lats and keep the elbows in for a back emphasis; squeeze the chest on the return for a chest emphasis.",
+      "repRange": [10, 15],
+      "unilateral": false,
+      "sources": [
+        "https://barbend.com/dumbbell-pullover-guide/",
+        "https://learn.athleanx.com/articles/back-for-men/how-to-do-dumbbell-pullovers"
+      ]
+    },
+    {
+      "name": "Dumbbell Triceps Kickback",
+      "equipment": "dumbbell",
+      "category": "isolation",
+      "primary": ["triceps"],
+      "secondary": ["rear-delts"],
+      "movement": "isolation",
+      "aliases": ["tricep kickback", "kickbacks", "db kickback", "triceps kickbacks"],
+      "setup": "Hinge forward with a flat back, one hand and knee on a bench for support, holding a light dumbbell in the other hand. Pull the working upper arm up alongside the ribs, parallel to the floor, with the elbow bent to 90 degrees.",
+      "cues": [
+        "Pin the upper arm beside the ribs; only the forearm moves.",
+        "Extend the elbow until the arm is straight and squeeze the triceps.",
+        "Hold the top for a second, then lower slowly.",
+        "Keep the wrist neutral and the shoulder quiet.",
+        "Keep the back flat and the neck in line with the spine."
+      ],
+      "mistakes": [
+        "Swinging the arm — the shoulder does the work and the triceps just go along; lighten the load and move only at the elbow.",
+        "Upper arm dropping below parallel — reduces the range where the triceps are loaded; keep the elbow high.",
+        "Rounding the back — strains the lower back; hinge with a flat spine and support yourself on a bench.",
+        "Short reps — lock the elbow fully each rep to get the peak contraction."
+      ],
+      "tips": "Works best with light weights and high reps at the end of an arm session; it is not a heavy strength exercise.",
+      "repRange": [12, 15],
+      "unilateral": true,
+      "sources": [
+        "https://www.onepeloton.com/blog/triceps-kickbacks",
+        "https://www.setforset.com/blogs/news/tricep-kickback"
+      ]
+    },
+    {
+      "name": "Dumbbell Step-Up",
+      "equipment": "dumbbell",
+      "category": "compound",
+      "primary": ["quads", "glutes"],
+      "secondary": ["hamstrings", "calves"],
+      "movement": "lunge",
+      "aliases": ["step up", "step ups", "box step up", "dumbbell step ups"],
+      "setup": "Stand in front of a box or bench that puts your thigh around parallel when the foot is on it, holding dumbbells at the sides. Place the whole foot flat on the box.",
+      "cues": [
+        "Lean slightly forward and drive through the whole foot of the working leg.",
+        "Lift the heel of the back foot so it cannot push off the floor.",
+        "Stand fully tall on the box, finishing with the hip, not just the knee.",
+        "Keep the knee tracking over the toes.",
+        "Lower slowly back to the floor and reset before the next rep."
+      ],
+      "mistakes": [
+        "Pushing off the back leg — the working leg loses tension and the rep gets easier; hover the back foot or lift the heel before you drive.",
+        "Box too high — causes rocking, twisting and a big push from the floor; use a height where the thigh is about parallel.",
+        "Knee caving inward — unstable and stressful for the knee; point the knee at the toes.",
+        "Bouncing down and up — control the descent so the eccentric works the leg too."
+      ],
+      "tips": "Do all reps on one leg before switching so the working leg does not get a rest between reps.",
+      "repRange": [8, 12],
+      "unilateral": true,
+      "sources": [
+        "https://www.muscleandstrength.com/exercises/dumbbell-step-up.html",
+        "https://remix-fitness.com/blog/step-ups-for-glutes"
+      ]
+    },
+    {
+      "name": "Dumbbell Reverse Lunge",
+      "equipment": "dumbbell",
+      "category": "compound",
+      "primary": ["quads", "glutes"],
+      "secondary": ["hamstrings", "hip-adductors"],
+      "movement": "lunge",
+      "aliases": ["reverse lunge", "rear lunge", "backward lunge", "step back lunge"],
+      "setup": "Stand tall with the feet hip width, holding dumbbells at the sides with the shoulders back and the core braced. Keep the ribs stacked over the pelvis.",
+      "cues": [
+        "Step one foot back and lower both knees together until the back knee is just above or touching the floor.",
+        "Keep the front shin close to vertical and the front knee over the middle toes.",
+        "Keep the torso upright or with a slight forward lean, chest up.",
+        "Drive through the whole front foot to stand back up.",
+        "Bring the back foot forward to the start and repeat."
+      ],
+      "mistakes": [
+        "Stepping back too narrow, as if on a tightrope — the rep becomes a balance test; keep a hip-width stance between the feet.",
+        "Front knee caving inward — lighten the load and track the knee over the toes.",
+        "Pushing up from the back leg — the front leg should do most of the work; use the back foot as a kickstand only.",
+        "Folding at the hips with a loose upper body — brace and keep the chest up."
+      ],
+      "tips": "Easier on the knees than forward lunges for most people, so it is a good first lunge variation; alternate legs or do all reps on one side.",
+      "repRange": [8, 12],
+      "unilateral": true,
+      "sources": [
+        "https://legionathletics.com/reverse-lunge/",
+        "https://www.muscleandstrength.com/exercises/dumbbell-rear-lunge.html"
+      ]
+    },
+    {
+      "name": "Dumbbell Wrist Curl",
+      "equipment": "dumbbell",
+      "category": "isolation",
+      "primary": ["forearms"],
+      "secondary": [],
+      "movement": "isolation",
+      "aliases": ["wrist curl", "forearm curl", "wrist flexion", "seated wrist curl"],
+      "setup": "Sit or kneel with the forearms resting on a bench or your thighs, palms up, and the hands hanging off the edge holding dumbbells. Keep the elbows tucked in.",
+      "cues": [
+        "Let the wrists extend so the dumbbells roll toward the fingertips for a stretch.",
+        "Curl the wrists up as high as you can and squeeze the forearms.",
+        "Lower slowly over 2-3 seconds.",
+        "Keep the forearms glued to the bench; only the wrists move.",
+        "Keep the movement smooth; no jerking."
+      ],
+      "mistakes": [
+        "Lifting the forearms off the bench — the elbows and biceps help; pin the forearms down.",
+        "Too much weight — the range shrinks and the wrist takes strain; use small increments.",
+        "Rushing the reps — control every part of the rep, especially the lowering.",
+        "Only training flexion — creates an imbalance; add reverse wrist curls for the extensors."
+      ],
+      "tips": "Small muscles, small jumps; add reps before adding weight.",
+      "repRange": [12, 20],
+      "unilateral": false,
+      "sources": [
+        "https://learn.athleanx.com/articles/how-to-do-wrist-curls",
+        "https://musclewiki.com/exercise/dumbbell-wrist-curl"
+      ]
+    },
+    {
+      "name": "Kettlebell Swing",
+      "equipment": "dumbbell",
+      "category": "compound",
+      "primary": ["glutes", "hamstrings"],
+      "secondary": ["lower-back", "abs", "upper-back", "forearms"],
+      "movement": "hinge",
+      "aliases": ["kb swing", "russian swing", "hardstyle swing", "kettlebell swings"],
+      "setup": "Place the kettlebell about a foot in front of you, hinge back with a flat back and grip the handle with both hands, then hike it back between the legs to start. Feet are shoulder width or slightly wider with the toes turned out a little.",
+      "cues": [
+        "Hinge: push the hips back with soft knees and a flat back; do not squat.",
+        "Hike the bell high between the thighs, close to the groin, with the forearms brushing the inner thighs.",
+        "Snap the hips forward and squeeze the glutes; the bell floats up to chest height on its own.",
+        "Stand tall in a plank at the top: glutes tight, ribs down, arms relaxed.",
+        "Let the bell fall and wait until the arms touch the body before hinging again."
+      ],
+      "mistakes": [
+        "Squatting the swing — the knees bend a lot and the bell drops below the knees, wasting hip power; sit the hips back and keep the shins nearly vertical.",
+        "Lifting with the arms and shoulders — turns it into a front raise; the arms are ropes and the hips do the work.",
+        "Leaning back or arching at the top — the lower back finishes the rep; finish upright with the glutes.",
+        "Hinging too early on the way down — the bell pulls you forward; stay tall until the arms contact the body, then hinge."
+      ],
+      "tips": "Learn the hinge with deadlifts or a wall-tap drill first; if the bell gets away from you, let it go rather than trying to catch it.",
+      "repRange": [10, 20],
+      "unilateral": false,
+      "sources": [
+        "https://www.strongfirst.com/two-swing-cues-to-unlock-power/",
+        "https://tonygentilcore.com/2014/12/kettlebell-swing-cue-hinge-never-perform-squat-swing/",
+        "https://www.strongfirst.com/community/threads/coaching-the-swing.8444/"
+      ]
+    },
+    {
+      "name": "Farmer's Carry",
+      "equipment": "dumbbell",
+      "category": "compound",
+      "primary": ["forearms", "upper-back", "abs"],
+      "secondary": ["glutes", "quads", "shoulders", "calves"],
+      "movement": "carry",
+      "aliases": ["farmers walk", "farmer carry", "loaded carry", "farmers carries"],
+      "setup": "Set two heavy dumbbells beside your feet, hinge or squat down with a flat back and grip them with a full fist, then stand up by driving through the floor. Pick a clear path of 20-40 metres or a spot to march on.",
+      "cues": [
+        "Stand tall: chest up, shoulders down and slightly back, eyes forward.",
+        "Brace the core and keep the ribs over the hips; no leaning to one side.",
+        "Take short, quick steps with the whole foot.",
+        "Squeeze the handles hard and keep the arms straight with soft elbows.",
+        "Breathe steadily; do not hold your breath for the whole walk."
+      ],
+      "mistakes": [
+        "Long, fast strides — the weights swing and posture breaks; shorten the steps.",
+        "Shoulders rolling forward or shrugging up — keep them packed down and back.",
+        "Leaning to one side or letting the weights rest on the thighs — the core stops working; walk tall with the weights clear of the body.",
+        "Lazy grip early — the hands fail before the set ends; squeeze from the first step."
+      ],
+      "tips": "Log this as time under load: aim for 30-60 seconds per carry (repRange is in seconds) and add weight when 60 seconds is easy; set the weights down under control rather than dropping them.",
+      "repRange": [30, 60],
+      "unilateral": false,
+      "sources": [
+        "https://www.onepeloton.com/blog/farmers-carry",
+        "https://row.gymshark.com/blog/article/guide-to-the-farmers-carry"
+      ]
+    },
+    {
+      "name": "Dumbbell Floor Press",
+      "equipment": "dumbbell",
+      "category": "compound",
+      "primary": ["chest", "triceps"],
+      "secondary": ["front-delts"],
+      "movement": "horizontal-push",
+      "aliases": ["floor press", "db floor press", "dumbbell floor bench", "floor chest press"],
+      "setup": "Lie on your back on the floor with the knees bent and feet flat, holding dumbbells over the chest with the upper arms resting lightly on the floor and elbows bent to about 90 degrees. Pull the shoulder blades together and keep the lower back in light contact with the floor.",
+      "cues": [
+        "Press the dumbbells up until the arms are straight over the chest.",
+        "Lower under control until the upper arms touch the floor, keeping the elbows about 45 degrees from the torso.",
+        "Pause briefly on the floor, then press; no bouncing.",
+        "Keep the wrists straight and the dumbbells over the elbows.",
+        "Keep the shoulder blades pinned and the chest up."
+      ],
+      "mistakes": [
+        "Bouncing the elbows off the floor — loses tension and jars the elbows; pause lightly each rep.",
+        "Flaring the elbows out wide — puts the shoulder in a poor position; tuck them slightly.",
+        "Arching the lower back — reduces stability; keep the feet flat and the ribs down.",
+        "Treating it like a bench press with the same weight — the shorter range and dead stop change the lift; start lighter."
+      ],
+      "tips": "The floor limits the bottom of the range, which makes it a good pressing option for cranky shoulders and a safe way to press to failure without a spotter.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://learn.athleanx.com/articles/how-to-do-the-floor-press",
+        "https://www.muscleandstrength.com/exercises/dumbbell-floor-press.html"
+      ]
+    },
+    {
+      "name": "Crunch",
+      "equipment": "bodyweight",
+      "category": "core",
+      "primary": ["abs"],
+      "secondary": ["obliques"],
+      "movement": "core",
+      "aliases": ["crunches", "ab crunch", "floor crunch", "basic crunch"],
+      "setup": "Lie on your back with the knees bent, feet flat and the heels 30-45 cm from the tailbone, hands lightly behind the head or across the chest. Pull the elbows back without arching the lower back.",
+      "cues": [
+        "Exhale and curl the rib cage toward the pelvis, lifting the shoulder blades off the mat.",
+        "Keep the neck relaxed with the chin slightly tucked; the hands support, they do not pull.",
+        "Pause at the top and squeeze the abs.",
+        "Lower slowly, keeping the feet, tailbone and lower back on the mat.",
+        "Move slowly enough that the hip flexors cannot help."
+      ],
+      "mistakes": [
+        "Pulling on the head with the hands — strains the neck and does nothing for the abs; keep the hands light or cross them on the chest.",
+        "Rising into a full sit-up — past the point where the shoulder blades clear the mat, the hip flexors take over; keep it a short curl.",
+        "Rushing with momentum — slow both phases so the abs do the work.",
+        "Lifting the lower back off the mat — arching shifts work to the hip flexors; keep the lower back down."
+      ],
+      "tips": "Controlled spinal flexion is safe for healthy backs; add a plate on the chest or slow the tempo once sets of 20 are easy.",
+      "repRange": [12, 20],
+      "unilateral": false,
+      "sources": [
+        "https://www.acefitness.org/resources/everyone/exercise-library/52/crunch/",
+        "https://www.researchgate.net/publication/232156729_To_Crunch_or_Not_to_Crunch_An_Evidence-Based_Examination_of_Spinal_Flexion_Exercises_Their_Potential_Risks_and_Their_Applicability_to_Program_Design"
+      ]
+    },
+    {
+      "name": "Sit-Up",
+      "equipment": "bodyweight",
+      "category": "core",
+      "primary": ["abs"],
+      "secondary": ["obliques"],
+      "movement": "core",
+      "aliases": ["situps", "sit ups", "full sit up", "floor sit up"],
+      "setup": "Lie on your back with the knees bent and feet flat, arms across the chest or hands lightly at the ears. Leave the feet unanchored if you can; anchoring shifts more work to the hip flexors.",
+      "cues": [
+        "Exhale and curl up one vertebra at a time, starting with the shoulder blades, as in a crunch.",
+        "Continue up until the torso is upright, keeping the feet on the floor.",
+        "Lower slowly and reverse the curl, lower back touching first.",
+        "Keep the neck relaxed; the hands are for support only.",
+        "Keep a steady tempo; no flinging the arms or torso."
+      ],
+      "mistakes": [
+        "Yanking the head forward with the hands — strains the neck; keep the hands light or cross the arms.",
+        "Throwing the arms and using momentum — the abs barely work; move slowly in both directions.",
+        "Coming up with a flat, rigid back — the hip flexors lift the torso; curl the spine first.",
+        "Anchoring the feet under something heavy — increases hip-flexor and lumbar loading; keep the feet free if possible."
+      ],
+      "tips": "Sit-ups are fine for healthy backs when done with control and sensible volume (well under 60 reps per session); people with a known disc problem can use crunches, dead bugs or planks instead.",
+      "repRange": [10, 20],
+      "unilateral": false,
+      "sources": [
+        "https://powerliftingtechnique.com/how-to-do-a-sit-up-without-lifting-your-feet/",
+        "https://www.ritfitsports.com/blogs/article/what-do-sit-ups-workout",
+        "https://www.researchgate.net/publication/232156729_To_Crunch_or_Not_to_Crunch_An_Evidence-Based_Examination_of_Spinal_Flexion_Exercises_Their_Potential_Risks_and_Their_Applicability_to_Program_Design"
+      ]
+    },
+    {
+      "name": "Reverse Crunch",
+      "equipment": "bodyweight",
+      "category": "core",
+      "primary": ["abs"],
+      "secondary": ["obliques"],
+      "movement": "core",
+      "aliases": ["reverse crunches", "lower ab crunch", "hip curl", "knee tuck crunch"],
+      "setup": "Lie on your back with the arms at the sides, palms down, and lift the legs so the knees are bent to 90 degrees directly above the hips. Press the lower back gently into the mat.",
+      "cues": [
+        "Start each rep by tilting the pelvis under, ribs down.",
+        "Curl the hips up off the mat and bring the knees toward the chest, keeping the knee angle fixed.",
+        "Pause at the top with the tailbone lifted.",
+        "Lower the hips slowly and stop before the knees drift past the hips.",
+        "Keep the head and shoulders relaxed on the mat."
+      ],
+      "mistakes": [
+        "Swinging the legs for momentum — the hip flexors lift the hips instead of the abs; slow down and tilt the pelvis first.",
+        "Knee angle opening and closing — the hip flexors take over; keep the knees bent at the same angle all rep.",
+        "Arching the lower back on the way down — lower only as far as the lower back stays down.",
+        "Only bringing the knees in without lifting the hips — no spinal curl happens; think tailbone up, not knees in."
+      ],
+      "tips": "If lifting the hips is too hard, shorten the range and just work on the pelvic tilt; if too easy, straighten the legs slightly or hold a light dumbbell between the feet.",
+      "repRange": [10, 15],
+      "unilateral": false,
+      "sources": [
+        "https://www.acefitness.org/resources/everyone/exercise-library/76/reverse-crunch/",
+        "https://learn.athleanx.com/articles/abs-for-men/how-to-do-reverse-crunches"
+      ]
+    },
+    {
+      "name": "Lying Leg Raise",
+      "equipment": "bodyweight",
+      "category": "core",
+      "primary": ["abs"],
+      "secondary": ["obliques", "quads"],
+      "movement": "core",
+      "aliases": ["leg raises", "lying leg raises", "floor leg raise", "straight leg raise"],
+      "setup": "Lie on your back with the legs straight and the hands under the hips or at the sides, palms down. Press the lower back into the mat and lift the legs a few inches off the floor to start.",
+      "cues": [
+        "Keep the lower back pressed into the floor for the whole set.",
+        "Raise the legs together until they point at the ceiling, keeping them straight.",
+        "Tuck the pelvis at the top so the tailbone lifts slightly.",
+        "Lower slowly, stopping as soon as the lower back wants to arch.",
+        "Exhale on the way up and keep the neck relaxed."
+      ],
+      "mistakes": [
+        "Lower back arching off the floor — the hip flexors take over and the lumbar spine takes the load; shorten the range or bend the knees.",
+        "Dropping the legs fast — loses the eccentric work; take 2-3 seconds down.",
+        "Lifting the head and straining the neck — keep the head down and relaxed.",
+        "Holding the breath — exhale as the legs rise."
+      ],
+      "tips": "Bent-knee raises are the regression; the hip flexors always contribute here, so the tilt of the pelvis at the top is what turns it into an ab exercise.",
+      "repRange": [10, 15],
+      "unilateral": false,
+      "sources": [
+        "https://styrki.com/exercise-library/lying-leg-raise",
+        "https://bodybuilding-wizard.com/lying-leg-raise-exercise/"
+      ]
+    },
+    {
+      "name": "Hanging Leg Raise",
+      "equipment": "bodyweight",
+      "category": "core",
+      "primary": ["abs"],
+      "secondary": ["obliques", "forearms", "lats"],
+      "movement": "core",
+      "aliases": ["hanging leg raises", "straight leg hanging raise", "bar leg raise", "hanging abs"],
+      "setup": "Hang from a pull-up bar with a shoulder-width overhand grip and the legs straight and together, shoulders pulled slightly down away from the ears. Let any swing settle before starting.",
+      "cues": [
+        "Brace and tilt the pelvis under first, ribs down.",
+        "Raise the straight legs together until they are at least parallel to the floor, ideally higher.",
+        "Curl the tailbone toward the ribs at the top so the abs finish the rep.",
+        "Lower slowly under control to a dead hang.",
+        "Kill the swing completely before the next rep."
+      ],
+      "mistakes": [
+        "Swinging into each rep — momentum lifts the legs and the abs do little; reset to a still hang every rep.",
+        "Legs stop at parallel with a flat lower back — that is mostly hip flexor work; add the pelvic tilt at the top.",
+        "Knees bending as fatigue sets in — that is a knee raise, an easier exercise; stop the set or switch consciously.",
+        "Racing through reps — slow the lowering phase to 2-3 seconds."
+      ],
+      "tips": "Progress from hanging knee raises; use straps if the grip gives out before the abs.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://www.setforset.com/blogs/news/hanging-leg-raise",
+        "https://learn.athleanx.com/articles/abs-for-men/hanging-leg-raise-how-to",
+        "https://www.acefitness.org/getfit/studies/BestWorstAbExercises.pdf"
+      ]
+    },
+    {
+      "name": "Decline Crunch",
+      "equipment": "bodyweight",
+      "category": "core",
+      "primary": ["abs"],
+      "secondary": ["obliques"],
+      "movement": "core",
+      "aliases": ["decline crunches", "decline bench crunch", "incline ab crunch", "decline bench abs"],
+      "setup": "Set a decline bench to a modest angle, hook the feet under the pads and lie back with the hands crossed on the chest or lightly at the ears. Keep the lower back on the bench.",
+      "cues": [
+        "Exhale and curl the shoulders and upper back off the bench toward the hips.",
+        "Stop once the shoulder blades are clear of the bench; this is a crunch, not a sit-up.",
+        "Hold the top for a second and squeeze.",
+        "Lower slowly to the start without relaxing at the bottom.",
+        "Keep the neck neutral and the chin off the chest."
+      ],
+      "mistakes": [
+        "Sitting all the way up — once the shoulder blades are off the bench the hip flexors take over; keep it short.",
+        "Arching the lower back — loses ab tension; keep the lower back on the pad.",
+        "Pulling on the head — strains the neck; keep the hands light.",
+        "Using momentum — slow down; a steeper bench adds difficulty without speed."
+      ],
+      "tips": "Increase the decline angle or hold a plate on the chest to progress; drop the angle if the lower back complains.",
+      "repRange": [10, 15],
+      "unilateral": false,
+      "sources": [
+        "https://www.hevyapp.com/exercises/how-to-decline-crunch/",
+        "https://bodybuilding-wizard.com/decline-crunch-exercise-guide/"
+      ]
+    },
+    {
+      "name": "Russian Twist",
+      "equipment": "bodyweight",
+      "category": "core",
+      "primary": ["obliques"],
+      "secondary": ["abs"],
+      "movement": "core",
+      "aliases": ["russian twists", "seated twist", "weighted twist", "oblique twist"],
+      "setup": "Sit on the floor with the knees bent, heels lightly on the ground (or feet lifted for more challenge) and lean back until the abs engage, keeping the back long. Hold the hands together or a light weight in front of the chest.",
+      "cues": [
+        "Sit tall with a long spine; do not slump.",
+        "Rotate the rib cage and shoulders as one unit to each side, letting the hands follow.",
+        "Keep the hips and lower back still; the twist comes from the upper back.",
+        "Move at a controlled pace and pause briefly at each side.",
+        "Breathe out as you rotate."
+      ],
+      "mistakes": [
+        "Rounding the lower back while twisting — combines flexion and rotation under load; sit tall and reduce the lean if you cannot.",
+        "Leaning way back — overloads the hip flexors and lower back; lean only until the abs switch on.",
+        "Swinging the arms with the hips rocking — the obliques do little; keep the hips fixed and rotate the ribs.",
+        "Going fast with a heavy weight — turns it into a back irritant; keep the load light and the reps controlled."
+      ],
+      "tips": "If the lower back complains, swap to a Pallof press or cable chop, which train the same rotation control with less lumbar stress.",
+      "repRange": [10, 20],
+      "unilateral": false,
+      "sources": [
+        "https://learn.athleanx.com/articles/abs-for-men/how-to-do-russian-twists",
+        "https://www.strengthresurgence.com/russian-twists-back-pain/"
+      ]
+    },
+    {
+      "name": "Bicycle Crunch",
+      "equipment": "bodyweight",
+      "category": "core",
+      "primary": ["abs", "obliques"],
+      "secondary": [],
+      "movement": "core",
+      "aliases": ["bicycle crunches", "bicycle maneuver", "bicycles", "elbow to knee crunch"],
+      "setup": "Lie on your back with the lower back pressed into the floor, hands lightly beside the head and the knees lifted to about 45 degrees. Lift the head and shoulders slightly off the mat.",
+      "cues": [
+        "Bring one knee in while extending the other leg, and rotate the opposite shoulder toward the bent knee.",
+        "Lead with the shoulder, not the elbow; the elbow just follows.",
+        "Keep the lower back on the floor and the pelvis still.",
+        "Move slowly and alternate sides with control.",
+        "Keep the chin off the chest and the hands light."
+      ],
+      "mistakes": [
+        "Pulling on the neck — strains the cervical spine; cradle the head, do not pull.",
+        "Lower back lifting off the mat — the hip flexors take over and the back complains; keep the extended leg higher if needed.",
+        "Rocking the hips side to side — the obliques stop working; keep the pelvis anchored.",
+        "Pedalling fast — momentum replaces muscle; slow down so each rotation is deliberate."
+      ],
+      "tips": "Topped ACE's EMG ranking for the rectus abdominis and was second for the obliques; count reps per side.",
+      "repRange": [10, 20],
+      "unilateral": false,
+      "sources": [
+        "https://www.acefitness.org/getfit/studies/BestWorstAbExercises.pdf",
+        "https://www.onepeloton.com/blog/bicycle-crunches"
+      ]
+    },
+    {
+      "name": "Bird Dog",
+      "equipment": "bodyweight",
+      "category": "core",
+      "primary": ["abs", "lower-back"],
+      "secondary": ["glutes", "upper-back"],
+      "movement": "core",
+      "aliases": ["bird dogs", "quadruped arm leg raise", "bird-dog", "mcgill big 3"],
+      "setup": "Kneel on all fours with the hands under the shoulders and the knees under the hips, back flat and neck in line with the spine. Brace the trunk lightly before you move.",
+      "cues": [
+        "Reach one arm forward and drive the opposite heel back until both are level with the torso.",
+        "Keep the hips and shoulders square to the floor; the back stays flat.",
+        "Ramp up the tension through the whole body as you reach and hold for 7-10 seconds.",
+        "Return the hand and knee to the floor and sweep them under the body before the next rep.",
+        "Push the floor away with the supporting hand."
+      ],
+      "mistakes": [
+        "Kicking the leg high — arches the lower back and rotates the hips; keep the heel level with the torso.",
+        "Twisting the hips as the leg lifts — the core is not stabilising; keep a glass of water balanced on the low back.",
+        "Not stiffening the torso — turns it into a stretch; brace so the body is one rigid unit.",
+        "Rushing through without the hold — the value is in the isometric; hold each rep."
+      ],
+      "tips": "The repRange is holds per side; use it as a warm-up or on rehab days, and progress by lengthening the holds rather than adding load.",
+      "repRange": [6, 10],
+      "unilateral": true,
+      "sources": [
+        "https://www.powerrackstrength.com/mcgill-big-3-proper-execution/",
+        "https://www.powerrackstrength.com/brian-carroll-coaches-the-birddog/"
+      ]
+    },
+    {
+      "name": "Superman",
+      "equipment": "bodyweight",
+      "category": "core",
+      "primary": ["lower-back", "glutes"],
+      "secondary": ["upper-back", "hamstrings"],
+      "movement": "core",
+      "aliases": ["supermans", "prone back extension", "superman hold", "prone superman"],
+      "setup": "Lie face down with the arms extended overhead (or at the sides) and the legs straight, forehead toward the floor so the neck is neutral. Squeeze the glutes and draw the ribs in slightly before lifting.",
+      "cues": [
+        "Lift the chest, arms and legs a few inches off the floor at the same time.",
+        "Keep the gaze down so the neck stays in line with the spine.",
+        "Squeeze the glutes and keep light tension in the abs.",
+        "Hold for 2-3 seconds, then lower slowly.",
+        "Breathe throughout; inhale to lift, exhale to lower."
+      ],
+      "mistakes": [
+        "Looking up — cranks the neck; keep the chin slightly tucked.",
+        "Lifting as high as possible — over-extends the lower back; a few inches is enough and the work should come from the upper back and glutes too.",
+        "Moving fast — the hold is the point; lift, hold, lower slowly.",
+        "Locking the elbows and knees and pointing the toes hard — overworks the limbs; keep them soft."
+      ],
+      "tips": "A gentle back and glute exercise for warm-ups and beginners; progress to a 45-degree back extension when it gets easy.",
+      "repRange": [10, 15],
+      "unilateral": false,
+      "sources": [
+        "https://www.healthline.com/health/fitness/superman-exercise",
+        "https://www.hevyapp.com/exercises/how-to-superman/"
+      ]
+    },
+    {
+      "name": "Bodyweight Lunge",
+      "equipment": "bodyweight",
+      "category": "compound",
+      "primary": ["quads", "glutes"],
+      "secondary": ["hamstrings", "hip-adductors", "calves"],
+      "movement": "lunge",
+      "aliases": ["lunge", "forward lunge", "lunges", "static lunge"],
+      "setup": "Stand tall with the feet together or hip width, shoulders down and back, core braced. Choose a step length that lets the front thigh reach parallel with the shin leaning slightly forward.",
+      "cues": [
+        "Step forward and land heel first, then drop the hips straight down rather than driving them forward.",
+        "Lower until the front thigh is about parallel and the back knee hovers near the floor.",
+        "Keep the front knee tracking over the second and third toes.",
+        "Keep the chest up with a slight forward lean at the hips.",
+        "Push off the front foot with the quads and glutes to return to standing."
+      ],
+      "mistakes": [
+        "Front knee caving inward — stresses the knee and usually means a step that is too long or weak hips; point the knee at the toes.",
+        "Torso lurching forward — shifts the load and unbalances you; drop down, not forward, with the chest up.",
+        "Step too short with the heel lifting — shortens the range; lengthen the step so the front foot stays flat.",
+        "Tilting or swaying sideways on the standing leg — practise single-leg balance first."
+      ],
+      "tips": "The knee travelling past the toes is normal and not harmful; keep the front foot flat and the movement controlled.",
+      "repRange": [10, 15],
+      "unilateral": true,
+      "sources": [
+        "https://www.acefitness.org/resources/everyone/exercise-library/94/forward-lunge/",
+        "https://greatist.com/move/lunge-how-to-do-a-perfect-forward-lunge"
+      ]
+    },
+    {
+      "name": "Box Jump",
+      "equipment": "bodyweight",
+      "category": "compound",
+      "primary": ["quads", "glutes"],
+      "secondary": ["hamstrings", "calves"],
+      "movement": "squat",
+      "aliases": ["box jumps", "plyo box jump", "jump to box", "box jumping"],
+      "setup": "Stand about a foot from a sturdy box at a height you can land on in a quarter squat, feet hip to shoulder width. Start lower than you think; a high box mostly tests hip mobility, not power.",
+      "cues": [
+        "Dip into a quarter squat with the arms swinging back.",
+        "Explode up, driving the arms forward and extending the hips, knees and ankles fully.",
+        "Land softly on the whole foot in a quarter squat with the knees over the toes; aim to make no sound.",
+        "Stand up tall on the box to finish the rep.",
+        "Step down one foot at a time; do not jump down."
+      ],
+      "mistakes": [
+        "Jumping down off the box — repeated hard landings load the Achilles and knees for no benefit; step down.",
+        "Landing in a deep squat with the knees at the chest — means the box is too high; lower it so you land in a quarter squat.",
+        "Knees caving on the landing — absorb with the hips and keep the knees out.",
+        "Turning it into a conditioning set — power drops fast; keep reps low and rest fully between sets."
+      ],
+      "tips": "Use a soft-sided box if one is available, and stop the set as soon as the jumps get slower or the landings get loud.",
+      "repRange": [3, 6],
+      "unilateral": false,
+      "sources": [
+        "https://www.nasm.org/resource-center/exercise-library/box-jumps",
+        "https://tonygentilcore.com/2013/02/exercises-you-should-be-doing-better-box-jumps/",
+        "https://www.stack.com/a/box-jump-mistakes/"
+      ]
+    },
+    {
+      "name": "Nordic Hamstring Curl",
+      "equipment": "bodyweight",
+      "category": "isolation",
+      "primary": ["hamstrings"],
+      "secondary": ["glutes", "calves"],
+      "movement": "isolation",
+      "aliases": ["nordic curl", "nordics", "russian leg curl", "natural glute ham raise"],
+      "setup": "Kneel on a pad with the ankles anchored firmly under a loaded bar, a partner's hands or a Nordic strap, and set the body in a straight line from knees to head with the hips extended. Have the hands ready to catch yourself.",
+      "cues": [
+        "Squeeze the glutes and keep the hips extended; move only at the knees.",
+        "Lower as slowly as you can, resisting with the hamstrings, keeping the body straight.",
+        "Dig the heels back into the anchor and think of pulling the heels toward the glutes.",
+        "Catch yourself with the hands at the bottom and push back up to the start.",
+        "Add range gradually; a partial, controlled descent beats a free fall."
+      ],
+      "mistakes": [
+        "Breaking at the hips — shifts the load to passive tissue and off the hamstrings; keep the glutes tight and the hips open.",
+        "Arching the lower back — strains the spine; keep the ribs down and the trunk rigid.",
+        "Free-falling into the bottom — no eccentric work happens; shorten the range until you can control it.",
+        "Loose ankle anchor — makes the exercise unreliable and unsafe; anchor solidly."
+      ],
+      "tips": "Regress by placing a box in front to shorten the range or by looping a band around the chest; 3 sets of 3-5 reps 2-3 times a week is plenty, and expect soreness at first.",
+      "repRange": [3, 6],
+      "unilateral": false,
+      "sources": [
+        "https://e3rehab.com/how-to-perform-nordic-hamstring-curls/",
+        "https://simplifaster.com/articles/nordic-curls-hamstring/",
+        "https://valdhealth.com/news/understanding-the-nordic-hamstring-exercise"
+      ]
+    },
+    {
+      "name": "Copenhagen Plank",
+      "equipment": "bodyweight",
+      "category": "core",
+      "primary": ["hip-adductors", "obliques"],
+      "secondary": ["abs", "shoulders"],
+      "movement": "core",
+      "aliases": ["copenhagen adduction", "copenhagen side plank", "adductor plank", "copenhagen hold"],
+      "setup": "Lie on your side with the forearm on the floor under the shoulder and the top foot or knee resting on a padded bench, bottom leg beneath it. Start with the knee on the bench (short lever) before progressing to the ankle (long lever).",
+      "cues": [
+        "Press the top leg down into the bench and lift the hips until the body is in one straight line.",
+        "Squeeze the inner thigh of the top leg and brace the obliques.",
+        "Keep the shoulders stacked and the neck neutral.",
+        "Lift the bottom leg to meet the top leg if you can.",
+        "Breathe normally throughout the hold."
+      ],
+      "mistakes": [
+        "Hips sagging toward the floor — the adductors are not working and the lower back takes strain; shorten the hold or move to the short-lever version.",
+        "Flexing at the hips into a pike — changes the load; keep the glutes lightly tight and the body straight.",
+        "Twisting the torso or dropping the supporting shoulder — keep the chest facing forward and push the floor away.",
+        "Starting with the long lever before you are ready — most people should begin with the knee on the bench."
+      ],
+      "tips": "repRange is seconds per side: build from 15 to 30 second holds before lengthening the lever; expect the adductors to be sore the first few times.",
+      "repRange": [15, 30],
+      "unilateral": true,
+      "sources": [
+        "https://e3rehab.com/how-to-perform-copenhagen-planks/",
+        "https://thatfitfriend.com/copenhagen-plank-guide/"
+      ]
+    },
+    {
+      "name": "Burpee",
+      "equipment": "bodyweight",
+      "category": "compound",
+      "primary": ["full-body"],
+      "secondary": ["quads", "glutes", "chest", "abs", "cardio"],
+      "movement": "squat",
+      "aliases": ["burpees", "squat thrust", "up downs", "burpee with push-up"],
+      "setup": "Stand with the feet shoulder width on a non-slip surface with enough room to lie down and jump. Decide before the set whether you are including the push-up and the jump.",
+      "cues": [
+        "Squat down and place the hands on the floor just in front of the feet, bending the knees rather than folding at the waist.",
+        "Jump or step the feet back into a firm plank with the hips level.",
+        "Do a full push-up with the chest to the floor, keeping the body rigid.",
+        "Jump the feet back under the body, stand and jump straight up with the arms overhead.",
+        "Land softly with soft knees and flow into the next rep."
+      ],
+      "mistakes": [
+        "Folding at the waist with straight legs to reach the floor — repeatedly rounds the lower back; bend the knees to get down.",
+        "Hips sagging in the plank or push-up — strains the lower back; brace hard before the feet go back.",
+        "Chest lifting while the belly stays on the floor — a fake push-up that strains the back and elbows; keep the body in one line.",
+        "Landing stiff-legged from the jump — jars the knees; land quietly with bent knees."
+      ],
+      "tips": "Step the feet back and skip the jump if you are new or fatigued; quality reps matter more than speed, and the count drops fast when form goes.",
+      "repRange": [8, 15],
+      "unilateral": false,
+      "sources": [
+        "https://www.elitefts.com/education/three-burpee-technique-flaws-and-how-to-fix-them/",
+        "https://www.onepeloton.com/blog/how-to-do-a-burpee"
+      ]
+    },
+    {
+      "name": "Jump Rope",
+      "equipment": "cardio",
+      "category": "cardio",
+      "primary": ["cardio"],
+      "secondary": ["calves", "shoulders", "forearms"],
+      "movement": "cardio",
+      "aliases": ["skipping", "jump rope", "skip rope", "rope skipping"],
+      "setup": "Size the rope by standing on its middle: the handles should reach about the armpits. Use a flat, slightly forgiving surface (rubber floor or wood, not concrete) and cushioned shoes.",
+      "cues": [
+        "Stand tall with the elbows close to the ribs and the hands near the hips.",
+        "Turn the rope from the wrists, not the arms or shoulders.",
+        "Jump just high enough to clear the rope, an inch or two, and land quietly on the balls of the feet with soft knees.",
+        "Keep a steady rhythm; start in short bouts of 20-60 seconds with rests.",
+        "Look ahead, not down at the feet."
+      ],
+      "mistakes": [
+        "Rope too long — it drags and catches the feet; shorten it to the armpit rule.",
+        "Elbows drifting wide — effectively shortens the rope and causes trips; keep them in.",
+        "Jumping high and landing heavy — wastes energy and pounds the calves; keep the jumps low and quiet.",
+        "Doing too much too soon — the calves and shins are not ready; build minutes gradually over weeks."
+      ],
+      "tips": "Beginners should expect sore calves; alternate jumping days with rest or lower-impact cardio until the lower legs adapt.",
+      "repRange": [0, 0],
+      "unilateral": false,
+      "sources": [
+        "https://www.crossrope.com/blogs/blog/how-to-jump-rope/",
+        "https://www.jumpropedudes.com/blog/top-beginner-jump-rope-mistakes/",
+        "https://elitejumps.co/blogs/guides/how-to-get-better-at-jumping-rope"
+      ]
+    },
+    {
+      "name": "Outdoor Walk",
+      "equipment": "cardio",
+      "category": "cardio",
+      "primary": ["cardio"],
+      "secondary": ["quads", "glutes", "calves", "hamstrings"],
+      "movement": "cardio",
+      "aliases": ["walk", "walking", "brisk walk", "power walk"],
+      "setup": "Wear supportive walking or running shoes and pick a route with even footing; start with a few minutes at an easy pace before settling into a brisk one. A brisk pace is one where you can talk but not sing.",
+      "cues": [
+        "Head up, chin level, eyes looking 3-6 metres ahead.",
+        "Shoulders relaxed, back and down; swing the arms from the shoulders with a bend at the elbows.",
+        "Land heel first and roll through to push off the toes.",
+        "Take shorter, quicker steps rather than reaching out with long strides.",
+        "Lightly draw the belly in so the trunk stays tall."
+      ],
+      "mistakes": [
+        "Overstriding — increases impact and slows you down; shorten the stride and increase cadence.",
+        "Slouching or leaning forward from the waist — strains the neck and lower back; walk tall.",
+        "Swinging the arms across the body or above chest height — wastes energy; swing straight ahead.",
+        "Looking down at a phone — pulls the posture forward; keep the head up."
+      ],
+      "tips": "Aim for 30 minutes at a brisk pace most days; add hills or time before trying to walk faster.",
+      "repRange": [0, 0],
+      "unilateral": false,
+      "sources": [
+        "https://howdyhealth.tamu.edu/tips-and-techniques-for-proper-walking-form/",
+        "https://www.acefitness.org/about-ace/press-room/in-the-news/8594/9-walking-mistakes-you-didn-t-know-you-were-making-the-healthy/"
+      ]
+    },
+    {
+      "name": "Outdoor Run",
+      "equipment": "cardio",
+      "category": "cardio",
+      "primary": ["cardio"],
+      "secondary": ["quads", "glutes", "hamstrings", "calves"],
+      "movement": "cardio",
+      "aliases": ["run", "running", "jog", "jogging"],
+      "setup": "Wear running shoes with some life left in them and start every run with a few minutes of brisk walking or easy jogging. Beginners do well with walk-jog intervals, such as one minute jogging in every five, building up over weeks.",
+      "cues": [
+        "Run tall with a slight forward lean from the ankles, not the waist.",
+        "Land with the foot under the hips, not reaching out in front.",
+        "Keep the cadence quick and light, around 170-180 steps per minute for most people.",
+        "Swing the arms forward and back from the shoulders with the elbows bent about 90 degrees, hands relaxed.",
+        "Keep most runs at a conversational pace."
+      ],
+      "mistakes": [
+        "Overstriding with a hard heel strike out in front — brakes every step and loads the shins and knees; shorten the stride and lift the cadence by about 5 percent.",
+        "Increasing mileage too fast — the most common cause of injury; add no more than about 10 percent per week.",
+        "Clenched fists and arms crossing the midline — wastes energy and twists the torso; relax the hands and swing straight.",
+        "Loud, heavy footfalls — a sign of stiff landings; run quieter with softer knees."
+      ],
+      "tips": "There is no single correct foot strike; where the foot lands relative to the body matters more than which part touches first.",
+      "repRange": [0, 0],
+      "unilateral": false,
+      "sources": [
+        "https://www.acefitness.org/resources/pros/expert-articles/5415/5-tips-for-optimizing-running-form/",
+        "https://www.runnersblueprint.com/proper-running-form-2/"
+      ]
+    },
+    {
+      "name": "Outdoor Cycling",
+      "equipment": "cardio",
+      "category": "cardio",
+      "primary": ["cardio"],
+      "secondary": ["quads", "glutes", "hamstrings", "calves"],
+      "movement": "cardio",
+      "aliases": ["cycling", "bike ride", "road cycling", "biking"],
+      "setup": "Set the saddle so the knee has a 25-35 degree bend at the bottom of the pedal stroke (heel on the pedal at 6 o'clock gives a nearly straight leg), and wear a helmet. Check tyre pressure and brakes before you set off.",
+      "cues": [
+        "Pedal in a smooth circle at a comfortable cadence of roughly 80-90 rpm, using the gears to keep it there.",
+        "Keep the elbows soft and the grip relaxed so bumps do not travel to the shoulders.",
+        "Keep the upper body quiet; the legs do the work.",
+        "Shift to an easier gear before hills, not halfway up them.",
+        "Ride most sessions at a conversational effort and add time before intensity."
+      ],
+      "mistakes": [
+        "Saddle too low — inefficient and hard on the knees; raise it until the knee is only slightly bent at the bottom.",
+        "Saddle too high — hips rock side to side and the back of the knee gets sore; lower it a touch.",
+        "Grinding a big gear at low cadence — tires the legs and loads the knees; shift down and spin.",
+        "Locked elbows and a death grip — transmits every bump and numbs the hands; relax the arms."
+      ],
+      "tips": "Bike fit matters more than fitness for comfort; if you get numb hands or knee pain, adjust the saddle and bars before pushing on.",
+      "repRange": [0, 0],
+      "unilateral": false,
+      "sources": [
+        "https://www.bikeradar.com/advice/fitness-and-training/how-to-get-your-bike-saddle-height-right",
+        "https://road.cc/content/feature/cycling-survival-13-beginner-mistakes-avoid-198677"
+      ]
+    },
+    {
+      "name": "Air Bike",
+      "equipment": "cardio",
+      "category": "cardio",
+      "primary": ["cardio", "full-body"],
+      "secondary": ["quads", "glutes", "shoulders", "upper-back", "triceps"],
+      "movement": "cardio",
+      "aliases": ["assault bike", "echo bike", "fan bike", "airdyne"],
+      "setup": "Set the seat height so the knee is slightly bent (about 20 degrees) at the bottom of the pedal stroke and slide it fore or aft so the hands reach the handles with a comfortable elbow bend. Put the ball of the foot over the pedal axle.",
+      "cues": [
+        "Sit tall with the core engaged; do not slump over the handles.",
+        "Push and pull the handles with the arms in rhythm with the legs to share the load.",
+        "Pedal in full, smooth strokes at a consistent cadence.",
+        "Grip lightly; a tense grip fatigues the forearms and shoulders.",
+        "Breathe rhythmically and pace intervals so the last one looks like the first."
+      ],
+      "mistakes": [
+        "Seat set wrong — a low seat strains the knees and a high one makes the hips rock; check the knee bend at the bottom.",
+        "Arms only or legs only — the bike rewards using both; keep the whole body moving together.",
+        "Starting sprints at maximum on day one — the fan punishes an even effort you cannot hold; build up over sessions.",
+        "Slumping and hanging on the handles — loses power and rounds the back; sit up."
+      ],
+      "tips": "Resistance scales with effort, so the bike is only as hard as you make it; use short intervals (20-40 s hard, 60-90 s easy) for conditioning and a steady conversational pace for recovery.",
+      "repRange": [0, 0],
+      "unilateral": false,
+      "sources": [
+        "https://jllfitness.co.uk/blogs/blog/correct-assault-bike-form",
+        "https://www.quickanddirtytips.com/articles/7-tips-for-great-form-on-the-assault-bike-2/"
+      ]
+    },
+    {
+      "name": "Swimming",
+      "equipment": "cardio",
+      "category": "cardio",
+      "primary": ["cardio", "full-body"],
+      "secondary": ["lats", "shoulders", "upper-back", "triceps", "abs"],
+      "movement": "cardio",
+      "aliases": ["swim", "laps", "freestyle", "pool"],
+      "setup": "Use goggles and a cap, warm up with a few easy lengths and pick a lane that matches your pace. Freestyle is the default stroke; alternate with backstroke or breaststroke if the shoulders need a break.",
+      "cues": [
+        "Keep the body long and flat at the surface with the head in line with the spine, eyes down.",
+        "Rotate the body from the hips as one unit with each stroke; the breath rides on that rotation.",
+        "Exhale steadily underwater and turn the head to the side to breathe, keeping one goggle in the water.",
+        "Reach forward, catch the water with the forearm and hand as one paddle, and pull straight back.",
+        "Kick small and steady from the hips, not from the knees."
+      ],
+      "mistakes": [
+        "Lifting the head to breathe — the hips and legs sink and drag goes up; roll to breathe instead.",
+        "Holding the breath underwater — leaves you gasping; blow bubbles continuously and inhale on the turn.",
+        "Dropped elbow in the pull — pushes water down rather than back; keep the elbow high and the forearm vertical.",
+        "Big, bent-knee kick — tires the legs for little propulsion; keep the kick compact."
+      ],
+      "tips": "Technique limits swimming more than fitness; a couple of lessons or drills like side-kicking with a board pay off quickly.",
+      "repRange": [0, 0],
+      "unilateral": false,
+      "sources": [
+        "https://www.usms.org/fitness-and-training/guides/freestyle",
+        "https://www.usms.org/fitness-and-training/guides/freestyle/breathing"
+      ]
+    },
+    {
+      "name": "Ski Erg",
+      "equipment": "cardio",
+      "category": "cardio",
+      "primary": ["cardio", "full-body"],
+      "secondary": ["lats", "abs", "triceps", "glutes", "hamstrings"],
+      "movement": "cardio",
+      "aliases": ["skierg", "ski machine", "concept2 ski", "ski ergometer"],
+      "setup": "Stand facing the machine with the feet shoulder width and 45-60 cm from the flywheel, set the damper low to moderate (3-5 for most people) and grab the handles with the arms bent and hands just above eye level. Keep a slight knee bend.",
+      "cues": [
+        "Start the pull by engaging the core and dropping the head, chest and shoulders; the arms follow.",
+        "Hinge at the hips first, then bend the knees, driving the handles down alongside the thighs.",
+        "Keep the arms bent through the drive and finish with the hands beside the thighs, thumbs to the legs.",
+        "Stand back up with the arms rising for the next stroke, using the recovery to breathe.",
+        "Aim for a smooth 1:2 drive-to-recovery rhythm."
+      ],
+      "mistakes": [
+        "Reaching too high — wastes time and strains the shoulders; the hands should reach just above the eyes.",
+        "Pulling only with the arms while standing straight — small muscles do all the work; crunch the trunk and hinge the hips.",
+        "Bowing at the waist with straight arms and the backside stuck out — loses power; bend the knees and keep the arms bent.",
+        "Finishing with the hands far behind the hips — over-extends the pull; stop at the thighs."
+      ],
+      "tips": "Use the return of the stroke to breathe and reset; if the lower back tires, you are bowing instead of crunching.",
+      "repRange": [0, 0],
+      "unilateral": false,
+      "sources": [
+        "https://www.concept2.com/skierg/training/technique",
+        "https://www.concept2.nl/en/news/5-common-errors-skierg"
+      ]
+    }
+  ],
+  "mets": {
+    "jumprope": {
+      "moderate": 8.3,
+      "vigorous": 11.8,
+      "code": "15552 Rope jumping, slow pace, <100 skips/min (8.3) / 15551 Rope jumping, moderate pace, 100-120 skips/min (11.8); also 15550 fast pace 120-160 skips/min = 12.3 and 02068 Rope skipping exercise, general = 11.0"
+    },
+    "swimming": {
+      "moderate": 5.8,
+      "vigorous": 9.8,
+      "code": "18240 Swimming laps, freestyle, slow, recreational (5.8) / 18230 Swimming laps, freestyle, fast, vigorous effort (9.8)"
+    },
+    "skierg": {
+      "moderate": 6.8,
+      "vigorous": 11.3,
+      "code": "02080 Ski machine, general (6.8) / 19100 Skiing, cross country, 5.0-7.9 mph, brisk speed, vigorous effort (11.3); the 2024 Compendium has no vigorous ski-machine code, so cross-country skiing brisk was used as the closest"
+    },
+    "airbike": {
+      "moderate": 6.8,
+      "vigorous": 10.8,
+      "code": "01224 Bicycling, stationary, 101-125 watts (6.8; same value as 01200 Bicycling, stationary, general) / 01236 Bicycling, stationary, 200-229 watts, vigorous (10.8); no air-bike-specific code exists, stationary cycling by wattage was judged closest"
+    },
+    "cycling": {
+      "moderate": 6.8,
+      "vigorous": 10.0,
+      "code": "01020 Bicycling, 10-11.9 mph, leisure, slow, light effort (6.8) / 01040 Bicycling, 14-15.9 mph, racing or leisure, fast, vigorous effort (10.0); 01030 12-13.9 mph, moderate effort = 8.0"
+    },
+    "burpees": {
+      "moderate": 3.8,
+      "vigorous": 7.5,
+      "code": "02022 Calisthenics (pushups, sit ups, pull-ups, lunges), moderate effort (3.8) / 02020 Calisthenics (pushups, sit ups, pull-ups, jumping jacks, burpees, battling ropes), vigorous effort (7.5); 02214 High intensity interval exercise, burpees, mountain climbers, squat jumps, Tabata, vigorous = 11.0"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Single-owner app: only the verified owner account can touch its own data.
+    function isOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email == 'manifatemi1384@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    match /users/{uid}/{document=**} {
+      allow read, write: if isOwner(uid);
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

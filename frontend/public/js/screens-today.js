@@ -1,0 +1,148 @@
+/* Today screen: next session, readiness check-in, session creation. */
+(function () {
+  const h = UI.h;
+  const T = (App.screens.today = {});
+
+  App.programDay = (i) => { const p = App.profile().program; return p && p.days[i] ? p.days[i] : null; };
+  App.deloadActive = () => { const p = App.profile().program; return !!(p && p.deloadUntil && p.deloadUntil >= Engine.today()); };
+  App.beginnerStartPhase = () => { const pr = App.profile(); const p = pr.program; return pr.experience === 'beginner' && p && Engine.weeksBetween(p.weekStart, Engine.today()) < 2; };
+
+  T.render = () => {
+    const pr = App.profile(); const program = pr.program; const sessions = Store.sessions;
+    const active = Store.activeSession();
+    const st = Engine.streaks(sessions, program);
+    const wk = Engine.weekStart(new Date());
+    const cardio = Engine.cardioMinutesWeek(sessions, wk);
+    const deloadDue = Engine.deloadDue(program, sessions, pr) && !App.deloadActive();
+    const nextIdx = Engine.nextDayIndex(program, sessions);
+    const day = App.programDay(nextIdx);
+    const hour = new Date().getHours(); const greet = hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening';
+    let hero = '';
+    if (active) {
+      const tot = Engine.sessionTotals(active);
+      hero = `<div class="hero"><div class="eyebrow">In progress</div><div class="name">${h(active.dayName || 'Workout')}<small>Started ${new Date(active.startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · ${tot.sets} sets logged</small></div><button class="btn primary big full" data-action="resume-workout">Resume workout</button></div>`;
+    } else if (day) {
+      const preview = day.exercises.slice(0, 7).map((x) => {
+        const ex = Engine.ex(x.exId); if (!ex) return '';
+        const rec = Engine.recommend({ ex, sessions, profile: pr, plannedSets: App.beginnerStartPhase() ? x.startSets : x.sets, deload: App.deloadActive(), settings: {} });
+        let v;
+        if (ex.equipment === 'cardio') v = `${x.minutes || rec.minutes} min${x.optional ? ' · optional' : ''}`;
+        else if (rec.isNew) v = 'first time';
+        else if (ex.timed) v = `${rec.sets} × ${rec.targetSec}s`;
+        else v = `${Engine.loadType(ex) === 'bodyweight' && !rec.weight ? 'BW' : App.fmtW(rec.weight)} × ${rec.sets}×${rec.targetReps}${rec.reps ? '–' + rec.reps[1] : ''}`;
+        return `<div class="r"><span>${h(ex.name)}</span><span class="v">${v}</span></div>`;
+      }).join('');
+      hero = `<div class="hero"><div class="eyebrow">Next up${App.deloadActive() ? ' · deload week' : ''}</div><div class="name">${h(day.name)}<small>${day.exercises.length} exercises · about ${Engine.estimateMinutes(day.exercises, pr.settings, pr)} min${Engine.dayCardioMinutes(day.exercises) ? ' + ' + Engine.dayCardioMinutes(day.exercises) + ' min cardio' : ''}</small></div><div class="preview">${preview}</div>
+        <button class="btn primary big full" data-action="start-workout" data-day="${nextIdx}">${UI.icon('play')} Start workout</button>
+        <div class="row alt-row"><button class="btn ghost sm" data-action="pick-day">Other day</button><button class="btn ghost sm" data-action="start-cardio">Cardio only</button><button class="btn ghost sm" data-action="start-custom">Blank</button></div></div>`;
+    } else hero = `<div class="hero"><div class="name">No program yet</div><button class="btn primary" data-action="edit-profile">Set up your program</button></div>`;
+
+    const bw = Store.body[0];
+    return `<div class="topbar"><div><div class="eyebrow">${greet}, ${h(pr.name || 'there')}</div><h1>Today</h1></div><div class="small muted">${new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}${Store.online ? '' : ' · <span class="offline-dot"></span>offline'}</div></div>
+      ${deloadDue ? `<div class="banner warn"><div><b>Deload week suggested.</b> ${pr.experience === 'adaptive' ? 'Two or more lifts have stalled.' : `You are ${Engine.DEFAULTS.deloadEveryWeeks} weeks in.`} Same exercises, half the sets, 10% lighter, and stop 4 reps short of failure. It manages fatigue rather than adding gains.<div class="row" style="margin-top:8px"><button class="btn sm" data-action="deload-start">Start deload week</button><button class="btn ghost sm" data-action="deload-skip">Not this week</button></div></div></div>` : ''}
+      ${hero}
+      <div class="stat-row">
+        <div class="stat"><div class="v">${st.thisWeek}<small>/ ${st.planned}</small></div><div class="l">sessions this week</div></div>
+        <div class="stat"><div class="v">${st.weekStreak}<small>wk</small></div><div class="l">streak of full weeks</div></div>
+        <div class="stat"><div class="v">${cardio.equivalent}<small>/ ${Engine.DEFAULTS.cardioWeeklyMinutes}</small></div><div class="l">cardio min (vigorous ×2)</div></div>
+      </div>
+      <div class="card"><div class="card-title"><h3>Cardio this week</h3><span class="small muted">${program && program.cardio ? `${program.cardio.sessions} × ${program.cardio.minutes} min planned` : ''}</span></div>
+        <p class="small muted" style="margin:0">${h(Engine.cardioPlan(pr).text)} Lift first when both land on the same day.</p></div>
+      <div class="card"><div class="card-title"><h3>Body</h3><button class="btn xs ghost" data-action="log-body">Log</button></div>
+        <div class="small muted">${bw ? `Last: ${App.fmtW(bw.weightKg)} on ${UI.fmtDate(bw.date)}` : 'No entries yet. Log whenever you like; it is never tied to a session.'}</div></div>`;
+  };
+
+  // ----- actions -----
+  App.actions['resume-workout'] = () => App.go('workout');
+  App.actions['edit-profile'] = () => App.showOnboarding(Store.profile);
+  App.actions['log-body'] = () => App.go('more', { view: 'body', add: true });
+  App.actions['pick-day'] = () => {
+    const p = App.profile().program; if (!p) return;
+    UI.sheet(`<h2>Which day?</h2><div class="list card flush">${p.days.map((d, i) => `<button class="list-item" data-action="start-workout" data-day="${i}"><div class="grow"><div class="title">${h(d.name)}</div><div class="sub">${d.exercises.map((x) => (Engine.ex(x.exId) || {}).name).filter(Boolean).join(', ')}</div></div></button>`).join('')}</div>`);
+  };
+  App.actions['deload-start'] = () => { const p = App.profile().program; const wk = Engine.weekStart(new Date()); Store.saveProfile({ program: Object.assign({}, p, { deloadUntil: Engine.addDays(wk, 6), lastDeloadWeek: wk }) }); UI.toast('Deload week on'); };
+  App.actions['deload-skip'] = () => { const p = App.profile().program; Store.saveProfile({ program: Object.assign({}, p, { skipDeloadWeek: Engine.weekStart(new Date()) }) }); };
+  App.actions['start-workout'] = (b) => { UI.closeSheet(); App.readinessSheet(+b.dataset.day); };
+  App.actions['start-cardio'] = () => {
+    const list = App.allExercises().filter((e) => e.equipment === 'cardio' && Engine.equipmentOk(e, App.profile()));
+    UI.sheet(`<h2>Cardio session</h2><p class="small muted">Pick what you're doing; you can add more inside the session.</p><div class="list card flush">${list.map((e) => `<button class="list-item" data-action="start-cardio-ex" data-ex="${e.id}"><img class="thumb" src="${UI.exImg(e, 0)}" alt=""><div class="grow"><div class="title">${h(e.name)}</div><div class="sub">${e.cardio ? e.cardio.intensity + ' · ' + (e.cardio.defaults.minutes || 20) + ' min default' : ''}</div></div></button>`).join('')}</div>`);
+  };
+  App.actions['start-cardio-ex'] = (b) => { UI.closeSheet(); App.createSession(null, null, { cardioOnly: true, cardioEx: b.dataset.ex }); };
+  App.actions['start-custom'] = () => App.createSession(null, null, { blank: true });
+
+  const EQUIP_CHIPS = [['barbell', 'Barbell'], ['dumbbell', 'Dumbbells'], ['machine', 'Machines'], ['cable', 'Cables'], ['bodyweight', 'Pull-up bar / dip station'], ['cardio', 'Treadmill / cardio']];
+  App.readinessSheet = (dayIndex) => {
+    const pr = App.profile(); const st = pr.settings || {};
+    const r = { sleep: 'good', soreness: 'none', energy: 'ok' };
+    const planned = +pr.sessionMinutes || 60;
+    const setup = { minutes: null, place: 'gym', equipment: null };
+    const timeOpts = [[null, 'Planned']].concat([90, 60, 45, 30].filter((m) => m < planned).map((m) => [m, m + ' min']));
+    const opt = (k, vals) => `<div class="seg" data-rd="${k}">${vals.map(([v, l]) => `<button type="button" class="${r[k] === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div>`;
+    UI.sheet(`<h2>Before you start</h2>
+      <div class="eyebrow" style="margin-bottom:6px">Today's setup</div>
+      <div class="field"><label>Time available</label><div class="seg" id="su-time">${timeOpts.map(([v, l]) => `<button type="button" class="${v === null ? 'on' : ''}" data-v="${v === null ? '' : v}">${l}</button>`).join('')}</div></div>
+      <div class="field"><label>Where</label><div class="seg" id="su-place">${[['gym', 'My gym'], ['home', 'Home'], ['pick', 'Pick equipment']].map(([v, l]) => `<button type="button" class="${v === 'gym' ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div>
+        <div class="chips hidden" id="su-eq" style="margin-top:8px">${EQUIP_CHIPS.map(([k, t]) => `<button type="button" class="chip" data-v="${k}">${t}</button>`).join('')}</div>
+        <div class="help hidden" id="su-help">Floor exercises (push-ups, squats, planks) are always available. Missing exercises get swapped for the closest match, or dropped if there is none.</div></div>
+      <div class="eyebrow" style="margin:10px 0 6px">Quick check-in</div><p class="small muted">Only real fatigue changes the plan; one bad night does not.</p>
+      <div class="field"><label>Sleep, last two nights</label>${opt('sleep', [['good', 'Good'], ['ok', 'One bad night'], ['poor', 'Under 6h both'], ['none', 'Almost none']])}</div>
+      <div class="field"><label>Soreness in today's muscles</label>${opt('soreness', [['none', 'None'], ['mild', 'Mild'], ['sore', 'Sore'], ['very', 'Very sore']])}</div>
+      <div class="field"><label>Energy / motivation</label>${opt('energy', [['high', 'High'], ['ok', 'OK'], ['low', 'Low']])}</div>
+      <div class="grid2"><button class="btn ghost" id="rd-skip">Skip check-in</button><button class="btn primary" id="rd-go">Start</button></div>`);
+    UI.qa('[data-rd]').forEach((seg) => seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; r[seg.dataset.rd] = b.dataset.v; UI.qa('button', seg).forEach((x) => x.classList.toggle('on', x === b)); }));
+    const eqBox = UI.el('su-eq'); const help = UI.el('su-help');
+    const setEq = (list) => { setup.equipment = list; UI.qa('.chip', eqBox).forEach((c) => c.classList.toggle('on', list.includes(c.dataset.v))); };
+    UI.el('su-time').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setup.minutes = b.dataset.v ? +b.dataset.v : null; UI.qa('button', UI.el('su-time')).forEach((x) => x.classList.toggle('on', x === b)); });
+    UI.el('su-place').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setup.place = b.dataset.v; UI.qa('button', UI.el('su-place')).forEach((x) => x.classList.toggle('on', x === b));
+      const show = setup.place !== 'gym'; eqBox.classList.toggle('hidden', !show); help.classList.toggle('hidden', !show);
+      if (setup.place === 'home') setEq((st.homeEquipment || ['dumbbell']).slice()); else if (setup.place === 'pick') setEq((pr.equipment || []).slice()); else setup.equipment = null; });
+    eqBox.addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (!c) return; const list = (setup.equipment || []).slice(); const i = list.indexOf(c.dataset.v); if (i >= 0) list.splice(i, 1); else list.push(c.dataset.v); setEq(list); });
+    const go = (readiness) => { UI.closeSheet(); if (setup.place === 'home' && setup.equipment) Store.saveProfile({ settings: Object.assign({}, st, { homeEquipment: setup.equipment }) }); App.createSession(dayIndex, readiness, { setup: setup.place === 'gym' && !setup.minutes ? null : setup }); };
+    UI.el('rd-skip').addEventListener('click', () => go(null));
+    UI.el('rd-go').addEventListener('click', () => go(r));
+  };
+
+  // Build a session exercise entry from an exercise + recommendation
+  App.buildSessionExercise = (ex, opts) => {
+    const pr = App.profile(); const o = opts || {};
+    const settings = Object.assign({}, pr.settings || {}, { firstCompound: !!o.firstCompound });
+    const rec = Engine.recommend({ ex, sessions: Store.sessions, profile: pr, readiness: o.readiness, deload: !!o.deload, settings, plannedSets: o.plannedSets, excludeSessionId: o.excludeSessionId });
+    const entry = { exId: ex.id, name: ex.name, sets: [], note: '', cardio: null, target: { w: rec.weight, reps: rec.reps, targetReps: rec.targetReps, targetSec: rec.targetSec || null, rir: rec.rir, sets: rec.sets, rationale: rec.rationale, isNew: rec.isNew, flags: rec.flags, minutes: rec.minutes || null } };
+    if (ex.equipment === 'cardio') {
+      const d = (ex.cardio && ex.cardio.defaults) || {};
+      entry.cardio = { mode: ex.cardio.mode, minutes: o.minutes || rec.minutes || d.minutes || 20, speedKmh: d.speedKmh || null, incline: d.incline || null, distanceKm: null, avgHr: null, rpe: null, intensity: ex.cardio.intensity, running: /run|interval/.test(ex.id), mets: null, kcal: null, done: false };
+      return entry;
+    }
+    for (const w of rec.warmups || []) entry.sets.push(Object.assign({}, w));
+    for (let i = 0; i < rec.sets; i++) entry.sets.push({ type: 'work', w: rec.weight, reps: ex.timed ? null : rec.targetReps, sec: ex.timed ? rec.targetSec : null, rir: null, done: false });
+    return entry;
+  };
+
+  App.createSession = (dayIndex, readiness, opts) => {
+    const pr = App.profile(); const program = pr.program; const o = opts || {};
+    if (Store.activeSession()) { App.go('workout'); return; }
+    const day = dayIndex != null ? App.programDay(dayIndex) : null;
+    const deload = App.deloadActive();
+    const s = { id: Store.newId(), date: Engine.today(), startedAt: new Date().toISOString(), endedAt: null, status: 'active', dayName: day ? day.name : o.cardioOnly ? 'Cardio' : 'Custom session', dayIndex: day ? dayIndex : null, programId: program ? program.createdAt : null, deload, readiness: readiness || null, exercises: [], notes: '', units: pr.units || 'kg', setup: null };
+    if (day) {
+      let list = day.exercises;
+      if (o.setup) {
+        const a = Engine.adaptDay(day.exercises, pr, { minutes: o.setup.minutes, equipment: o.setup.equipment });
+        list = a.exercises;
+        s.setup = { minutes: o.setup.minutes, place: o.setup.place, equipment: o.setup.equipment, swapped: a.swapped, dropped: a.dropped, trimmed: a.trimmed };
+        if (o.setup.place === 'home') s.dayName = day.name + ' (home)';
+        else if (o.setup.minutes) s.dayName = day.name + ' (short)';
+      }
+      let firstCompoundSeen = false;
+      for (const x of list) {
+        const ex = Engine.ex(x.exId); if (!ex) continue;
+        const first = !firstCompoundSeen && Engine.isCompound(ex); if (first) firstCompoundSeen = true;
+        s.exercises.push(App.buildSessionExercise(ex, { readiness, deload, plannedSets: App.beginnerStartPhase() ? x.startSets : x.sets, firstCompound: first, minutes: x.minutes }));
+      }
+    }
+    if (o.cardioOnly) { const ex = Engine.ex(o.cardioEx || 'treadmill-walk') || Engine.ex('treadmill-walk'); s.exercises.push(App.buildSessionExercise(ex, {})); s.dayName = ex.name; }
+    Store.saveSession(s);
+    App.screens.workout.load(s);
+    App.go('workout');
+  };
+})();
