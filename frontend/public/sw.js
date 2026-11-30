@@ -1,11 +1,12 @@
 /* Service worker: precache the app shell + vendor; runtime cache images and fonts. */
-const VERSION = 'v8';
+const VERSION = 'v10';
 const SHELL = 'shell-' + VERSION, RUNTIME = 'runtime-' + VERSION;
 const PRECACHE = [
   './', './manifest.webmanifest', './css/app.css',
   './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js', './vendor/firebase-firestore-compat.js', './vendor/chart.umd.js',
   './js/config.js', './js/data/exercises.js', './js/data/evidence.js', './js/engine.js', './js/store.js', './js/ui.js', './js/charts.js',
   './js/screens-today.js', './js/screens-workout.js', './js/screens-progress.js', './js/screens-library.js', './js/screens-more.js', './js/app.js',
+  './js/data/activities.js', './js/activities.js', './js/routines.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/placeholder.svg',
 ];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(SHELL).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting())); });
