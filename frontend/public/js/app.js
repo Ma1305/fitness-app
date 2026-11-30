@@ -21,6 +21,53 @@
   App.exMatch = (e, q) => App.exScore(e, q) > 0;
   App.exSearch = (list, q) => list.map((e) => [e, App.exScore(e, q)]).filter(([, sc]) => sc > 0).sort((a, b) => b[1] - a[1]).map(([e]) => e);
 
+  // ---------- extension points (filled by data/activities.js, activities.js, routines.js) ----------
+  App.todayActions = []; // { label, action }: extra buttons on the Today hero
+  App.workoutBlocks = []; // (session) => html, rendered above the exercise cards
+  App.sessionHooks = { create: [], finish: [] }; // create: (session, opts); finish: (session)
+  App.moreViews = []; // { id, title, desc, render, mount? }
+  App.runHooks = (list, ...args) => list.forEach((fn) => { try { fn(...args); } catch (e) { console.error('hook', e); } });
+
+  // ---------- "When" picker: Now, or Earlier with date, start time and duration ----------
+  const pad2 = (n) => String(n).padStart(2, '0');
+  App.whenFields = (id, opts) => {
+    const o = opts || {}; const earlier = !!o.earlier; const ask = o.askDuration !== false;
+    const start = new Date(Date.now() - (o.minutes || 60) * 60000);
+    const date = Engine.ymd(start); const time = `${pad2(start.getHours())}:${pad2(Math.floor(start.getMinutes() / 5) * 5)}`;
+    return `<div class="field" id="${id}" data-ask-duration="${ask ? 1 : 0}"><label>When</label>
+      <div class="seg" data-when-mode>${[['now', 'Now'], ['earlier', 'Earlier']].map(([v, l]) => `<button type="button" class="${(v === 'earlier') === earlier ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div>
+      <div class="${ask ? 'grid3' : 'grid2'} ${earlier ? '' : 'hidden'}" data-when-earlier style="margin-top:8px">
+        <div class="field" style="margin:0"><label>Date</label><input class="input" type="date" data-when="date" value="${date}" max="${Engine.today()}"></div>
+        <div class="field" style="margin:0"><label>Start</label><input class="input" type="time" data-when="time" value="${time}"></div>
+        ${ask ? `<div class="field" style="margin:0"><label>Minutes</label><input class="input num" type="number" min="1" inputmode="numeric" data-when="minutes" value="${o.minutes || ''}" placeholder="optional"></div>` : ''}
+      </div>
+      <div class="help ${earlier ? '' : 'hidden'}" data-when-help>Logged later: details from memory count as approximate, so rough is fine.</div></div>`;
+  };
+  App.bindWhen = (id, onChange) => {
+    const root = UI.el(id); if (!root) return;
+    const seg = UI.q('[data-when-mode]', root);
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      UI.qa('button', seg).forEach((x) => x.classList.toggle('on', x === b));
+      const earlier = b.dataset.v === 'earlier';
+      UI.q('[data-when-earlier]', root).classList.toggle('hidden', !earlier); UI.q('[data-when-help]', root).classList.toggle('hidden', !earlier);
+      if (onChange) onChange(earlier);
+    });
+  };
+  App.readWhen = (id) => {
+    const root = UI.el(id); const now = new Date();
+    const on = root && UI.q('[data-when-mode] button.on', root);
+    if (!root || !on || on.dataset.v !== 'earlier') return { backdated: false, date: Engine.today(), startedAt: now.toISOString(), endedAt: null, minutes: null };
+    const val = (k) => { const el = UI.q(`[data-when="${k}"]`, root); return el ? el.value.trim() : ''; };
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(val('date')) ? val('date') : Engine.today();
+    const [hh, mm] = (val('time') || '12:00').split(':').map(Number);
+    const d = Engine.parse(date); d.setHours(hh || 0, mm || 0, 0, 0);
+    const minutes = root.dataset.askDuration === '1' && +val('minutes') > 0 ? Math.round(+val('minutes')) : null;
+    let start = d.getTime(); if (start > now.getTime()) start = now.getTime() - (minutes || 0) * 60000;
+    const startDate = new Date(start);
+    return { backdated: true, date: Engine.ymd(startDate), startedAt: startDate.toISOString(), endedAt: minutes ? new Date(start + minutes * 60000).toISOString() : null, minutes };
+  };
+
   // ---------- theme ----------
   App.applyTheme = (t) => { const r = document.documentElement; if (t === 'light' || t === 'dark') r.dataset.theme = t; else delete r.dataset.theme; try { localStorage.setItem('theme', t || 'system'); } catch (e) { /* ignore */ } const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = (t === 'light' || (t !== 'dark' && !matchMedia('(prefers-color-scheme: dark)').matches)) ? '#F2F3F1' : '#17191C'; };
 

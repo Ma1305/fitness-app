@@ -45,8 +45,8 @@
 
   // ---------- rest timer ----------
   const T = (UI.timer = { end: 0, total: 0, label: '', iv: null, active: false });
-  T.start = (sec, label) => {
-    T.total = sec; T.end = Date.now() + sec * 1000; T.label = label || 'Rest'; T.active = true;
+  T.start = (sec, label, doneMsg) => {
+    T.total = sec; T.end = Date.now() + sec * 1000; T.label = label || 'Rest'; T.doneMsg = doneMsg || null; T.active = true;
     UI.el('timerbar').classList.add('show'); UI.el('timer-lbl').textContent = T.label;
     clearInterval(T.iv); T.iv = setInterval(T.tick, 250); T.tick();
     if ('Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) { /* ignore */ } }
@@ -59,7 +59,7 @@
   };
   T.adjust = (d) => { T.end += d * 1000; T.total = Math.max(1, T.total + d); if (T.end < Date.now()) T.end = Date.now(); T.tick(); };
   T.stop = () => { clearInterval(T.iv); T.iv = null; T.active = false; UI.el('timerbar').classList.remove('show'); };
-  T.finish = () => { T.stop(); T.beep(); try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { /* ignore */ } if (document.hidden && 'Notification' in window && Notification.permission === 'granted') { try { new Notification('Rest over', { body: 'Next set.', silent: false }); } catch (e) { /* ignore */ } } UI.toast('Rest over — next set'); };
+  T.finish = () => { T.stop(); T.beep(); try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { /* ignore */ } if (document.hidden && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(T.doneMsg || 'Rest over', { body: T.doneMsg ? '' : 'Next set.', silent: false }); } catch (e) { /* ignore */ } } UI.toast(T.doneMsg || 'Rest over — next set'); };
   T.beep = () => {
     try {
       const ctx = T.ctx || (T.ctx = new (window.AudioContext || window.webkitAudioContext)());

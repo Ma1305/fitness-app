@@ -18,11 +18,15 @@
     if (!W.open.size) { const i = s.exercises.findIndex((x) => !W.isDone(x)); W.open.add(i >= 0 ? i : 0); }
     const settings = pr().settings || {};
     const cards = s.exercises.map((x, i) => W.renderExercise(x, i, settings)).join('');
-    return `<div class="topbar"><div><div class="eyebrow">Workout · <span id="elapsed" class="mono">0:00</span></div><h1 style="font-size:1.7rem">${h(s.dayName)}</h1></div>
+    const blocks = App.workoutBlocks.map((fn) => { try { return fn(s) || ''; } catch (e) { console.error('workout block', e); return ''; } }).join('');
+    const when = s.backdated ? `Logged later · ${UI.fmtDate(s.date)}, ${new Date(s.startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Workout · <span id="elapsed" class="mono">0:00</span>';
+    const past = s.backdated ? `<div class="card"><div class="switch"><div><div class="t">I remember the details</div><div class="d">${s.approx ? 'Off: numbers are from memory, so how hard sets felt will not speed up or hold back your progression. Use “Fill as planned” for anything you did as prescribed.' : 'On: effort ratings count like a live session.'}</div></div><button class="toggle ${s.approx ? '' : 'on'}" data-action="wk-approx" aria-pressed="${!s.approx}" aria-label="I remember the details"></button></div></div>` : '';
+    return `<div class="topbar"><div><div class="eyebrow">${when}</div><h1 style="font-size:1.7rem">${h(s.dayName)}</h1></div>
       <div class="row"><button class="iconbtn" data-action="wk-add" aria-label="Add exercise">${UI.icon('plus')}</button><button class="iconbtn" data-action="wk-menu" aria-label="More">${UI.icon('more')}</button></div></div>
       ${s.deload ? '<div class="banner warn"><b>Deload week:</b> half the sets, lighter loads, 4+ reps in reserve.</div>' : ''}
       ${s.setup ? `<details class="banner info" style="display:block"><summary style="cursor:pointer;list-style:none"><b>${s.setup.place === 'home' ? 'Home session' : s.setup.place === 'pick' ? 'Limited equipment' : 'Short session'}${s.setup.minutes ? ` · ${s.setup.minutes} min` : ''}.</b> ${[s.setup.swapped.length ? `${s.setup.swapped.length} swapped` : '', s.setup.dropped.length ? `${s.setup.dropped.length} dropped` : '', s.setup.trimmed ? 'sets trimmed' : ''].filter(Boolean).join(', ') || 'no changes'} · tap for details</summary><div class="small" style="margin-top:6px">${s.setup.swapped.map((w) => `<div>${h(w.from)} → ${h(w.to)}</div>`).join('')}${s.setup.dropped.length ? `<div>Dropped: ${s.setup.dropped.map(h).join(', ')}</div>` : ''}${s.setup.trimmed ? '<div>Compounds kept first. A short session still builds and maintains, just not the full dose.</div>' : ''}</div></details>` : ''}
       ${s.readiness && Engine.readinessAdjust(s.readiness).loadFactor < 1 ? '<div class="banner info">Loads trimmed 5% for today based on your check-in.</div>' : ''}
+      ${past}${blocks}
       ${cards || '<div class="empty">No exercises yet. Tap + to add one.</div>'}
       <div class="card"><div class="field" style="margin:0"><label>Session notes</label><textarea class="input" id="wk-notes" placeholder="How did it go?">${h(s.notes || '')}</textarea></div></div>
       <div class="finish-bar"><button class="btn primary big full" data-action="wk-finish">Finish workout</button></div>`;
@@ -48,7 +52,7 @@
         <div class="why">${why}${pref.note ? `<div><b>Your note:</b> ${h(pref.note)}</div>` : ''}${t.flags && t.flags.stall ? '<div class="pill pr">stalled</div>' : ''}</div>
         ${Engine.loadType(ex) === 'barbell' && t.w ? `<div class="small muted" style="margin:2px 0 8px">${UI.barbellSVG(Engine.plates(t.w, pr()))}<div style="text-align:center">${h(UI.plateText(Engine.plates(t.w, pr())))}</div></div>` : ''}
         ${x.cardio ? W.renderCardio(x, i, ex) : W.renderSets(x, i, ex)}
-        <div class="set-tools">${x.cardio ? '' : `<button class="btn xs" data-action="wk-add-set" data-i="${i}">${UI.icon('plus')} set</button>`}<button class="btn xs ghost" data-action="wk-info" data-i="${i}">${UI.icon('info')} how to</button><button class="btn xs ghost" data-action="wk-swap" data-i="${i}">${UI.icon('swap')} swap</button><button class="btn xs ghost" data-action="wk-remove" data-i="${i}">${UI.icon('trash')}</button></div>
+        <div class="set-tools">${x.cardio ? '' : `<button class="btn xs" data-action="wk-add-set" data-i="${i}">${UI.icon('plus')} set</button>`}${W.session.backdated && !x.cardio && !done ? `<button class="btn xs" data-action="wk-fill" data-i="${i}">${UI.icon('check')} Fill as planned</button>` : ''}<button class="btn xs ghost" data-action="wk-info" data-i="${i}">${UI.icon('info')} how to</button><button class="btn xs ghost" data-action="wk-swap" data-i="${i}">${UI.icon('swap')} swap</button><button class="btn xs ghost" data-action="wk-remove" data-i="${i}">${UI.icon('trash')}</button></div>
         <div class="field" style="margin:10px 0 0"><input class="input" data-note="${i}" placeholder="Note for this exercise (seat height, grip…)" value="${h(x.note || '')}"></div>
       </div>`;
     }
@@ -58,7 +62,7 @@
   W.renderSets = (x, i, ex) => {
     const timed = !!ex.timed; const bw = Engine.loadType(ex) === 'bodyweight';
     const wLabel = bw ? (ex.loadable ? `+${units()}` : `+${units()}`) : ex.inverted ? `assist ${units()}` : units();
-    const hist = Engine.history(Store.sessions, ex.id, W.session.id);
+    const hist = W.hist(ex.id);
     const rows = x.sets.map((s, j) => {
       const isPR = s.done && !ex.inverted && Engine.isPR(ex, s, hist);
       return `<div class="set-row ${s.type === 'warm' ? 'warm' : ''} ${s.done ? 'done' : ''} ${isPR ? 'pr' : ''}" data-set="${j}">
@@ -95,16 +99,22 @@
     const text = mets ? `≈ ${mets} METs → ${intensity}${kcal ? ` · ≈${kcal} kcal` : ' · add body weight for calories'} (estimates, ±10–15%)` : 'Enter speed to estimate intensity';
     return { mets, kcal, intensity, text };
   };
+  W.hist = (exId) => Engine.history(Store.sessions, exId, W.session.id, W.session.backdated ? W.session.date : null);
+  W.recDate = () => (W.session && W.session.backdated ? W.session.date : undefined);
   App.bodyweightKg = () => (Store.body[0] && Store.body[0].weightKg) || pr().bodyweightKg || null;
 
   // ----- mount -----
   W.mount = (root) => {
     const s = W.session; if (!s) return;
-    clearInterval(W.elapsedIv);
-    const tick = () => { const el = UI.el('elapsed'); if (!el) return; const m = Math.floor((Date.now() - new Date(s.startedAt)) / 60000); el.textContent = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
-    tick(); W.elapsedIv = setInterval(tick, 15000);
+    clearInterval(W.elapsedIv); W.elapsedIv = null;
+    if (!s.backdated) {
+      const tick = () => { const el = UI.el('elapsed'); if (!el) return; const m = Math.floor((Date.now() - new Date(s.startedAt)) / 60000); el.textContent = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+      tick(); W.elapsedIv = setInterval(tick, 15000);
+    }
+    if (root.dataset.wkInput) return; // #root outlives renders: bind once and read the live session
+    root.dataset.wkInput = '1';
     root.addEventListener('input', (e) => {
-      const el = e.target;
+      const el = e.target; const s = W.session; if (App.tab !== 'workout' || !s) return;
       if (el.dataset.f) { const set = s.exercises[+el.dataset.i].sets[+el.dataset.j]; const f = el.dataset.f; if (f === 'w') set.w = fromUser(el.value); else if (f === 'rir') set.rir = el.value === '' ? null : +el.value; else set[f] = el.value === '' ? null : +el.value; W.save(); }
       else if (el.dataset.cf) { const x = s.exercises[+el.dataset.i]; const f = el.dataset.cf; x.cardio[f] = f === 'intensity' ? el.value : (el.value === '' ? null : +el.value); const calc = W.cardioCalc(x.cardio); const out = UI.el(`cardio-calc-${el.dataset.i}`); if (out) out.textContent = calc.text; W.save(); }
       else if (el.dataset.note != null) { s.exercises[+el.dataset.note].note = el.value; W.save(); }
@@ -134,12 +144,34 @@
         x.target.isNew = false; x.target.w = set.w;
         if (cal) x.target.rationale = [`Calibrated from set 1 (${App.fmtW(set.w)} × ${set.reps}, RIR ${set.rir == null ? x.target.rir : set.rir}): estimated max ≈ ${App.fmtW(cal.e1rm, 0)}, so ${App.fmtW(cal.weight)} suits ${x.target.targetReps} reps with ${x.target.rir} in reserve.`];
       } else if (set.type !== 'warm') x.sets.forEach((t) => { if (t.type !== 'warm' && !t.done && t.w == null) t.w = set.w; });
-      if (set.type !== 'warm' && !ex.inverted) { const hist = Engine.history(Store.sessions, ex.id, W.session.id); const pr_ = Engine.isPR(ex, set, hist); if (pr_) UI.toast(`PR! ${ex.name}: ${Engine.loadType(ex) === 'bodyweight' && !set.w ? '' : App.fmtW(set.w) + ' × '}${set.reps}`, 'pr'); }
-      const st = pr().settings || {};
+      if (set.type !== 'warm' && !ex.inverted) { const hist = W.hist(ex.id); const pr_ = Engine.isPR(ex, set, hist); if (pr_) UI.toast(`PR! ${ex.name}: ${Engine.loadType(ex) === 'bodyweight' && !set.w ? '' : App.fmtW(set.w) + ' × '}${set.reps}`, 'pr'); }
+      const st = W.session.backdated ? {} : pr().settings || {};
       if (st.restTimer && set.type !== 'warm') UI.timer.start(Engine.restFor(ex, st, pr()), `Rest · ${ex.name}`);
       else if (st.restTimer && set.type === 'warm') UI.timer.start(45, 'Warm-up rest');
       if (W.isDone(x)) { W.open.delete(i); const next = W.session.exercises.findIndex((q, k) => k > i && !W.isDone(q)); if (next >= 0) W.open.add(next); }
     }
+    W.saveNow(); App.render();
+  };
+  App.actions['wk-approx'] = () => { W.session.approx = !W.session.approx; W.saveNow(); App.render(); };
+  // "I did it roughly as prescribed": every unfinished set takes the target numbers and is marked done
+  App.actions['wk-fill'] = (b) => {
+    const i = +b.dataset.i; const x = W.session.exercises[i]; const ex = Engine.ex(x.exId); const t = x.target || {};
+    const needW = Engine.loadType(ex) !== 'bodyweight' && !ex.inverted;
+    const known = x.sets.find((q) => q.type !== 'warm' && q.w != null);
+    const w = known ? known.w : t.w;
+    if (needW && w == null) { UI.toast('Enter the weight on one set first'); return; }
+    x.sets.forEach((q) => {
+      if (q.done) return;
+      if (q.type === 'warm') { if (q.w == null) q.w = 0; }
+      else {
+        if (q.w == null) q.w = w == null ? (needW ? null : 0) : w;
+        if (ex.timed) { if (!q.sec) q.sec = t.targetSec || (t.reps && t.reps[0]) || null; }
+        else if (!q.reps) q.reps = t.targetReps || (t.reps && t.reps[0]) || null;
+      }
+      if ((ex.timed ? q.sec : q.reps) || q.type === 'warm') q.done = true;
+    });
+    if (t.isNew && w != null) { t.isNew = false; t.w = w; }
+    W.open.delete(i); const next = W.session.exercises.findIndex((q, k) => k > i && !W.isDone(q)); if (next >= 0) W.open.add(next);
     W.saveNow(); App.render();
   };
   App.actions['wk-cardio-done'] = (b) => { const x = W.session.exercises[+b.dataset.i]; if (!x.cardio.minutes) { UI.toast('Enter the minutes first'); return; } W.cardioCalc(x.cardio); x.cardio.done = !x.cardio.done; W.saveNow(); App.render(); };
@@ -150,33 +182,35 @@
     const alts = App.allExercises().filter((e) => e.id !== cur.id && e.equipment !== 'cardio' && (e.movement === cur.movement || (e.primary || []).some((m) => (cur.primary || []).includes(m))) && Engine.equipmentOk(e, pr()));
     UI.sheet(`<h2>Swap ${h(cur.name)}</h2><p class="small muted">Similar movement or same main muscle. Free weights, machines and bodyweight build muscle equally.</p><div class="list card flush">${alts.map((e) => `<button class="list-item" data-action="wk-swap-to" data-i="${i}" data-ex="${e.id}"><img class="thumb" src="${UI.exImg(e, 0)}" alt=""><div class="grow"><div class="title">${h(e.name)}</div><div class="sub">${e.equipment} · ${(e.primary || []).join(', ')}</div></div></button>`).join('')}</div>`);
   };
-  App.actions['wk-swap-to'] = (b) => { const i = +b.dataset.i; const ex = Engine.ex(b.dataset.ex); const old = W.session.exercises[i]; W.session.exercises[i] = App.buildSessionExercise(ex, { readiness: W.session.readiness, deload: W.session.deload, plannedSets: old.target ? old.target.sets : undefined, excludeSessionId: W.session.id, firstCompound: i === 0 }); UI.closeSheet(); W.saveNow(); App.render(); };
+  App.actions['wk-swap-to'] = (b) => { const i = +b.dataset.i; const ex = Engine.ex(b.dataset.ex); const old = W.session.exercises[i]; W.session.exercises[i] = App.buildSessionExercise(ex, { readiness: W.session.readiness, deload: W.session.deload, plannedSets: old.target ? old.target.sets : undefined, excludeSessionId: W.session.id, firstCompound: i === 0, date: W.recDate() }); UI.closeSheet(); W.saveNow(); App.render(); };
   App.actions['wk-add'] = () => {
     const list = () => {
       const q = (UI.el('add-q') || {}).value || ''; const ql = q.toLowerCase();
       const items = App.exSearch(App.allExercises(), ql);
       UI.el('add-list').innerHTML = items.slice(0, 40).map((e) => `<button class="list-item" data-action="wk-add-ex" data-ex="${e.id}"><img class="thumb" src="${UI.exImg(e, 0)}" alt=""><div class="grow"><div class="title">${h(e.name)}</div><div class="sub">${e.equipment} · ${(e.primary || []).join(', ')}</div></div></button>`).join('');
     };
-    UI.sheet(`<h2>Add exercise</h2><div class="search"><input class="input" id="add-q" placeholder="Search name, muscle or equipment" autofocus></div><div class="list card flush" id="add-list"></div><div class="small muted" style="margin-top:8px">Missing something? <button class="btn xs ghost" data-action="custom-ex-new">Create a custom exercise</button></div>`);
+    UI.sheet(`<h2>Add exercise</h2><div class="search"><input class="input" id="add-q" placeholder="Search name, muscle or equipment" autofocus></div><div class="list card flush" id="add-list"></div><div class="small muted" style="margin-top:8px">Missing something? <button class="btn xs ghost" data-action="custom-ex-new">Quick add</button></div>`);
     UI.el('add-q').addEventListener('input', list); list();
   };
-  App.actions['wk-add-ex'] = (b) => { const ex = Engine.ex(b.dataset.ex); const s = W.session; s.exercises.push(App.buildSessionExercise(ex, { readiness: s.readiness, deload: s.deload, excludeSessionId: s.id, firstCompound: !s.exercises.some((x) => Engine.isCompound(Engine.ex(x.exId) || {})) })); W.open = new Set([s.exercises.length - 1]); UI.closeSheet(); W.saveNow(); App.render(); };
+  App.actions['wk-add-ex'] = (b) => { const ex = Engine.ex(b.dataset.ex); const s = W.session; s.exercises.push(App.buildSessionExercise(ex, { readiness: s.readiness, deload: s.deload, excludeSessionId: s.id, firstCompound: !s.exercises.some((x) => Engine.isCompound(Engine.ex(x.exId) || {})), date: W.recDate() })); W.open = new Set([s.exercises.length - 1]); UI.closeSheet(); W.saveNow(); App.render(); };
   App.actions['wk-menu'] = () => UI.sheet(`<h2>Session</h2><div class="stack"><button class="btn ghost full" data-action="wk-rename">Rename session</button><button class="btn danger full" data-action="wk-discard">Discard session</button></div>`);
   App.actions['wk-rename'] = () => { const n = prompt('Session name', W.session.dayName); if (n) { W.session.dayName = n; W.saveNow(); UI.closeSheet(); App.render(); } };
   App.actions['wk-discard'] = async () => { UI.closeSheet(); if (await UI.confirm('Discard this session?', 'Everything logged in it will be deleted.', 'Discard', true)) { const id = W.session.id; W.session = null; UI.timer.stop(); Store.deleteSession(id); App.go('today'); } };
   App.actions['wk-finish'] = async () => {
     const s = W.session; const done = s.exercises.filter((x) => (x.cardio && x.cardio.done) || x.sets.some((t) => t.done && t.type !== 'warm'));
-    if (!done.length) { if (!(await UI.confirm('Nothing logged yet', 'Finish anyway? The session will be saved as empty.', 'Finish'))) return; }
-    s.endedAt = new Date().toISOString(); s.status = 'done';
+    const routineDone = s.routine && !s.routine.skipped && (s.routine.done || s.routine.roundsDone > 0);
+    if (!done.length && !routineDone) { if (!(await UI.confirm('Nothing logged yet', 'Finish anyway? The session will be saved as empty.', 'Finish'))) return; }
+    s.endedAt = s.backdated ? s.endedAt || null : new Date().toISOString(); s.status = 'done';
+    App.runHooks(App.sessionHooks.finish, s);
     // drop untouched exercises' empty sets so history stays clean
     s.exercises.forEach((x) => { x.sets = x.sets.filter((t) => t.done); });
     s.totals = Engine.sessionTotals(s);
     const prs = [];
-    s.exercises.forEach((x) => { const ex = Engine.ex(x.exId); if (!ex || x.cardio) return; const hist = Engine.history(Store.sessions, ex.id, s.id); let best = null; x.sets.forEach((t) => { if (Engine.isPR(ex, t, hist)) { if (!best || Engine.e1rm(t.w, t.reps, 0) > Engine.e1rm(best.w, best.reps, 0)) best = t; } }); if (best) prs.push({ exId: ex.id, name: ex.name, w: best.w, reps: best.reps }); });
+    s.exercises.forEach((x) => { const ex = Engine.ex(x.exId); if (!ex || x.cardio) return; const hist = Engine.history(Store.sessions, ex.id, s.id, s.backdated ? s.date : null); let best = null; x.sets.forEach((t) => { if (Engine.isPR(ex, t, hist)) { if (!best || Engine.e1rm(t.w, t.reps, 0) > Engine.e1rm(best.w, best.reps, 0)) best = t; } }); if (best) prs.push({ exId: ex.id, name: ex.name, w: best.w, reps: best.reps }); });
     s.totals.prs = prs;
     W.session = null; UI.timer.stop(); clearInterval(W.elapsedIv);
     Store.saveSession(s);
     App.go('history');
-    UI.sheet(`<h2>Session saved</h2><div class="stat-row"><div class="stat"><div class="v">${s.totals.sets}</div><div class="l">hard sets</div></div><div class="stat"><div class="v">${UI.fmtDur(s.totals.durationMin).replace(' min', '')}<small>min</small></div><div class="l">duration</div></div><div class="stat"><div class="v">${prs.length}</div><div class="l">PRs</div></div></div>${prs.length ? `<div class="card soft">${prs.map((p) => `<div class="row between"><b>${h(p.name)}</b><span class="mono">${p.w ? App.fmtW(p.w) + ' × ' : ''}${p.reps}</span></div>`).join('')}</div>` : ''}<button class="btn primary full" data-action="sheet-close">Nice</button>`);
+    UI.sheet(`<h2>Session saved</h2><div class="stat-row"><div class="stat"><div class="v">${s.totals.sets}</div><div class="l">hard sets</div></div><div class="stat"><div class="v">${s.totals.durationMin != null && s.totals.durationMin < 60 ? `${s.totals.durationMin}<small>min</small>` : UI.fmtDur(s.totals.durationMin)}</div><div class="l">duration</div></div><div class="stat"><div class="v">${prs.length}</div><div class="l">PRs</div></div></div>${prs.length ? `<div class="card soft">${prs.map((p) => `<div class="row between"><b>${h(p.name)}</b><span class="mono">${p.w ? App.fmtW(p.w) + ' × ' : ''}${p.reps}</span></div>`).join('')}</div>` : ''}<button class="btn primary full" data-action="sheet-close">Nice</button>`);
   };
 })();

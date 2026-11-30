@@ -8,14 +8,22 @@
     const v = App.params.view || 'menu';
     const back = v === 'menu' ? '' : `<button class="iconbtn" data-action="more-view" data-v="menu" aria-label="Back">${UI.icon('back')}</button>`;
     const titles = { menu: 'More', program: 'Program', body: 'Body', evidence: 'Evidence', settings: 'Settings' };
-    const body = { menu: M.menu, program: M.program, body: M.body, evidence: M.evidence, settings: M.settings }[v]();
-    return `<div class="topbar"><div class="row">${back}<h1>${titles[v] || 'More'}</h1></div></div>${body}`;
+    const views = { menu: M.menu, program: M.program, body: M.body, evidence: M.evidence, settings: M.settings };
+    const ext = M.extView(v);
+    const body = ext ? ext.render() : (views[v] || M.menu)();
+    return `<div class="topbar"><div class="row">${back}<h1>${h(ext ? ext.title : titles[v] || 'More')}</h1></div></div>${body}`;
   };
-  M.mount = () => { if ((App.params.view || 'menu') === 'body' && App.params.add) { App.params.add = false; App.actions['body-add'](); } };
+  M.extView = (id) => (App.moreViews.find((x) => x.id === id) || null);
+  M.mount = (root) => {
+    const v = App.params.view || 'menu'; const ext = M.extView(v);
+    if (ext && ext.mount) ext.mount(root);
+    if (v === 'body' && App.params.add) { App.params.add = false; App.actions['body-add'](); }
+  };
   App.actions['more-view'] = (b) => App.go('more', { view: b.dataset.v });
 
   M.menu = () => `<div class="card flush list">
       ${[['program', 'Program', 'Your split, exercises and weekly volume'], ['body', 'Body & measurements', 'Weight, waist and more, whenever you like'], ['evidence', 'Evidence', 'Where the numbers come from, and the myths this app avoids'], ['settings', 'Settings', 'Units, theme, rest timer, warm-ups, plates, profile']].map(([v, t, d]) => `<button class="list-item" data-action="more-view" data-v="${v}"><div class="grow"><div class="title">${t}</div><div class="sub">${d}</div></div></button>`).join('')}
+      ${App.moreViews.map((x) => `<button class="list-item" data-action="more-view" data-v="${h(x.id)}"><div class="grow"><div class="title">${h(x.title)}</div><div class="sub">${h(x.desc || '')}</div></div></button>`).join('')}
     </div>
     <div class="card flush list"><button class="list-item" data-action="export-json"><div class="grow"><div class="title">Export backup (JSON)</div><div class="sub">Everything: profile, program, sessions, body log</div></div></button><button class="list-item" data-action="export-csv"><div class="grow"><div class="title">Export sets (CSV)</div><div class="sub">One row per logged set, opens in Excel/Numbers</div></div></button></div>
     <div class="card flush list"><button class="list-item" data-action="sign-out"><div class="grow"><div class="title">Sign out</div><div class="sub">${h(Store.user ? Store.user.email : '')}</div></div></button></div>

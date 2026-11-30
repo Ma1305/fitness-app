@@ -61,8 +61,8 @@
   // ----- cardio -----
   P.cardio = () => {
     const entries = [];
-    for (const s of Store.doneSessions()) for (const x of s.exercises || []) if (x.cardio && x.cardio.done) entries.push({ date: s.date, ex: Engine.ex(x.exId), c: x.cardio });
-    const list = entries.slice(0, 10).map((e) => `<tr><td>${UI.fmtDate(e.date, { month: 'short', day: 'numeric' })}</td><td>${h(e.ex ? e.ex.name : 'Cardio')}</td><td class="num">${e.c.minutes} min</td><td class="num">${e.c.kcal ? e.c.kcal + ' kcal' : ''}</td></tr>`).join('');
+    for (const s of Store.doneSessions()) for (const x of s.exercises || []) if (x.cardio && x.cardio.done) entries.push({ date: s.date, ex: Engine.ex(x.exId), name: x.name || s.dayName, c: x.cardio });
+    const list = entries.slice(0, 10).map((e) => `<tr><td>${UI.fmtDate(e.date, { month: 'short', day: 'numeric' })}</td><td>${h(e.ex ? e.ex.name : e.name || 'Cardio')}</td><td class="num">${e.c.minutes} min</td><td class="num">${e.c.kcal ? e.c.kcal + ' kcal' : ''}</td></tr>`).join('');
     const z = Engine.hrZones(pr().age, pr().restingHr);
     return `<div class="card"><div class="card-title"><h3>Weekly cardio minutes</h3><span class="tiny faint">vigorous counts double</span></div><div class="chart-wrap"><canvas id="ch-cardio"></canvas></div></div>
       ${z ? `<div class="card"><div class="card-title"><h3>Your heart-rate zones</h3><span class="tiny faint">${z.basis}</span></div><table class="data"><tbody><tr><td>Light</td><td class="num">${z.light[0]}–${z.light[1]} bpm</td></tr><tr><td>Moderate (“zone 2”, can talk)</td><td class="num">${z.moderate[0]}–${z.moderate[1]} bpm</td></tr><tr><td>Vigorous</td><td class="num">${z.vigorous[0]}–${z.vigorous[1]} bpm</td></tr><tr><td>Est. max (208 − 0.7×age)</td><td class="num">${z.max} ±10</td></tr></tbody></table></div>` : '<div class="card small muted">Add your age (and resting HR) in your profile to see heart-rate zones.</div>'}
@@ -104,14 +104,33 @@
   H.render = () => {
     const list = Store.doneSessions();
     if (!list.length) return `<div class="topbar"><h1>History</h1></div><div class="empty"><div class="display">Nothing yet</div><p>Your finished sessions will be listed here.</p></div>`;
-    const items = list.slice(0, 200).map((s) => { const t = s.totals || Engine.sessionTotals(s); const prs = (t.prs || []).length; return `<button class="list-item" data-action="hist-open" data-id="${s.id}"><div class="grow"><div class="title">${h(s.dayName)} ${s.deload ? '<span class="pill">deload</span>' : ''}</div><div class="sub">${UI.fmtDate(s.date)} · ${t.sets} sets${t.cardioMin ? ` · ${t.cardioMin} min cardio` : ''}${t.durationMin != null ? ` · ${UI.fmtDur(t.durationMin)}` : ''}</div></div>${prs ? `<span class="pill pr">${prs} PR</span>` : ''}</button>`; }).join('');
+    const items = list.slice(0, 200).map((s) => { const t = s.totals || Engine.sessionTotals(s); const prs = (t.prs || []).length; return `<button class="list-item" data-action="hist-open" data-id="${s.id}"><div class="grow"><div class="title">${h(s.dayName)} ${s.deload ? '<span class="pill">deload</span>' : ''}${s.backdated ? '<span class="pill">logged later</span>' : ''}</div><div class="sub">${UI.fmtDate(s.date)} · ${s.kind === 'activity' && window.Activities ? h(Activities.describe(s)) : `${t.sets} sets${t.cardioMin ? ` · ${t.cardioMin} min cardio` : ''}${t.durationMin != null ? ` · ${UI.fmtDur(t.durationMin)}` : ''}`}</div></div>${prs ? `<span class="pill pr">${prs} PR</span>` : ''}</button>`; }).join('');
     return `<div class="topbar"><h1>History</h1><span class="small muted">${list.length} sessions</span></div><div class="card flush list">${items}</div>`;
   };
   App.actions['hist-open'] = (b) => {
     const s = Store.sessions.find((x) => x.id === b.dataset.id); if (!s) return;
     const t = s.totals || Engine.sessionTotals(s);
     const ex = (s.exercises || []).map((x) => { const e = Engine.ex(x.exId); const name = e ? e.name : x.name; if (x.cardio) return `<div class="row between" style="padding:8px 0;border-top:1px solid var(--line)"><b>${h(name)}</b><span class="mono small">${x.cardio.minutes} min${x.cardio.kcal ? ' · ' + x.cardio.kcal + ' kcal' : ''}</span></div>`; const sets = x.sets.filter((q) => q.done && q.type !== 'warm'); if (!sets.length) return ''; return `<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${h(name)}</b><div class="mono small muted">${sets.map((q) => `${e && Engine.loadType(e) === 'bodyweight' && !q.w ? 'BW' : App.fmtW(q.w)}×${e && e.timed ? q.sec + 's' : q.reps}${q.rir != null ? '@' + q.rir : ''}`).join('  ')}</div></div>`; }).join('');
-    UI.sheet(`<h2>${h(s.dayName)}</h2><div class="small muted">${UI.fmtDate(s.date, { weekday: 'long', month: 'long', day: 'numeric' })} · ${t.sets} sets · ${UI.fmtDur(t.durationMin)}</div>${s.readiness ? `<div class="tiny faint">Check-in: sleep ${s.readiness.sleep}, soreness ${s.readiness.soreness}, energy ${s.readiness.energy}</div>` : ''}<div style="margin-top:8px">${ex}</div>${s.notes ? `<p class="small" style="margin-top:10px"><i>${h(s.notes)}</i></p>` : ''}<div class="row" style="margin-top:14px"><button class="btn danger sm" data-action="hist-delete" data-id="${s.id}">Delete</button></div>`);
+    const st = new Date(s.startedAt || Engine.parse(s.date)); const pad = (n) => String(n).padStart(2, '0');
+    const edit = `<details class="acc" style="margin-top:12px"><summary>Edit date and time</summary><div class="grid3" style="margin-top:8px"><div class="field"><label>Date</label><input class="input" type="date" id="hw-date" value="${s.date}" max="${Engine.today()}"></div><div class="field"><label>Start</label><input class="input" type="time" id="hw-time" value="${pad(st.getHours())}:${pad(st.getMinutes())}"></div><div class="field"><label>Minutes</label><input class="input num" type="number" min="1" inputmode="numeric" id="hw-min" value="${t.durationMin != null ? t.durationMin : ''}" placeholder="optional"></div></div><button class="btn sm" data-action="hist-when-save" data-id="${s.id}">Save date and time</button></details>`;
+    UI.sheet(`<h2>${h(s.dayName)}</h2><div class="small muted">${UI.fmtDate(s.date, { weekday: 'long', month: 'long', day: 'numeric' })} · ${s.kind === 'activity' && window.Activities ? h(Activities.describe(s)) : `${t.sets} sets · ${UI.fmtDur(t.durationMin)}`}${s.backdated ? ' · logged later' : ''}${s.approx ? ', from memory' : ''}</div>${s.readiness ? `<div class="tiny faint">Check-in: sleep ${s.readiness.sleep}, soreness ${s.readiness.soreness}, energy ${s.readiness.energy}</div>` : ''}<div style="margin-top:8px">${ex}</div>${s.notes ? `<p class="small" style="margin-top:10px"><i>${h(s.notes)}</i></p>` : ''}${edit}<div class="row" style="margin-top:14px"><button class="btn danger sm" data-action="hist-delete" data-id="${s.id}">Delete</button></div>`);
+  };
+  App.actions['hist-when-save'] = (b) => {
+    const s = Store.sessions.find((x) => x.id === b.dataset.id); if (!s) return;
+    const date = UI.el('hw-date').value; if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { UI.toast('Pick a date'); return; }
+    const [hh, mm] = (UI.el('hw-time').value || '12:00').split(':').map(Number);
+    const start = Engine.parse(date); start.setHours(hh || 0, mm || 0, 0, 0);
+    const minutes = +UI.el('hw-min').value > 0 ? Math.round(+UI.el('hw-min').value) : null;
+    const next = JSON.parse(JSON.stringify(s));
+    Object.assign(next, { date, startedAt: start.toISOString(), endedAt: minutes ? new Date(start.getTime() + minutes * 60000).toISOString() : null });
+    next.totals = Object.assign({}, s.totals || Engine.sessionTotals(s), { durationMin: minutes });
+    if (next.kind === 'activity' && minutes && next.activity) {
+      const old = next.activity.minutes || minutes; const scale = (k) => (k == null ? null : Math.round((k * minutes) / old));
+      next.activity.minutes = minutes; next.activity.kcal = scale(next.activity.kcal);
+      (next.exercises || []).forEach((x) => { if (x.cardio) { x.cardio.minutes = minutes; x.cardio.kcal = scale(x.cardio.kcal); } });
+      next.totals.cardioMin = minutes;
+    }
+    Store.saveSession(next); UI.closeSheet(); UI.toast('Saved');
   };
   App.actions['hist-delete'] = async (b) => { UI.closeSheet(); if (await UI.confirm('Delete this session?', 'This cannot be undone.', 'Delete', true)) Store.deleteSession(b.dataset.id); };
 })();

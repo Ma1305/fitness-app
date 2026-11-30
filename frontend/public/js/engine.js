@@ -93,15 +93,16 @@
   };
 
   // ---------- history ----------
-  // Chronological list of past performances for an exercise: [{date, sessionId, sets:[{w,reps,rir,sec}]}]
-  E.history = (sessions, exId, excludeSessionId) => {
+  // Chronological list of past performances for an exercise: [{date, sessionId, sets:[{w,reps,rir,sec}], approx}]
+  // untilDate ('YYYY-MM-DD', optional) drops sessions dated after it, so a backdated session only sees its own past.
+  E.history = (sessions, exId, excludeSessionId, untilDate) => {
     const out = [];
     for (const s of sessions) {
-      if (s.status !== 'done' || s.id === excludeSessionId) continue;
+      if (s.status !== 'done' || s.id === excludeSessionId || (untilDate && s.date > untilDate)) continue;
       for (const x of s.exercises || []) {
         if (x.exId !== exId) continue;
         const sets = (x.sets || []).filter((t) => t.done && t.type !== 'warm' && ((t.reps || 0) > 0 || (t.sec || 0) > 0));
-        if (sets.length) out.push({ date: s.date, sessionId: s.id, sets, cardio: x.cardio || null });
+        if (sets.length) out.push({ date: s.date, sessionId: s.id, sets, cardio: x.cardio || null, approx: !!s.approx });
       }
     }
     return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -110,7 +111,11 @@
   E.bestSet = (hist) => { let best = null; for (const h of hist) for (const s of h.sets) { if (!best || s.w > best.w || (s.w === best.w && s.reps > best.reps)) best = { ...s, date: h.date }; } return best; };
 
   // ---------- recommendation ----------
-  E.recommend = ({ ex, sessions, profile, readiness, deload, settings, plannedSets, excludeSessionId }) => {
+  // Extension point: (ex, ctx) => null | { loadFactor, setDelta, rirDelta, note }, ctx = { sessions, profile, date }.
+  E.adjusters = [];
+  E.ADJUST_MIN_LOAD = 0.85; // design cap, not a research number: stacked adjusters never cut load by more than 15%
+  E.recommend = ({ ex, sessions, profile, readiness, deload, settings, plannedSets, excludeSessionId, date }) => {
+    const asOf = date || E.today();
     const units = profile.units || 'kg';
     const incUser = E.incrementUser(ex, profile);
     const round = (kg) => E.roundToUserInc(kg, incUser, units);
@@ -120,7 +125,7 @@
     let sets = plannedSets || E.DEFAULTS.sets[exp].normal;
     const rationale = []; const flags = {};
     const lt = E.loadType(ex);
-    const hist = E.history(sessions, ex.id, excludeSessionId);
+    const hist = E.history(sessions, ex.id, excludeSessionId, asOf);
     const R = { isNew: !hist.length, weight: null, targetReps: lo, reps: [lo, hi], rir, sets, rationale, warmups: [], flags, last: null, incUser, units, timed: !!ex.timed };
 
     if (lt === 'cardio') {
@@ -139,6 +144,9 @@
 
     const last = hist[hist.length - 1], prev = hist[hist.length - 2];
     R.last = last;
+    // effort ratings entered from memory are too unreliable to speed progression up or hold it back
+    const approxLast = !!last.approx;
+    if (approxLast) flags.approxLast = true;
     const topW = Math.max(...last.sets.map((s) => s.w || 0));
     const top = last.sets.filter((s) => (s.w || 0) >= topW - 0.001);
     const rirs = top.map((s) => s.rir).filter((v) => v != null);
@@ -172,14 +180,15 @@
     const minRepsAt = (hh, t) => Math.min(...hh.sets.filter((s) => (s.w || 0) >= t - 0.001).map((s) => s.reps || 0));
     const prevTop = prev ? topOf(prev) : null;
     const prevAllTop = (() => { if (!prev) return false; if (Math.abs(prevTop - topW) > 0.001) return false; return prev.sets.filter((s) => (s.w || 0) >= prevTop - 0.001).every((s) => (s.reps || 0) >= hi); })();
-    const easy = minRir != null && minRir >= rir + 1;
+    const easy = !approxLast && minRir != null && minRir >= rir + 1;
     const adaptive = exp === 'adaptive'; const A = E.DEFAULTS.adaptive;
     const easyBy = minRir == null ? null : minRir - rir; // positive = easier than the target effort
     // adaptive: a miss right after a load increase within the last 3 sessions means smaller, more cautious steps
     const recentFailedJump = adaptive && (() => { for (let i = Math.max(1, hist.length - 3); i < hist.length; i++) { const t = topOf(hist[i]); if (t > topOf(hist[i - 1]) + 0.001 && minRepsAt(hist[i], t) < lo) return true; } return false; })();
     let jumpMult = 1, hold = false, why = '';
     if (adaptive && allHitTop) {
-      if (easyBy != null && easyBy >= 2) { jumpMult = A.veryEasyMult; why = `sets were very easy (RIR ${minRir} vs target ${rir}), so a bigger step`; }
+      if (approxLast) why = 'you hit the range (that session was logged from memory, so a normal step)';
+      else if (easyBy != null && easyBy >= 2) { jumpMult = A.veryEasyMult; why = `sets were very easy (RIR ${minRir} vs target ${rir}), so a bigger step`; }
       else if (easyBy === 1) { jumpMult = A.easyMult; why = `sets were easy (RIR ${minRir} vs target ${rir}), so a slightly bigger step`; }
       else if (easyBy != null && easyBy <= A.grindRir) { hold = true; why = `you hit the range but it was a grind (RIR ${minRir})`; }
       else why = easyBy == null ? 'you hit the range (log RIR and the pace adapts to how hard it felt)' : 'you hit the range at about the target effort';
@@ -208,9 +217,11 @@
       else { R.targetReps = lo; rationale.push(`Last: ${lastStr}. Keep ${E.fmtW(w, units)} and aim for ${lo}+ on every set.`); }
     } else {
       R.targetReps = Math.min(hi, minReps + 1);
-      if (minRir != null && minRir >= rir + 2) { w = round(topW + incKg); R.targetReps = lo; rationale.push(`Last: ${lastStr}. Sets felt easy (${minRir} reps in reserve), so nudging to ${E.fmtW(w, units)}.`); }
+      if (!approxLast && minRir != null && minRir >= rir + 2) { w = round(topW + incKg); R.targetReps = lo; rationale.push(`Last: ${lastStr}. Sets felt easy (${minRir} reps in reserve), so nudging to ${E.fmtW(w, units)}.`); }
       else rationale.push(`Last: ${lastStr}. Same weight; aim for ${R.targetReps} reps per set, then load goes up once every set hits ${hi}.`);
     }
+
+    if (approxLast) rationale.push('Last session was logged from memory, so its effort ratings are treated as approximate.');
 
     // stall detection: last N sessions at same load without more total reps
     const N = E.DEFAULTS.stallSessions;
@@ -228,6 +239,26 @@
       if (adj.setDelta) R.sets = Math.max(2, sets + adj.setDelta);
       if (adj.rirDelta) R.rir = rir + adj.rirDelta;
       adj.notes.forEach((n) => rationale.push(n));
+    }
+    if (!deload && E.adjusters.length) {
+      const ctx = { sessions: sessions.filter((s) => !s.date || s.date <= asOf), profile, date: asOf };
+      let lf = 1, sd = 0, rd = 0, any = false;
+      for (const fn of E.adjusters) {
+        let r = null; try { r = fn(ex, ctx); } catch (e) { console.warn('adjuster', e); }
+        if (!r) continue;
+        any = true;
+        if (r.loadFactor != null) lf *= r.loadFactor;
+        if (r.setDelta) sd += r.setDelta;
+        if (r.rirDelta) rd += r.rirDelta;
+        if (r.note) rationale.push(r.note);
+      }
+      if (any) {
+        lf = Math.max(E.ADJUST_MIN_LOAD, lf);
+        if (lf !== 1 && w) { const was = w; w = round(w * lf); if (w !== was) rationale.push(`So today: ${E.fmtW(w, units)} instead of ${E.fmtW(was, units)}.`); }
+        if (sd) R.sets = Math.max(1, R.sets + sd);
+        if (rd) R.rir = R.rir + rd;
+        flags.adjusted = true;
+      }
     }
 
     R.weight = w;
@@ -570,7 +601,7 @@
     return null;
   };
   E.streaks = (sessions, program) => {
-    const done = sessions.filter((s) => s.status === 'done');
+    const done = sessions.filter((s) => s.status === 'done' && s.kind !== 'activity');
     const planned = Math.max(1, (program && program.daysPerWeek) || 3);
     const weeks = {}; for (const s of done) { const w = E.weekStart(E.parse(s.date)); weeks[w] = (weeks[w] || 0) + 1; }
     let streak = 0; let w = E.weekStart(new Date());

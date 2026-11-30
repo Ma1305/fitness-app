@@ -162,8 +162,8 @@ textarea.input { min-height: 72px; resize: vertical; }
 .hero .preview { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 16px; }
 .hero .preview .r { display: flex; justify-content: space-between; gap: 10px; font-size: .92rem; border-top: 1px dashed var(--line); padding-top: 6px; }
 .hero .preview .r .v { font-family: var(--font-mono); color: var(--ink-2); white-space: nowrap; }
-.alt-row { margin-top: 8px; gap: 6px; flex-wrap: nowrap; }
-.alt-row .btn { flex: 1; padding: 8px 4px; font-size: .85rem; white-space: nowrap; }
+.alt-row { margin-top: 8px; gap: 6px; flex-wrap: wrap; }
+.alt-row .btn { flex: 1 1 30%; padding: 8px 4px; font-size: .85rem; white-space: nowrap; }
 .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
 .stat .v { font-family: var(--font-display); font-weight: 800; font-size: 2rem; line-height: 1; }
