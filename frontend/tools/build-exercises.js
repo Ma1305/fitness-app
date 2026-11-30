@@ -11,9 +11,11 @@ const BATCH2 = {
   'Crunch': ['crunch', 'Crunches'], 'Sit-Up': ['sit-up', 'Sit-Up'], 'Reverse Crunch': ['reverse-crunch', 'Reverse_Crunch'], 'Lying Leg Raise': ['lying-leg-raise', 'Flat_Bench_Lying_Leg_Raise'], 'Hanging Leg Raise': ['hanging-leg-raise', 'Hanging_Leg_Raise'], 'Decline Crunch': ['decline-crunch', 'Decline_Crunch'], 'Russian Twist': ['russian-twist', 'Russian_Twist'], 'Bicycle Crunch': ['bicycle-crunch', null], 'Bird Dog': ['bird-dog', null], 'Superman': ['superman', 'Superman'], 'Bodyweight Lunge': ['bodyweight-lunge', 'Bodyweight_Walking_Lunge'], 'Box Jump': ['box-jump', 'Front_Box_Jump'], 'Nordic Hamstring Curl': ['nordic-hamstring-curl', 'Natural_Glute_Ham_Raise'], 'Copenhagen Plank': ['copenhagen-plank', null], 'Burpee': ['burpee', null],
   'Jump Rope': ['jump-rope', 'Rope_Jumping'], 'Outdoor Walk': ['outdoor-walk', 'Trail_Running_Walking'], 'Outdoor Run': ['outdoor-run', 'Trail_Running_Walking'], 'Outdoor Cycling': ['outdoor-cycling', 'Bicycling'], 'Air Bike': ['air-bike', 'Air_Bike'], 'Swimming': ['swimming', null], 'Ski Erg': ['ski-erg', null],
 };
+// ---- batch 3 (tools/exercises3.source.json): name -> id + photo ----
+const BATCH3 = { 'Hollow Hold': ['hollow-hold', null] };
 // search aliases for batch-1 exercises (batch 2 carries its own)
 const ALIASES = { 'lat-pulldown': ['lat pull', 'pulldown', 'wide grip pulldown'], 'cable-crunch': ['rope crunch', 'kneeling crunch'], 'pec-deck': ['chest fly machine', 'butterfly', 'machine fly'], 'machine-chest-press': ['chest press', 'seated chest press'], 'hanging-knee-raise': ['captains chair', 'knee raise', 'leg raise'], 'seated-cable-row': ['cable row', 'low row'], 'cable-triceps-pushdown': ['rope pushdown', 'tricep pushdown'], 'dumbbell-lateral-raise': ['side raise', 'lateral raise'], 'standing-calf-raise': ['calf machine'], 'hip-abduction-machine': ['abductor', 'outer thigh'], 'hip-adduction-machine': ['adductor', 'inner thigh'], 'assisted-pull-up-machine': ['assisted pullup', 'gravitron'], 'seated-dumbbell-shoulder-press': ['db press', 'shoulder press'], 'overhead-press': ['ohp', 'military press'], 'conventional-deadlift': ['deadlift'], 'romanian-deadlift': ['rdl'], 'bench-press': ['flat bench'], 'bulgarian-split-squat': ['split squat', 'rear foot elevated'], 'dumbbell-walking-lunge': ['lunges'], 'treadmill-incline-walk': ['12-3-30', 'incline walk'], 'stair-climber': ['stairmaster', 'stepmill'], 'stationary-bike': ['bike', 'cycling'], 'rowing-machine': ['rower', 'erg'], 'leg-press': ['leg press machine'], 'face-pull': ['rope face pull'], 'chest-supported-dumbbell-row': ['incline row'], 'push-up': ['pushup', 'press up'], 'pull-up': ['pullup'], 'chin-up': ['chinup'], 'plank': ['front plank'], 'dip': ['dips', 'parallel bar dip'] };
-const TIMED = ['plank', 'side-plank', 'copenhagen-plank', 'farmers-carry'];
+const TIMED = ['plank', 'side-plank', 'copenhagen-plank', 'farmers-carry', 'hollow-hold'];
 const LOADABLE = ['pull-up', 'chin-up', 'dip', 'hanging-leg-raise', 'back-extension', 'decline-crunch', 'crunch', 'sit-up', 'nordic-hamstring-curl'];
 const INVERTED = ['assisted-pull-up-machine'];
 const CARDIO2 = {
@@ -39,7 +41,11 @@ const src2path = path.join(__dirname, 'exercises2.source.json');
 const src2 = fs.existsSync(src2path) ? JSON.parse(fs.readFileSync(src2path, 'utf8')).exercises : [];
 const batch2 = src2.map((e) => { const m = BATCH2[e.name]; if (!m) throw new Error('batch2: unknown name ' + e.name); return { ...e, id: m[0], img: m[1] }; });
 for (const [name] of Object.entries(BATCH2)) if (src2.length && !src2.some((e) => e.name === name)) console.warn('batch2 missing:', name);
-const out = src.map((e) => ({ ...e, id: RENAME[e.id] || e.id, img: IMG[e.name] })).concat(batch2).map((e) => {
+const src3path = path.join(__dirname, 'exercises3.source.json');
+const src3 = fs.existsSync(src3path) ? JSON.parse(fs.readFileSync(src3path, 'utf8')).exercises : [];
+const batch3 = src3.map((e) => { const m = BATCH3[e.name]; if (!m) throw new Error('batch3: unknown name ' + e.name); return { ...e, id: m[0], img: m[1] }; });
+for (const [name] of Object.entries(BATCH3)) if (src3.length && !src3.some((e) => e.name === name)) console.warn('batch3 missing:', name);
+const out = src.map((e) => ({ ...e, id: RENAME[e.id] || e.id, img: IMG[e.name] })).concat(batch2, batch3).map((e) => {
   const id = e.id; const img = e.img;
   if (img && !fs.existsSync(path.join(__dirname, '..', 'public', 'img', 'ex', img, '0.jpg'))) throw new Error('missing image dir ' + img);
   const o = { ...e, id, img: img || null };

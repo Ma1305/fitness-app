@@ -6201,6 +6201,56 @@ window.EXERCISES = [
    }
   },
   "loadType": "cardio"
+ },
+ {
+  "name": "Hollow Hold",
+  "equipment": "bodyweight",
+  "category": "core",
+  "primary": [
+   "abs"
+  ],
+  "secondary": [
+   "obliques",
+   "lower-back"
+  ],
+  "movement": "core",
+  "aliases": [
+   "v hold",
+   "v sit",
+   "v-sit hold",
+   "hollow body",
+   "hollow body hold",
+   "boat hold",
+   "banana hold"
+  ],
+  "setup": "Lie on your back, knees bent and feet flat. Press the lower back into the floor, then lift the head, shoulder blades and arms and straighten the legs so the heels hover a few inches off the floor. Only the lower back and seat stay down.",
+  "cues": [
+   "Keep the lower back pressed into the floor the whole time; that contact is the exercise.",
+   "Tuck the pelvis slightly (squeeze the glutes) and pull the ribs down toward the hips.",
+   "Lift the shoulder blades off the floor and keep the chin slightly tucked, eyes toward the knees.",
+   "Hold the legs low, roughly six inches off the floor, and only as low as you can keep the back flat.",
+   "Breathe in short, steady breaths; do not hold your breath."
+  ],
+  "mistakes": [
+   "Lower back peeling off the floor — the spine arches and the abs stop working; raise the legs higher or bend the knees until the back stays down.",
+   "Legs lifted too high into an L shape — it gets easier and shifts to the hip flexors; lower them as far as the flat back allows.",
+   "Shoulder blades sinking as you tire — the position collapses and the back usually lifts next; end the set when this happens.",
+   "Straining the neck — keep the head in line with the upper back instead of cranking the chin to the chest."
+  ],
+  "tips": "repRange here is seconds per hold. Start with short clean holds (5-10 s if new) and build up; arms at the sides and knees bent make it easier, arms overhead and straight legs make it harder. Long single holds (90 s+) are a benchmark for experienced trainees, not a requirement.",
+  "repRange": [
+   20,
+   60
+  ],
+  "unilateral": false,
+  "sources": [
+   "https://barbend.com/hollow-body-position-fitness/",
+   "https://www.hingehealth.com/resources/articles/hollow-body-hold/"
+  ],
+  "id": "hollow-hold",
+  "img": null,
+  "timed": true,
+  "loadType": "bodyweight"
  }
 ];
 window.EXTRA_METS = {"jumprope":{"moderate":8.3,"vigorous":11.8},"swim":{"moderate":5.8,"vigorous":9.8},"ski":{"moderate":6.8,"vigorous":11.3},"airbike":{"moderate":6.8,"vigorous":10.8},"cycling":{"moderate":6.8,"vigorous":10}};
