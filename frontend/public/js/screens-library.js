@@ -78,7 +78,7 @@
   const chipsHtml = (name, list, on) => `<div class="chips" data-chips="${name}">${list.map((m) => `<button type="button" class="chip ${(on || []).includes(m) ? 'on' : ''}" data-action="cx-chip" data-v="${m}">${m}</button>`).join('')}</div>`;
   const picked = (root, name) => { const b = UI.q(`[data-pick="${name}"] button.on`, root); return b ? b.dataset.v : null; };
   const chipped = (root, name) => UI.qa(`[data-chips="${name}"] .chip.on`, root).map((b) => b.dataset.v);
-  App.actions['cx-seg'] = (b) => { UI.qa('button', b.parentNode).forEach((x) => x.classList.toggle('on', x === b)); const r = b.closest('[data-cx]'); const rr = r && UI.q('[data-range]', r); if (rr && b.parentNode.dataset.pick === 'track') { rr.textContent = b.dataset.v === 'time' ? 'Seconds per set' : 'Rep range'; } };
+  App.actions['cx-seg'] = (b) => { UI.qa('button', b.parentNode).forEach((x) => x.classList.toggle('on', x === b)); const r = b.closest('[data-cx]'); const rr = r && UI.q('[data-range]', r); if (rr && b.parentNode.dataset.pick === 'track') { const t = b.dataset.v === 'time'; rr.textContent = t ? 'Seconds per set' : 'Rep range'; const inp = UI.q('[data-k="range"]', r); if (inp && inp.value === defaultRange(!t).join('-')) inp.value = defaultRange(t).join('-'); } };
   App.actions['cx-chip'] = (b) => b.classList.toggle('on');
 
   App.actions['custom-ex-new'] = () => {

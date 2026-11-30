@@ -13,7 +13,7 @@
   // Fatigue model. There is no validated per-sport residual-fatigue curve, so these factors are a weak-evidence
   // heuristic: dose scales with duration (capped at 90 min) and effort, and recovers linearly over the variant's
   // recoveryHours from js/data/activities.js. Treat every output as an estimate.
-  const MODEL = { durationCap: 1.5, effortByIntensity: { light: 0.5, moderate: 0.75, vigorous: 1 }, rpeFull: 8, trim: 0.5, mention: 0.25, loadFactor: 0.95, rirDelta: 1 };
+  const MODEL = { durationCap: 1.5, effortByIntensity: { light: 0.5, moderate: 0.75, vigorous: 1 }, rpeFull: 8, trim: 0.5, mention: 0.25, loadFactor: Engine.DEFAULTS.sleepLoadFactor, rirDelta: 1 };
   A.MODEL = MODEL;
   const endMs = (s) => { const t = Date.parse(s.endedAt || ''); return isNaN(t) ? Engine.parse(s.date).getTime() + 12 * 36e5 : t; };
   const refMs = (date) => (date === Engine.today() ? Date.now() : Engine.parse(date).getTime() + 12 * 36e5);
