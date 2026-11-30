@@ -10,14 +10,12 @@
   const GROUP = { chest: 'chest', back: 'back', lats: 'back', 'upper-back': 'back', 'lower-back': 'core', shoulders: 'shoulders', 'front-delts': 'shoulders', 'side-delts': 'shoulders', 'rear-delts': 'shoulders', biceps: 'biceps', triceps: 'triceps', quads: 'quads', hamstrings: 'hamstrings', glutes: 'glutes', calves: 'calves', abs: 'core', obliques: 'core', 'hip-adductors': 'glutes', 'hip-abductors': 'glutes' };
   const primaryGroups = (ex) => Array.from(new Set((ex.primary || []).map((m) => GROUP[m]).filter(Boolean)));
 
-  // Fatigue model. There is no validated per-sport residual-fatigue curve, so these factors are a weak-evidence
-  // heuristic: dose scales with duration (capped at 90 min) and effort, and recovers linearly over the variant's
-  // recoveryHours from js/data/activities.js. Treat every output as an estimate.
-  const MODEL = { durationCap: 1.5, effortByIntensity: { light: 0.5, moderate: 0.75, vigorous: 1 }, rpeFull: 8, trim: 0.5, mention: 0.25, loadFactor: Engine.DEFAULTS.sleepLoadFactor, rirDelta: 1 };
+  // No validated per-sport residual-fatigue curve exists; the constants are a weak-evidence heuristic in Engine.DEFAULTS.sportFatigue.
+  const MODEL = Object.assign({ loadFactor: Engine.DEFAULTS.sleepLoadFactor }, Engine.DEFAULTS.sportFatigue);
   A.MODEL = MODEL;
   const endMs = (s) => { const t = Date.parse(s.endedAt || ''); return isNaN(t) ? Engine.parse(s.date).getTime() + 12 * 36e5 : t; };
   const refMs = (date) => (date === Engine.today() ? Date.now() : Engine.parse(date).getTime() + 12 * 36e5);
-  const effort = (a, variant) => (a.rpe != null ? Math.min(1.25, Math.max(0.25, a.rpe / MODEL.rpeFull)) : MODEL.effortByIntensity[a.intensity || Engine.metsIntensity(variant.mets)] || MODEL.effortByIntensity.moderate);
+  const effort = (a, variant) => (a.rpe != null ? Math.min(MODEL.effortClamp[1], Math.max(MODEL.effortClamp[0], a.rpe / MODEL.rpeFull)) : MODEL.effortByIntensity[a.intensity || Engine.metsIntensity(variant.mets)] || MODEL.effortByIntensity.moderate);
 
   // Per-group residual 0..1 plus the activity session that contributed most to each group.
   A.residualDetail = (sessions, date) => {
@@ -27,7 +25,7 @@
       if (s.kind !== 'activity' || s.status !== 'done' || !s.activity || s.date > date) continue;
       const act = A.find(s.activity.id); if (!act) continue;
       const variant = A.variant(act, s.activity.variantId);
-      const hours = (ref - endMs(s)) / 36e5; const rec = variant.recoveryHours || 48;
+      const hours = (ref - endMs(s)) / 36e5; const rec = variant.recoveryHours || MODEL.recoveryHoursFallback;
       if (hours < 0 || hours >= rec) continue;
       const dose = Math.min((s.activity.minutes || 0) / 60, MODEL.durationCap) * effort(s.activity, variant) * (1 - hours / rec);
       for (const [g, w] of Object.entries(act.load || {})) {
@@ -45,6 +43,13 @@
   const whenText = (s, date) => { const d = Math.round((Engine.parse(date) - Engine.parse(s.date)) / 864e5); return d <= 0 ? 'earlier today' : d === 1 ? 'yesterday' : `${d} days ago`; };
   const joinAnd = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
+  // Bodyweight exercise last done without added load: nothing to make lighter.
+  const unloaded = (ex, sessions, date) => {
+    if (Engine.loadType(ex) !== 'bodyweight') return false;
+    const hist = Engine.history(sessions || [], ex.id, null, date); const last = hist[hist.length - 1];
+    return !last || !last.sets.some((s) => s.w > 0);
+  };
+
   // What the sport-fatigue rule does to one exercise on a date; null when nothing applies.
   A.assess = (ex, sessions, date) => {
     if (!ex || Engine.loadType(ex) === 'cardio' || ex.timed) return null;
@@ -55,7 +60,10 @@
     const peak = Math.max(...groups.map((g) => residual[g]));
     const src = groups.map((g) => top[g]).sort((a, b) => b.v - a.v)[0].session;
     const lead = `${sportName(src)} ${whenText(src, date)} loaded your ${joinAnd(groups)}`;
-    if (peak >= MODEL.trim) return { trim: true, source: src, groups, note: `${lead}: 5% lighter and one rep further from failure. The exact numbers are an estimate.` };
+    if (peak >= MODEL.trim) {
+      const light = !unloaded(ex, sessions, date);
+      return { trim: true, light, source: src, groups, note: light ? `${lead}: 5% lighter and one rep further from failure. The exact numbers are an estimate.` : `${lead}: stop one rep further from failure. The exact numbers are an estimate.` };
+    }
     return { trim: false, source: src, groups, note: `${lead}, so they may still be a bit tired. No change to the numbers; ease off if the first set feels heavy.` };
   };
 
@@ -63,7 +71,8 @@
   Engine.adjusters.push((ex, ctx) => {
     const r = A.assess(ex, ctx.sessions, ctx.date);
     if (!r) return null;
-    return r.trim ? { loadFactor: MODEL.loadFactor, rirDelta: MODEL.rirDelta, note: r.note } : { note: r.note };
+    if (!r.trim) return { note: r.note };
+    return r.light ? { loadFactor: MODEL.loadFactor, rirDelta: MODEL.rirDelta, note: r.note } : { rirDelta: MODEL.rirDelta, note: r.note };
   });
 
   A.describe = (s) => {
@@ -78,10 +87,10 @@
     for (const x of session.exercises) {
       const ex = Engine.ex(x.exId); const r = A.assess(ex, Store.sessions, session.date);
       if (!r || !r.trim || !x.target || !(x.target.rationale || []).includes(r.note)) continue;
-      if (!bySrc.has(r.source.id)) bySrc.set(r.source.id, { src: r.source, names: [] });
-      bySrc.get(r.source.id).names.push(ex.name);
+      if (!bySrc.has(r.source.id)) bySrc.set(r.source.id, { src: r.source, light: [], rir: [] });
+      bySrc.get(r.source.id)[r.light ? 'light' : 'rir'].push(ex.name);
     }
-    return Array.from(bySrc.values()).map(({ src, names }) => `<div class="banner info"><div><b>${h(sportName(src))} ${whenText(src, session.date)}.</b> ${h(joinAnd(names))}: 5% lighter, one more rep in reserve. An estimate from your logged sport.</div></div>`).join('');
+    return Array.from(bySrc.values()).map(({ src, light, rir }) => `<div class="banner info"><div><b>${h(sportName(src))} ${whenText(src, session.date)}.</b> ${light.length ? `${h(joinAnd(light))}: 5% lighter, one more rep in reserve. ` : ''}${rir.length ? `${h(joinAnd(rir))}: one more rep in reserve. ` : ''}An estimate from your logged sport.</div></div>`).join('');
   };
   if (!App.workoutBlocks) App.workoutBlocks = [];
   App.workoutBlocks.push(block);

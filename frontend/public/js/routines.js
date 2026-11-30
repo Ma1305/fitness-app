@@ -34,7 +34,10 @@
     if (!r.done && !r.skipped && r.roundsDone > 0) r.done = true;
     if (!r.skipped && r.holdSec > 0 && r.after && r.after.exId && Engine.ex(r.after.exId)) {
       const ex = Engine.ex(r.after.exId);
-      session.exercises.push({ exId: ex.id, name: ex.name, sets: [{ type: 'work', w: null, reps: null, sec: r.holdSec, rir: null, done: true, ts: new Date().toISOString() }], note: `From ${r.name}`, cardio: null, target: null });
+      const set = { type: 'work', w: null, reps: null, sec: r.holdSec, rir: null, done: true, ts: new Date().toISOString() };
+      const have = session.exercises.find((x) => x.exId === ex.id);
+      if (have) have.sets.push(set);
+      else session.exercises.push({ exId: ex.id, name: ex.name, sets: [set], note: `From ${r.name}`, cardio: null, target: null });
     }
     if (r.done || r.roundsDone > 0) R.persistSeed();
   });

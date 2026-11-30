@@ -28,6 +28,9 @@
     deloadEveryWeeks: 6, deloadSetFactor: 0.5, deloadLoadFactor: 0.9, deloadRir: 4, beginnerNoDeloadWeeks: 12, stallSessions: 3,
     // readiness (fatigue management, not "optimised gains"): poor sleep on 2+ nights -> -5% load; very sore -> -1 set and -5%; one bad night -> no change
     sleepLoadFactor: 0.95, soreLoadFactor: 0.95,
+    // sport fatigue: weak-evidence heuristic (evidence.js "Sports and other activities"). Dose = min(hours, durationCap) x effort, fading linearly
+    // over the variant's recoveryHours; residual >= trim -> sleepLoadFactor and +rirDelta, >= mention -> note only
+    sportFatigue: { durationCap: 1.5, effortByIntensity: { light: 0.5, moderate: 0.75, vigorous: 1 }, rpeFull: 8, effortClamp: [0.25, 1.25], recoveryHoursFallback: 48, trim: 0.5, mention: 0.25, rirDelta: 1 },
     // warm-up ramp for the first compound of the session (% of working load x reps), by working-set reps
     warmupHeavy: [[0.5, 5], [0.7, 3], [0.87, 1]], warmupModerate: [[0.5, 8], [0.72, 3]], warmupLight: [[0.65, 4]],
     // cardio: WHO 150–300 min moderate/week; vigorous counts double

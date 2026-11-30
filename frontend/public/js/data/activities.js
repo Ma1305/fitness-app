@@ -35,7 +35,7 @@
         { id: 'match', label: 'Competitive match play', mets: 9.0, code: '15025', recoveryHours: 24 },
       ],
       load: { quads: 0.7, calves: 0.6, glutes: 0.5, hamstrings: 0.3, shoulders: 0.4, core: 0.3 },
-      loadNote: 'Simulated singles matches cut knee-extensor strength 12–16% (more with more lunges) but it was back to baseline by 24 h and muscle damage was minimal; the shoulder and non-leg values are estimates from the stroke mechanics, not measured fatigue. The Compendium does not separate singles from doubles.',
+      loadNote: 'Simulated singles matches cut knee-extensor strength 12% straight after and 16% an hour later (more with more lunges), but it was back to baseline when next measured at 24 h and muscle damage was minimal; the shoulder and non-leg values are estimates from the stroke mechanics, not measured fatigue. The Compendium does not separate singles from doubles.',
       sources: [
         COMPENDIUM,
         { label: 'Lin et al. 2023, Eur J Appl Physiol (simulated singles matches)', url: 'https://doi.org/10.1007/s00421-023-05148-w' },
@@ -53,7 +53,7 @@
         { id: 'singles', label: 'Singles', mets: 8.0, code: '15690', recoveryHours: 48 },
       ],
       load: { shoulders: 0.6, quads: 0.5, calves: 0.5, glutes: 0.4, core: 0.4, hamstrings: 0.3, back: 0.3 },
-      loadNote: 'The day after two singles matches, young players sprinted, jumped and changed direction 3–9% worse and had 9–11% less hitting-shoulder rotation strength; after a college tournament, markers were mostly back by 2 days. Doubles and hitting values are scaled-down estimates.',
+      loadNote: 'The day after two singles matches, young players sprinted, jumped and changed direction 3–9% worse and had 9–11% less hitting-shoulder rotation strength; after a college women’s tournament, no recovery marker differed significantly from baseline, with small dips on day 1 that had improved by day 2. Doubles and hitting values are scaled-down estimates.',
       sources: [
         COMPENDIUM,
         { label: 'Gallo-Salazar et al. 2017, Appl Physiol Nutr Metab', url: 'https://doi.org/10.1139/apnm-2016-0540' },
