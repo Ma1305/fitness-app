@@ -29,6 +29,73 @@
         "https://barbend.com/hollow-body-position-fitness/",
         "https://www.hingehealth.com/resources/articles/hollow-body-hold/"
       ]
+    },
+    {
+      "name": "Barbell Overhead Triceps Extension",
+      "equipment": "barbell",
+      "fixedBar": true,
+      "category": "isolation",
+      "primary": ["triceps"],
+      "secondary": ["shoulders", "abs"],
+      "movement": "isolation",
+      "aliases": ["french press", "overhead barbell extension", "ez bar overhead extension", "ez bar overhead triceps extension", "behind the head triceps extension", "barbell behind head", "standing french press", "seated french press", "overhead barbell triceps extension", "overhead ez bar extension"],
+      "setup": "Take a fixed-weight straight bar or EZ-bar from the rack with an overhand grip, hands closer than shoulder width (on an EZ-bar, the inner angled grips). Stand with the feet about shoulder width, or sit on an upright bench with back support, and press the bar overhead to straight arms with the elbows pointing up and close to the head. Brace the core.",
+      "cues": [
+        "Keep the upper arms vertical and still beside the head; only the forearms move.",
+        "Lock the wrists and lower the bar in an arc behind the head under control.",
+        "Go as deep as your elbows and shoulders comfortably allow, feeling a stretch in the back of the arms.",
+        "Keep the elbows the same distance apart for the whole rep instead of letting them flare.",
+        "Extend back to straight arms overhead, keeping the ribs down so the lower back stays neutral."
+      ],
+      "mistakes": [
+        "Elbows flaring out wide — shortens the range and moves stress to the shoulders; keep them pointing up and close.",
+        "Arching the lower back to get the bar overhead — brace the abs, sit against a back pad, or use a lighter bar.",
+        "Upper arms drifting forward as the bar comes up — turns it into a press; keep them fixed beside the ears.",
+        "Cutting the bottom short or dropping fast — rushed half reps lose the stretched position that makes this exercise useful; lower slowly to a full, comfortable depth."
+      ],
+      "tips": "This is the standing or seated French press, the overhead cousin of the skull crusher, and it trains the long head of the triceps in a stretched position. Gyms usually stock fixed-weight straight bars and EZ-bars for it; the EZ-bar is easier on the wrists. Heavy low-rep sets tend to be uncomfortable on the elbows, so most people keep it in the moderate-to-high rep range.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://www.strengthlog.com/barbell-standing-triceps-extension/",
+        "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Standing_Overhead_Barbell_Triceps_Extension.json",
+        "https://www.strongerbyscience.com/research-spotlight-triceps/"
+      ]
+    },
+    {
+      "name": "Behind-the-Neck Press",
+      "equipment": "barbell",
+      "fixedBar": true,
+      "category": "compound",
+      "primary": ["shoulders", "side-delts", "front-delts"],
+      "secondary": ["triceps", "upper-back", "abs"],
+      "movement": "vertical-push",
+      "aliases": ["behind the neck press", "behind the head press", "btn press", "back press", "barbell behind neck", "neck press", "barbell press behind neck", "press behind neck", "seated behind the neck press"],
+      "setup": "Usually done seated on an upright bench with back support (easier to keep the trunk still), or standing with the feet about shoulder width. Take a light fixed-weight straight bar with an overhand grip a little wider than shoulder width, so the forearms are vertical when the bar is behind the head. Start with the bar overhead on straight arms, or resting on the upper traps below the neck, elbows pointing out to the sides. Brace the abs and keep the head upright, looking forward.",
+      "cues": [
+        "Lower the bar slowly behind the head toward the base of the neck, elbows out to the sides and under the bar.",
+        "Stop at the depth you can reach without pain or pinching in the shoulder; the bar does not have to touch the traps.",
+        "Keep the head and chest still. Do not push the head forward or round the upper back to make room for the bar.",
+        "Press straight up until the arms are straight overhead, the bar over the back of the head.",
+        "Breathe out as you press and keep the ribs down so the lower back does not arch."
+      ],
+      "mistakes": [
+        "Going deeper than the shoulders allow — pain at the front or top of the shoulder at the bottom means stop higher, use a lighter bar or switch to a front press.",
+        "Pushing the head forward and rounding the upper back to clear the bar — it strains the neck; keep the head up and the range shorter.",
+        "Letting the bar drop onto the neck — lower it under control every rep.",
+        "Loading it like a front overhead press — keep it a light, controlled accessory lift.",
+        "Arching the lower back to finish the press — brace, sit against the back pad, or reduce the weight."
+      ],
+      "tips": "This press needs more shoulder external rotation and upper-back (thoracic) mobility than pressing in front of the face. A study of the seated version found shoulder rotation went beyond passive range in men, so the authors advise building that mobility first; it is generally discouraged for anyone with current or past shoulder pain or limited mobility. If it hurts, the front overhead press or a dumbbell shoulder press trains the same muscles. Keep the weight light and controlled and stay in the moderate-to-high rep range.",
+      "repRange": [8, 12],
+      "unilateral": false,
+      "sources": [
+        "https://www.strengthlog.com/behind-the-neck-press/",
+        "https://doi.org/10.1016/j.jshs.2013.11.007",
+        "https://www.healthline.com/health/behind-the-neck-press",
+        "https://brookbushinstitute.com/articles/shoulder-press",
+        "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Standing_Barbell_Press_Behind_Neck.json"
+      ]
     }
   ]
 }

@@ -902,7 +902,7 @@ window.EXERCISES = [
    "abs"
   ],
   "movement": "isolation",
-  "setup": "Sit on a bench with back support or stand with the feet in a split stance. Hold one dumbbell overhead by cupping the inner top plate with both hands, arms straight, elbows pointing forward.",
+  "setup": "Usually done seated on an upright bench with back support (the seated skull crusher), or standing with the feet in a split stance. Hold one dumbbell overhead by cupping the inner top plate with both hands, or hold one dumbbell in each hand with palms facing each other; arms straight, elbows pointing forward.",
   "cues": [
    "Brace the abs and keep the ribs down so the lower back does not arch.",
    "Bend only at the elbows and lower the dumbbell behind the head under control.",
@@ -915,7 +915,7 @@ window.EXERCISES = [
    "Arching the lower back to get the weight overhead — brace and use a lighter dumbbell.",
    "Hitting the back of the head or neck — control the path and keep the wrists neutral."
   ],
-  "tips": "Overhead extensions train the long head of the triceps in a stretched position, which makes them a good complement to pushdowns.",
+  "tips": "Overhead extensions train the long head of the triceps in a stretched position, which makes them a good complement to pushdowns. Sitting with the back against the pad makes it easier to keep the lower back from arching. With one dumbbell per hand, lower both behind the head at the same time and keep the elbows from drifting apart.",
   "repRange": [
    10,
    15
@@ -923,9 +923,20 @@ window.EXERCISES = [
   "unilateral": false,
   "sources": [
    "https://www.acefitness.org/resources/everyone/exercise-library/74/triceps-extension/",
-   "https://www.strongerbyscience.com/research-spotlight-triceps/"
+   "https://www.strongerbyscience.com/research-spotlight-triceps/",
+   "https://www.garagegymreviews.com/overhead-triceps-extension"
   ],
   "img": "Seated_Triceps_Press",
+  "aliases": [
+   "seated skull crusher",
+   "skull crusher seated with dumbbells",
+   "seated dumbbell skull crusher",
+   "seated triceps extension",
+   "seated dumbbell triceps extension",
+   "seated overhead triceps extension",
+   "overhead dumbbell extension",
+   "seated tricep extension"
+  ],
   "loadType": "dumbbell"
  },
  {
@@ -4087,6 +4098,7 @@ window.EXERCISES = [
  {
   "name": "Barbell Curl",
   "equipment": "barbell",
+  "fixedBar": true,
   "category": "isolation",
   "primary": [
    "biceps"
@@ -4132,6 +4144,7 @@ window.EXERCISES = [
  {
   "name": "EZ-Bar Curl",
   "equipment": "barbell",
+  "fixedBar": true,
   "category": "isolation",
   "primary": [
    "biceps"
@@ -4177,6 +4190,7 @@ window.EXERCISES = [
  {
   "name": "Preacher Curl",
   "equipment": "barbell",
+  "fixedBar": true,
   "category": "isolation",
   "primary": [
    "biceps"
@@ -4222,6 +4236,7 @@ window.EXERCISES = [
  {
   "name": "Skull Crusher",
   "equipment": "barbell",
+  "fixedBar": true,
   "category": "isolation",
   "primary": [
    "triceps"
@@ -4232,7 +4247,8 @@ window.EXERCISES = [
    "lying triceps extension",
    "skullcrusher",
    "ez bar tricep extension",
-   "french press"
+   "lying ez bar extension",
+   "skull crushers"
   ],
   "setup": "Lie on a flat bench holding an EZ-bar on the inner grips with the arms straight over the chest and the upper arms angled back slightly toward the head. Plant the feet and keep the lower back in light contact with the bench.",
   "cues": [
@@ -4455,6 +4471,7 @@ window.EXERCISES = [
  {
   "name": "Reverse Curl",
   "equipment": "barbell",
+  "fixedBar": true,
   "category": "isolation",
   "primary": [
    "forearms",
@@ -6251,6 +6268,119 @@ window.EXERCISES = [
   "img": null,
   "timed": true,
   "loadType": "bodyweight"
+ },
+ {
+  "name": "Barbell Overhead Triceps Extension",
+  "equipment": "barbell",
+  "fixedBar": true,
+  "category": "isolation",
+  "primary": [
+   "triceps"
+  ],
+  "secondary": [
+   "shoulders",
+   "abs"
+  ],
+  "movement": "isolation",
+  "aliases": [
+   "french press",
+   "overhead barbell extension",
+   "ez bar overhead extension",
+   "ez bar overhead triceps extension",
+   "behind the head triceps extension",
+   "barbell behind head",
+   "standing french press",
+   "seated french press",
+   "overhead barbell triceps extension",
+   "overhead ez bar extension"
+  ],
+  "setup": "Take a fixed-weight straight bar or EZ-bar from the rack with an overhand grip, hands closer than shoulder width (on an EZ-bar, the inner angled grips). Stand with the feet about shoulder width, or sit on an upright bench with back support, and press the bar overhead to straight arms with the elbows pointing up and close to the head. Brace the core.",
+  "cues": [
+   "Keep the upper arms vertical and still beside the head; only the forearms move.",
+   "Lock the wrists and lower the bar in an arc behind the head under control.",
+   "Go as deep as your elbows and shoulders comfortably allow, feeling a stretch in the back of the arms.",
+   "Keep the elbows the same distance apart for the whole rep instead of letting them flare.",
+   "Extend back to straight arms overhead, keeping the ribs down so the lower back stays neutral."
+  ],
+  "mistakes": [
+   "Elbows flaring out wide — shortens the range and moves stress to the shoulders; keep them pointing up and close.",
+   "Arching the lower back to get the bar overhead — brace the abs, sit against a back pad, or use a lighter bar.",
+   "Upper arms drifting forward as the bar comes up — turns it into a press; keep them fixed beside the ears.",
+   "Cutting the bottom short or dropping fast — rushed half reps lose the stretched position that makes this exercise useful; lower slowly to a full, comfortable depth."
+  ],
+  "tips": "This is the standing or seated French press, the overhead cousin of the skull crusher, and it trains the long head of the triceps in a stretched position. Gyms usually stock fixed-weight straight bars and EZ-bars for it; the EZ-bar is easier on the wrists. Heavy low-rep sets tend to be uncomfortable on the elbows, so most people keep it in the moderate-to-high rep range.",
+  "repRange": [
+   8,
+   12
+  ],
+  "unilateral": false,
+  "sources": [
+   "https://www.strengthlog.com/barbell-standing-triceps-extension/",
+   "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Standing_Overhead_Barbell_Triceps_Extension.json",
+   "https://www.strongerbyscience.com/research-spotlight-triceps/"
+  ],
+  "id": "barbell-overhead-triceps-extension",
+  "img": "Standing_Overhead_Barbell_Triceps_Extension",
+  "loadType": "barbell"
+ },
+ {
+  "name": "Behind-the-Neck Press",
+  "equipment": "barbell",
+  "fixedBar": true,
+  "category": "compound",
+  "primary": [
+   "shoulders",
+   "side-delts",
+   "front-delts"
+  ],
+  "secondary": [
+   "triceps",
+   "upper-back",
+   "abs"
+  ],
+  "movement": "vertical-push",
+  "aliases": [
+   "behind the neck press",
+   "behind the head press",
+   "btn press",
+   "back press",
+   "barbell behind neck",
+   "neck press",
+   "barbell press behind neck",
+   "press behind neck",
+   "seated behind the neck press"
+  ],
+  "setup": "Usually done seated on an upright bench with back support (easier to keep the trunk still), or standing with the feet about shoulder width. Take a light fixed-weight straight bar with an overhand grip a little wider than shoulder width, so the forearms are vertical when the bar is behind the head. Start with the bar overhead on straight arms, or resting on the upper traps below the neck, elbows pointing out to the sides. Brace the abs and keep the head upright, looking forward.",
+  "cues": [
+   "Lower the bar slowly behind the head toward the base of the neck, elbows out to the sides and under the bar.",
+   "Stop at the depth you can reach without pain or pinching in the shoulder; the bar does not have to touch the traps.",
+   "Keep the head and chest still. Do not push the head forward or round the upper back to make room for the bar.",
+   "Press straight up until the arms are straight overhead, the bar over the back of the head.",
+   "Breathe out as you press and keep the ribs down so the lower back does not arch."
+  ],
+  "mistakes": [
+   "Going deeper than the shoulders allow — pain at the front or top of the shoulder at the bottom means stop higher, use a lighter bar or switch to a front press.",
+   "Pushing the head forward and rounding the upper back to clear the bar — it strains the neck; keep the head up and the range shorter.",
+   "Letting the bar drop onto the neck — lower it under control every rep.",
+   "Loading it like a front overhead press — keep it a light, controlled accessory lift.",
+   "Arching the lower back to finish the press — brace, sit against the back pad, or reduce the weight."
+  ],
+  "tips": "This press needs more shoulder external rotation and upper-back (thoracic) mobility than pressing in front of the face. A study of the seated version found shoulder rotation went beyond passive range in men, so the authors advise building that mobility first; it is generally discouraged for anyone with current or past shoulder pain or limited mobility. If it hurts, the front overhead press or a dumbbell shoulder press trains the same muscles. Keep the weight light and controlled and stay in the moderate-to-high rep range.",
+  "repRange": [
+   8,
+   12
+  ],
+  "unilateral": false,
+  "sources": [
+   "https://www.strengthlog.com/behind-the-neck-press/",
+   "https://doi.org/10.1016/j.jshs.2013.11.007",
+   "https://www.healthline.com/health/behind-the-neck-press",
+   "https://brookbushinstitute.com/articles/shoulder-press",
+   "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/Standing_Barbell_Press_Behind_Neck.json"
+  ],
+  "id": "behind-the-neck-press",
+  "img": "Standing_Barbell_Press_Behind_Neck",
+  "loadType": "barbell"
  }
 ];
 window.EXTRA_METS = {"jumprope":{"moderate":8.3,"vigorous":11.8},"swim":{"moderate":5.8,"vigorous":9.8},"ski":{"moderate":6.8,"vigorous":11.3},"airbike":{"moderate":6.8,"vigorous":10.8},"cycling":{"moderate":6.8,"vigorous":10}};

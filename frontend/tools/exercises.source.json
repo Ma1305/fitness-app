@@ -616,7 +616,7 @@
     "primary": ["triceps"],
     "secondary": ["shoulders", "abs"],
     "movement": "isolation",
-    "setup": "Sit on a bench with back support or stand with the feet in a split stance. Hold one dumbbell overhead by cupping the inner top plate with both hands, arms straight, elbows pointing forward.",
+    "setup": "Usually done seated on an upright bench with back support (the seated skull crusher), or standing with the feet in a split stance. Hold one dumbbell overhead by cupping the inner top plate with both hands, or hold one dumbbell in each hand with palms facing each other; arms straight, elbows pointing forward.",
     "cues": [
       "Brace the abs and keep the ribs down so the lower back does not arch.",
       "Bend only at the elbows and lower the dumbbell behind the head under control.",
@@ -629,12 +629,13 @@
       "Arching the lower back to get the weight overhead — brace and use a lighter dumbbell.",
       "Hitting the back of the head or neck — control the path and keep the wrists neutral."
     ],
-    "tips": "Overhead extensions train the long head of the triceps in a stretched position, which makes them a good complement to pushdowns.",
+    "tips": "Overhead extensions train the long head of the triceps in a stretched position, which makes them a good complement to pushdowns. Sitting with the back against the pad makes it easier to keep the lower back from arching. With one dumbbell per hand, lower both behind the head at the same time and keep the elbows from drifting apart.",
     "repRange": [10, 15],
     "unilateral": false,
     "sources": [
       "https://www.acefitness.org/resources/everyone/exercise-library/74/triceps-extension/",
-      "https://www.strongerbyscience.com/research-spotlight-triceps/"
+      "https://www.strongerbyscience.com/research-spotlight-triceps/",
+      "https://www.garagegymreviews.com/overhead-triceps-extension"
     ]
   },
   {

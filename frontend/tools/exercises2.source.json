@@ -817,6 +817,7 @@
     {
       "name": "Barbell Curl",
       "equipment": "barbell",
+      "fixedBar": true,
       "category": "isolation",
       "primary": ["biceps"],
       "secondary": ["forearms"],
@@ -847,6 +848,7 @@
     {
       "name": "EZ-Bar Curl",
       "equipment": "barbell",
+      "fixedBar": true,
       "category": "isolation",
       "primary": ["biceps"],
       "secondary": ["forearms"],
@@ -877,6 +879,7 @@
     {
       "name": "Preacher Curl",
       "equipment": "barbell",
+      "fixedBar": true,
       "category": "isolation",
       "primary": ["biceps"],
       "secondary": ["forearms"],
@@ -907,11 +910,12 @@
     {
       "name": "Skull Crusher",
       "equipment": "barbell",
+      "fixedBar": true,
       "category": "isolation",
       "primary": ["triceps"],
       "secondary": [],
       "movement": "isolation",
-      "aliases": ["lying triceps extension", "skullcrusher", "ez bar tricep extension", "french press"],
+      "aliases": ["lying triceps extension", "skullcrusher", "ez bar tricep extension", "lying ez bar extension", "skull crushers"],
       "setup": "Lie on a flat bench holding an EZ-bar on the inner grips with the arms straight over the chest and the upper arms angled back slightly toward the head. Plant the feet and keep the lower back in light contact with the bench.",
       "cues": [
         "Keep the upper arms fixed, tilted about 5-10 degrees back toward the head.",
@@ -1058,6 +1062,7 @@
     {
       "name": "Reverse Curl",
       "equipment": "barbell",
+      "fixedBar": true,
       "category": "isolation",
       "primary": ["forearms", "biceps"],
       "secondary": [],
