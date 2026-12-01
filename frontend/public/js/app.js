@@ -4,14 +4,15 @@
   const h = UI.h;
   App.profile = () => Store.profile || {};
   App.settings = () => (Store.profile && Store.profile.settings) || {};
-  App.units = () => App.profile().units || 'kg';
+  App.units = () => Engine.units(App.profile());
   App.fmtW = (kg, d) => Engine.fmtW(kg, App.units(), d);
   window.EXERCISES_CUSTOM_LOOKUP = (id) => ((Store.profile && Store.profile.custom) || []).find((x) => x.id === id) || null;
   App.allExercises = () => window.EXERCISES.concat((Store.profile && Store.profile.custom) || []);
-  // search score: 0 = no match; higher = better (name/alias phrase match > all words in name/aliases > words anywhere)
+  // search score: 0 = no match; higher = better (exact name/alias > name/alias phrase match > all words in name/aliases > words anywhere)
   App.exScore = (e, q) => {
     const ql = (q || '').trim().toLowerCase(); if (!ql) return 1;
     const name = e.name.toLowerCase(); const aliases = (e.aliases || []).map((a) => a.toLowerCase());
+    if (name === ql || aliases.includes(ql)) return 5;
     if (name.includes(ql) || aliases.some((a) => a.includes(ql))) return 4;
     const words = ql.split(/\s+/); const nameHay = [name, ...aliases].join(' ');
     if (words.every((w) => nameHay.includes(w))) return 3;
@@ -153,25 +154,24 @@
   App.actions['sign-out'] = async () => { if (await UI.confirm('Sign out?', 'Your data stays in the cloud. You will need your password to sign back in.', 'Sign out')) Store.signOut(); };
 
   // ---------- onboarding ----------
-  const OB = { step: 0, data: { name: '', units: 'kg', goal: 'hypertrophy', experience: 'adaptive', daysPerWeek: 3, sessionMinutes: 60, equipment: ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'cardio'], injuries: [], bodyweight: '', age: '', height: '', restingHr: '' } };
+  const OB = { step: 0, data: { name: '', units: Engine.DEFAULTS.units, goal: 'hypertrophy', experience: 'adaptive', daysPerWeek: 3, sessionMinutes: 60, equipment: ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'cardio'], injuries: [], bodyweight: '', age: '', height: '', restingHr: '' } };
   const GOALS = [['hypertrophy', 'Build muscle', 'Moderate loads, 6–12 reps, more sets over time'], ['recomp', 'Build muscle, lean up', 'Muscle rep ranges, core in every session, 3 cardio sessions (a short incline walk after lifting counts)'], ['strength', 'Get stronger', 'Heavier loads on the big lifts, 3–6 reps'], ['general', 'General fitness', 'Balanced lifting plus regular cardio'], ['fatloss', 'Lose fat, keep muscle', 'Lifting to keep muscle, more weekly cardio']];
   App.GOAL_LABEL = Object.fromEntries(GOALS.map(([k, t]) => [k, t]));
-  const EXP = [['adaptive', 'Adaptive (recommended)', 'Sets the pace per exercise from your logged reps and RIR: bigger jumps when sets are easy, holds when they grind, smaller steps after a miss'], ['beginner', 'New or restarting', 'Less than ~6 months of consistent lifting; adds load every session you hit the range'], ['intermediate', 'Intermediate', '6 months to 2 years; two-for-two rule, deload every 6 weeks'], ['advanced', 'Advanced', '2+ years, progress comes slowly']];
+  const EXP = [['adaptive', 'Adaptive (recommended)', 'Sets the pace per exercise from your logged reps and reps left: bigger jumps when sets are easy, holds when they grind, smaller steps after a miss'], ['beginner', 'New or restarting', 'Less than ~6 months of consistent lifting; adds load every session you hit the range'], ['intermediate', 'Intermediate', '6 months to 2 years; two-for-two rule, deload every 6 weeks'], ['advanced', 'Advanced', '2+ years, progress comes slowly']];
   App.EXP_LABEL = Object.fromEntries(EXP.map(([k, t]) => [k, t]));
   const EQUIP = [['barbell', 'Barbell + rack'], ['dumbbell', 'Dumbbells'], ['machine', 'Machines'], ['cable', 'Cable station'], ['bodyweight', 'Pull-up bar / dip station'], ['cardio', 'Treadmill / cardio machines']];
   const INJ = [['lower-back', 'Lower back'], ['knees', 'Knees'], ['shoulders', 'Shoulders'], ['wrists', 'Wrists']];
   App.showOnboarding = (existing) => {
     UI.el('tabbar').classList.add('hidden');
-    if (existing) Object.assign(OB.data, { name: existing.name || '', units: existing.units || 'kg', goal: existing.goal, experience: existing.experience, daysPerWeek: existing.daysPerWeek, sessionMinutes: existing.sessionMinutes, equipment: existing.equipment || OB.data.equipment, injuries: existing.injuries || [], age: existing.age || '', height: existing.heightCm || '', restingHr: existing.restingHr || '' });
+    if (existing) Object.assign(OB.data, { name: existing.name || '', units: Engine.units(existing), goal: existing.goal, experience: existing.experience, daysPerWeek: existing.daysPerWeek, sessionMinutes: existing.sessionMinutes, equipment: existing.equipment || OB.data.equipment, injuries: existing.injuries || [], age: existing.age || '', height: existing.heightCm || '', restingHr: existing.restingHr || '' });
     OB.editing = !!existing; OB.step = 0; App.renderOnboarding();
   };
   App.renderOnboarding = () => {
     const d = OB.data; const steps = 5; const s = OB.step;
     const bar = `<div class="steps">${Array.from({ length: steps }, (_, i) => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</div>`;
     let body = '';
-    if (s === 0) body = `<h1 class="display" style="font-size:2.6rem">About you</h1><p class="muted">Used to size the program and the cardio zones. Only the name and units are required.</p>
+    if (s === 0) body = `<h1 class="display" style="font-size:2.6rem">About you</h1><p class="muted">Used to size the program and the cardio zones. Only the name is required.</p>
       <div class="field"><label>Name</label><input class="input" id="ob-name" value="${h(d.name)}" placeholder="Mani"></div>
-      <div class="field"><label>Units</label><div class="seg" data-seg="units">${['kg', 'lb'].map((u) => `<button type="button" class="${d.units === u ? 'on' : ''}" data-v="${u}">${u}</button>`).join('')}</div></div>
       <div class="grid2"><div class="field"><label>Body weight (${d.units}, optional)</label><input class="input num" id="ob-bw" inputmode="decimal" value="${h(d.bodyweight)}"></div><div class="field"><label>Age (optional)</label><input class="input num" id="ob-age" inputmode="numeric" value="${h(d.age)}"></div></div>
       <div class="grid2"><div class="field"><label>Height cm (optional)</label><input class="input num" id="ob-height" inputmode="numeric" value="${h(d.height)}"></div><div class="field"><label>Resting HR (optional)</label><input class="input num" id="ob-rhr" inputmode="numeric" value="${h(d.restingHr)}"></div></div>`;
     if (s === 1) body = `<h1 class="display" style="font-size:2.6rem">Main goal</h1><p class="muted">Sets the rep ranges and how much cardio is suggested.</p><div class="option-list">${GOALS.map(([k, t, dd]) => `<button type="button" class="option ${d.goal === k ? 'on' : ''}" data-opt="goal" data-v="${k}"><div class="t">${t}</div><div class="d">${dd}</div></button>`).join('')}</div>`;

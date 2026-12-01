@@ -21,7 +21,9 @@
     adaptive: { veryEasyMult: 2, easyMult: 1.5, grindRir: -2, stallExercisesForDeload: 2, lookbackDays: 14 },
     // rest (seconds): heavy compounds (<=6 reps) 3 min, moderate compounds 2 min, isolation 60–90 s
     rest: { compoundHeavy: 180, compound: 120, isolation: 90 },
-    increments: { barbell: { kg: 2.5, lb: 5 }, dumbbell: { kg: 2, lb: 5 }, machine: { kg: 5, lb: 10 }, cable: { kg: 2.5, lb: 5 }, bodyweight: { kg: 2.5, lb: 5 } },
+    // smallest load step commonly available: barbell = smallest plate pair (1.25 kg / 2.5 lb a side), dumbbell racks, stack pins;
+    // fixedBar = pre-loaded straight and EZ bars, which come in 5 kg / 10 lb steps
+    increments: { barbell: { kg: 2.5, lb: 5 }, fixedBar: { kg: 5, lb: 10 }, dumbbell: { kg: 2, lb: 5 }, machine: { kg: 5, lb: 10 }, cable: { kg: 2.5, lb: 5 }, bodyweight: { kg: 2.5, lb: 5 } },
     // progression: % jump when the whole rep range is cleared (min = one increment)
     progressPct: { lowerCompound: 0.05, upperCompound: 0.025, isolation: 0 }, progressCapPct: 0.10, lowerMinIncrements: 2,
     // deload: pre-planned every N weeks (none in a beginner's first 12 weeks); 1 week, sets -50%, load -10%, RIR 4
@@ -35,6 +37,7 @@
     warmupHeavy: [[0.5, 5], [0.7, 3], [0.87, 1]], warmupModerate: [[0.5, 8], [0.72, 3]], warmupLight: [[0.65, 4]],
     // cardio: WHO 150–300 min moderate/week; vigorous counts double
     cardioWeeklyMinutes: 150,
+    units: 'lb',
     bar: { kg: 20, lb: 45 },
     plates: { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] },
   };
@@ -48,9 +51,12 @@
     const r = Math.round(v * 4) / 4;
     return (digits != null ? r.toFixed(digits) : String(+r.toFixed(2))) + ' ' + units;
   };
+  E.units = (profile) => (profile && profile.units) || E.DEFAULTS.units;
   E.roundToUserInc = (kg, incUser, units) => {
     const v = E.toUser(kg, units); const r = Math.round(v / incUser) * incUser; return E.fromUser(r, units);
   };
+  // true when the weight reads as a typed number (2 decimals) in the user's unit; false for kg<->lb conversion leftovers
+  E.isUserClean = (kg, units) => { const v = E.toUser(kg, units) * 100; return Math.abs(v - Math.round(v)) < 1e-6; };
 
   // ---------- 1RM ----------
   // Mean of Epley and Brzycki; reps counted to failure = reps + RIR. Reliable only up to ~10 total reps (Reynolds 2006).
@@ -71,14 +77,22 @@
   E.isCompound = (ex) => ex.category === 'compound';
   E.loadType = (ex) => ex.loadType || (ex.equipment === 'cardio' ? 'cardio' : ex.equipment === 'bodyweight' ? 'bodyweight' : ex.equipment);
   E.incrementUser = (ex, profile) => {
-    const units = profile.units || 'kg';
-    const pref = ((profile.exPrefs || {})[ex.id] || {}).increment;
-    if (pref) return pref;
-    const lt = E.loadType(ex);
+    const units = E.units(profile);
+    const pref = (profile.exPrefs || {})[ex.id] || {};
+    if (pref.incrementKg) return +E.toUser(pref.incrementKg, units).toFixed(2);
+    if (pref.increment) return pref.increment; // older prefs stored a bare number in the unit active at the time
+    const lt = ex.fixedBar ? 'fixedBar' : E.loadType(ex);
     const t = E.DEFAULTS.increments[lt] || E.DEFAULTS.increments.machine;
     return t[units];
   };
-  E.incrementKg = (ex, profile) => E.fromUser(E.incrementUser(ex, profile), profile.units || 'kg');
+  E.incrementKg = (ex, profile) => E.fromUser(E.incrementUser(ex, profile), E.units(profile));
+  // empty-bar weight (kg) for plate-loaded barbells; 0 for fixed bars and everything else
+  E.barKg = (ex, profile) => {
+    if (E.loadType(ex) !== 'barbell' || ex.fixedBar) return 0;
+    const units = E.units(profile);
+    return E.fromUser((profile.settings && +profile.settings.barWeight) || E.DEFAULTS.bar[units], units);
+  };
+  E.showPlates = (ex, totalKg, profile) => { const bar = E.barKg(ex, profile); return !!bar && totalKg > bar + 1e-6; };
   E.repRangeFor = (ex, profile) => {
     const pref = ((profile.exPrefs || {})[ex.id] || {}).repRange; if (pref) return pref;
     const g = E.DEFAULTS.goals[profile.goal] || E.DEFAULTS.goals.general;
@@ -119,9 +133,12 @@
   E.ADJUST_MIN_LOAD = 0.85; // design cap, not a research number: stacked adjusters never cut load by more than 15%
   E.recommend = ({ ex, sessions, profile, readiness, deload, settings, plannedSets, excludeSessionId, date }) => {
     const asOf = date || E.today();
-    const units = profile.units || 'kg';
+    const units = E.units(profile);
     const incUser = E.incrementUser(ex, profile);
-    const round = (kg) => E.roundToUserInc(kg, incUser, units);
+    const barKg = E.barKg(ex, profile);
+    let floorKg = 0; // once the lifter works at or above the empty bar, never suggest less than the bar
+    const round = (kg) => Math.max(floorKg, E.roundToUserInc(kg, incUser, units));
+    const snap = (kg) => (E.isUserClean(kg, units) ? kg : round(kg));
     const [lo, hi] = E.repRangeFor(ex, profile);
     const rir = E.rirFor(ex, profile);
     const exp = profile.experience || 'beginner';
@@ -141,7 +158,7 @@
     if (!hist.length) {
       if (ex.timed) { R.targetSec = lo; rationale.push(`First time: hold for ${lo}s per set with good form; stop the set when form breaks.`); }
       else if (lt === 'bodyweight') { R.weight = 0; rationale.push(`First time: do as many clean reps as you can, leaving ~${rir} in the tank. The app builds targets from that.`); }
-      else rationale.push(`First time on this exercise. Pick a weight you could lift about ${hi + 3} times, log set 1 with how many reps you had left (RIR), and the app calibrates the rest.`);
+      else rationale.push(`First time on this exercise. Pick a weight you could lift about ${hi + 3} times, log set 1 with how many reps you had left, and the app calibrates the rest.`);
       R.sets = sets; return R;
     }
 
@@ -154,6 +171,8 @@
     const top = last.sets.filter((s) => (s.w || 0) >= topW - 0.001);
     const rirs = top.map((s) => s.rir).filter((v) => v != null);
     const minRir = rirs.length ? Math.min(...rirs) : null;
+    if (barKg && topW >= barKg - 1e-6) floorKg = barKg;
+    let w = snap(topW);
 
     if (ex.timed) {
       const minSec = Math.min(...top.map((s) => s.sec || 0));
@@ -173,8 +192,7 @@
       else { R.targetReps = Math.min(hi, minReps + 1); rationale.push(`Last: ${aStr}. Same assistance; aim for ${R.targetReps} reps.`); }
       R.weight = w; return R;
     }
-    const lastStr = `${lt === 'bodyweight' && topW === 0 ? 'BW' : E.fmtW(topW, units)} × ${top.map((s) => s.reps).join(', ')}` + (rirs.length ? ` (RIR ${rirs.join('/')})` : '');
-    let w = topW;
+    const lastStr = `${lt === 'bodyweight' && topW === 0 ? 'BW' : E.fmtW(topW, units)} × ${top.map((s) => s.reps).join(', ')}` + (rirs.length ? ` (${rirs.join('/')} left)` : '');
     const incKg = E.fromUser(incUser, units);
     const pct = E.isCompound(ex) ? (E.isLower(ex) ? E.DEFAULTS.progressPct.lowerCompound : E.DEFAULTS.progressPct.upperCompound) : E.DEFAULTS.progressPct.isolation;
 
@@ -191,10 +209,10 @@
     let jumpMult = 1, hold = false, why = '';
     if (adaptive && allHitTop) {
       if (approxLast) why = 'you hit the range (that session was logged from memory, so a normal step)';
-      else if (easyBy != null && easyBy >= 2) { jumpMult = A.veryEasyMult; why = `sets were very easy (RIR ${minRir} vs target ${rir}), so a bigger step`; }
-      else if (easyBy === 1) { jumpMult = A.easyMult; why = `sets were easy (RIR ${minRir} vs target ${rir}), so a slightly bigger step`; }
-      else if (easyBy != null && easyBy <= A.grindRir) { hold = true; why = `you hit the range but it was a grind (RIR ${minRir})`; }
-      else why = easyBy == null ? 'you hit the range (log RIR and the pace adapts to how hard it felt)' : 'you hit the range at about the target effort';
+      else if (easyBy != null && easyBy >= 2) { jumpMult = A.veryEasyMult; why = `sets were very easy (${minRir} reps left vs a target of ${rir}), so a bigger step`; }
+      else if (easyBy === 1) { jumpMult = A.easyMult; why = `sets were easy (${minRir} reps left vs a target of ${rir}), so a slightly bigger step`; }
+      else if (easyBy != null && easyBy <= A.grindRir) { hold = true; why = `you hit the range but it was a grind (${minRir} reps left)`; }
+      else why = easyBy == null ? 'you hit the range (log reps left and the pace adapts to how hard it felt)' : 'you hit the range at about the target effort';
       if (recentFailedJump && !hold) { jumpMult = 1; if (!prevAllTop && !(easyBy >= 1)) { hold = true; why = 'you hit the range, but after the recent miss it wants one more clean session first'; } else why += ' (smaller step after the recent miss)'; }
       flags.pace = hold ? 'hold' : jumpMult > 1 ? 'faster' : 'normal';
     }
@@ -216,11 +234,11 @@
     } else if (minReps < lo) {
       const prevMin = prev ? minRepsAt(prev, prevTop) : null;
       if (prev && Math.abs(prevTop - topW) < 0.001 && prevMin < lo) { w = round(topW * 0.9); rationale.push(`Last: ${lastStr}. Below ${lo} reps twice at this weight, so dropping ~10% to ${E.fmtW(w, units)} to rebuild.`); flags.backoff = true; }
-      else if (adaptive && prev && topW > prevTop + 0.001) { w = prevTop; R.targetReps = hi; flags.pace = 'slower'; rationale.push(`Last: ${lastStr}. That jump was too big, so back to ${E.fmtW(w, units)} (which you handled); the next step up will be smaller.`); }
+      else if (adaptive && prev && topW > prevTop + 0.001) { w = snap(prevTop); R.targetReps = hi; flags.pace = 'slower'; rationale.push(`Last: ${lastStr}. That jump was too big, so back to ${E.fmtW(w, units)} (which you handled); the next step up will be smaller.`); }
       else { R.targetReps = lo; rationale.push(`Last: ${lastStr}. Keep ${E.fmtW(w, units)} and aim for ${lo}+ on every set.`); }
     } else {
       R.targetReps = Math.min(hi, minReps + 1);
-      if (!approxLast && minRir != null && minRir >= rir + 2) { w = round(topW + incKg); R.targetReps = lo; rationale.push(`Last: ${lastStr}. Sets felt easy (${minRir} reps in reserve), so nudging to ${E.fmtW(w, units)}.`); }
+      if (!approxLast && minRir != null && minRir >= rir + 2) { w = round(topW + incKg); R.targetReps = lo; rationale.push(`Last: ${lastStr}. Sets felt easy (${minRir} reps left), so nudging to ${E.fmtW(w, units)}.`); }
       else rationale.push(`Last: ${lastStr}. Same weight; aim for ${R.targetReps} reps per set, then load goes up once every set hits ${hi}.`);
     }
 
@@ -235,7 +253,7 @@
       if (tops.every((t) => Math.abs(t - tops[0]) < 0.001) && reps[N - 1] <= reps[0]) { flags.stall = true; rationale.push(`No progress in ${N} sessions. Consider a deload week or swapping to a variation.`); }
     }
 
-    if (deload) { R.sets = Math.max(1, Math.ceil(sets * E.DEFAULTS.deloadSetFactor)); w = round(w * E.DEFAULTS.deloadLoadFactor); R.rir = Math.max(rir, E.DEFAULTS.deloadRir); rationale.push(`Deload week: ${R.sets} set${R.sets > 1 ? 's' : ''} at ${E.fmtW(w, units)}, stop with ${R.rir}+ reps in reserve. Same exercises, lower dose.`); }
+    if (deload) { R.sets = Math.max(1, Math.ceil(sets * E.DEFAULTS.deloadSetFactor)); w = round(w * E.DEFAULTS.deloadLoadFactor); R.rir = Math.max(rir, E.DEFAULTS.deloadRir); rationale.push(`Deload week: ${R.sets} set${R.sets > 1 ? 's' : ''} at ${E.fmtW(w, units)}, leave ${R.rir}+ reps in the tank. Same exercises, lower dose.`); }
     else if (readiness) {
       const adj = E.readinessAdjust(readiness);
       if (adj.loadFactor < 1) { w = round(w * adj.loadFactor); flags.lowReadiness = true; }
@@ -273,7 +291,8 @@
   E.calibrate = ({ ex, set, targetReps, rir, profile }) => {
     if (!set || !set.w || !set.reps) return null;
     const e1 = E.e1rm(set.w, set.reps, set.rir == null ? rir : set.rir);
-    const w = E.roundToUserInc(E.weightForReps(e1, targetReps, rir), E.incrementUser(ex, profile), profile.units || 'kg');
+    const bar = E.barKg(ex, profile);
+    const w = Math.max(bar && set.w >= bar - 1e-6 ? bar : 0, E.roundToUserInc(E.weightForReps(e1, targetReps, rir), E.incrementUser(ex, profile), E.units(profile)));
     return { weight: w, e1rm: e1 };
   };
 
@@ -281,9 +300,9 @@
   // Ramp-up sets for the first compound of a session (Abad 2011 / Enes 2025 style). Isolation: none.
   E.warmups = (ex, workKg, profile, opts) => {
     if (!workKg || E.loadType(ex) === 'cardio' || ex.timed || !E.isCompound(ex) || E.loadType(ex) === 'bodyweight') return [];
-    const o = opts || {}; const units = profile.units || 'kg';
+    const o = opts || {}; const units = E.units(profile);
     const incUser = E.incrementUser(ex, profile);
-    const bar = E.loadType(ex) === 'barbell' ? E.fromUser(E.DEFAULTS.bar[units], units) : 0;
+    const bar = E.barKg(ex, profile);
     const reps = o.targetReps || 8;
     let scheme;
     if (!o.first || reps >= 12) scheme = E.DEFAULTS.warmupLight;
@@ -302,12 +321,12 @@
 
   // ---------- plates ----------
   E.plates = (totalKg, profile) => {
-    const units = profile.units || 'kg';
-    const bar = (profile.settings && profile.settings.barWeight) || E.DEFAULTS.bar[units];
+    const units = E.units(profile);
+    const bar = (profile.settings && +profile.settings.barWeight) || E.DEFAULTS.bar[units];
     const avail = ((profile.settings && profile.settings.plates) || E.DEFAULTS.plates[units]).slice().sort((a, b) => b - a);
-    const total = E.toUser(totalKg, units);
+    const total = +E.toUser(totalKg, units).toFixed(2);
     let side = (total - bar) / 2; const out = [];
-    if (side < 0) return { bar, perSide: [], short: 0, total, units, belowBar: true };
+    if (side < -1e-6) return { bar, perSide: [], short: 0, total, units, belowBar: true };
     for (const p of avail) { while (side >= p - 1e-6) { out.push(p); side -= p; } }
     return { bar, perSide: out, short: +side.toFixed(2), total, units, belowBar: false };
   };
@@ -428,7 +447,7 @@
   const INJURY_EXCLUDE = {
     'lower-back': ['conventional-deadlift', 'sumo-deadlift', 'good-morning', 'barbell-row', 't-bar-row', 'romanian-deadlift', 'back-squat', 'front-squat', 'overhead-press', 'push-press', 'ab-wheel-rollout', 'barbell-hip-thrust', 'kettlebell-swing', 'superman'],
     knees: ['leg-extension', 'dumbbell-walking-lunge', 'bulgarian-split-squat', 'hack-squat', 'dumbbell-step-up', 'dumbbell-reverse-lunge', 'bodyweight-lunge', 'box-jump', 'burpee'],
-    shoulders: ['overhead-press', 'machine-shoulder-press', 'seated-dumbbell-shoulder-press', 'arnold-press', 'push-press', 'dip', 'dip-machine', 'pec-deck', 'incline-bench-press', 'incline-dumbbell-fly', 'dumbbell-pullover', 'cable-crossover'],
+    shoulders: ['overhead-press', 'machine-shoulder-press', 'seated-dumbbell-shoulder-press', 'arnold-press', 'push-press', 'behind-the-neck-press', 'dip', 'dip-machine', 'pec-deck', 'incline-bench-press', 'incline-dumbbell-fly', 'dumbbell-pullover', 'cable-crossover'],
     wrists: ['push-up', 'front-squat', 'dip', 'ab-wheel-rollout', 'burpee', 'dumbbell-floor-press'],
   };
   E.templateFor = (days) => (days <= 3 ? 'fullbody' : days === 4 ? 'upperlower' : days === 5 ? 'five' : 'ppl');
@@ -544,7 +563,7 @@
     const n = [];
     if ((profile.injuries || []).length) n.push('Because you flagged ' + profile.injuries.join(', ').replace('lower-back', 'lower back') + ', exercises that load that area heavily were left out. Work in a pain-free range and see a physiotherapist for a proper plan.');
     if (profile.experience === 'beginner') n.push('Beginner block: 2 sets per exercise for the first two weeks, then 3. Add load whenever every set reaches the top of the rep range.');
-    if (profile.experience === 'adaptive') n.push('Adaptive pace: log RIR on your sets so the app can tell easy from hard. Steps get bigger when sets are easy, hold when they grind, and shrink after a miss. Deloads are suggested only when two or more lifts stall.');
+    if (profile.experience === 'adaptive') n.push('Adaptive pace: log reps left on your sets so the app can tell easy from hard. Steps get bigger when sets are easy, hold when they grind, and shrink after a miss. Deloads are suggested only when two or more lifts stall.');
     if (E.LEAN_GOALS.includes(profile.goal)) n.push('Lean-up: every session ends with core work and an optional 15-minute incline walk (lift first, then walk). Skip the walk on days you do a separate cardio session.');
     return n;
   };

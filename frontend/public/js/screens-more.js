@@ -41,7 +41,7 @@
       ${(p.notes || []).map((n) => `<p class="small muted" style="margin:8px 0 0">${h(n)}</p>`).join('')}</div>
       <div class="card"><div class="card-title"><h3>Planned weekly sets per muscle</h3><span class="tiny faint">target ${lo}–${hi}</span></div>${vol.map((v) => `<div class="vol-row"><span>${v.group}</span><div class="track"><span class="band" style="left:${(lo / 30) * 100}%;width:${((hi - lo) / 30) * 100}%"></span><span class="fill ${v.sets > Engine.DEFAULTS.weeklySetsCeiling ? 'over' : ''}" style="width:${Math.min(100, (v.sets / 30) * 100)}%"></span></div><span class="n">${v.sets}</span></div>`).join('')}<div class="tiny faint" style="margin-top:6px">Counts primary muscles as 1 set and secondary as ½. Beginners start at the low end and add sets every few weeks.</div></div>
       ${days}
-      <div class="card"><div class="row between"><div><b>Deload week</b><div class="small muted">Half the sets, 10% lighter, 4+ reps in reserve.</div></div><button class="btn sm ${App.deloadActive() ? 'danger' : ''}" data-action="prog-deload-toggle">${App.deloadActive() ? 'End deload' : 'Start now'}</button></div></div>`;
+      <div class="card"><div class="row between"><div><b>Deload week</b><div class="small muted">Half the sets, 10% lighter, leave 4+ reps in the tank.</div></div><button class="btn sm ${App.deloadActive() ? 'danger' : ''}" data-action="prog-deload-toggle">${App.deloadActive() ? 'End deload' : 'Start now'}</button></div></div>`;
   };
   const saveProgram = (p) => Store.saveProfile({ program: p });
   App.actions['prog-sets'] = (b) => { const p = JSON.parse(JSON.stringify(pr().program)); const x = p.days[+b.dataset.d].exercises[+b.dataset.j]; x.sets = Math.max(1, Math.min(6, x.sets + +b.dataset.n)); saveProgram(p); };
@@ -89,7 +89,7 @@
 
   // ----- settings -----
   M.settings = () => {
-    const p = pr(); const s = p.settings || {}; const u = p.units || 'kg';
+    const p = pr(); const s = p.settings || {}; const u = Engine.units(p);
     const plates = s.plates || Engine.DEFAULTS.plates[u]; const allPlates = Engine.DEFAULTS.plates[u];
     const sw = (key, title, desc, on) => `<div class="switch"><div><div class="t">${title}</div><div class="d">${desc}</div></div><button class="toggle ${on ? 'on' : ''}" data-action="set-toggle" data-k="${key}" aria-pressed="${on}"></button></div>`;
     return `<div class="card">${sw('restTimer', 'Rest timer', `Counts down after each set (${Math.round((s.restCompound || Engine.DEFAULTS.rest.compound) / 60)}–${Math.round(Engine.DEFAULTS.rest.compoundHeavy / 60)} min compounds, ${Math.round((s.restIsolation || Engine.DEFAULTS.rest.isolation))} s isolation) with a beep.`, !!s.restTimer)}
@@ -106,7 +106,7 @@
   App.actions['set-toggle'] = (b) => { const k = b.dataset.k; saveSettings({ [k]: !(pr().settings || {})[k] }); };
   App.actions['set-theme'] = (b) => { App.applyTheme(b.dataset.v); saveSettings({ theme: b.dataset.v }); };
   App.actions['set-units'] = (b) => { const u = b.dataset.v; Store.saveProfile({ units: u, settings: Object.assign({}, pr().settings || {}, { plates: firebase.firestore.FieldValue.delete(), barWeight: firebase.firestore.FieldValue.delete() }) }); };
-  App.actions['set-plate'] = (b) => { const u = pr().units || 'kg'; const cur = ((pr().settings || {}).plates || Engine.DEFAULTS.plates[u]).slice(); const v = +b.dataset.v; const i = cur.indexOf(v); if (i >= 0) cur.splice(i, 1); else cur.push(v); saveSettings({ plates: cur.sort((a, c) => c - a) }); };
+  App.actions['set-plate'] = (b) => { const u = Engine.units(pr()); const cur = ((pr().settings || {}).plates || Engine.DEFAULTS.plates[u]).slice(); const v = +b.dataset.v; const i = cur.indexOf(v); if (i >= 0) cur.splice(i, 1); else cur.push(v); saveSettings({ plates: cur.sort((a, c) => c - a) }); };
   App.actions['set-save'] = () => { const rc = +UI.el('st-rc').value || null, ri = +UI.el('st-ri').value || null, bar = +UI.el('st-bar').value || null; saveSettings({ restCompound: rc || firebase.firestore.FieldValue.delete(), restIsolation: ri || firebase.firestore.FieldValue.delete(), barWeight: bar || firebase.firestore.FieldValue.delete() }); UI.toast('Saved'); };
 
   // ----- export -----

@@ -90,7 +90,7 @@
       if (!bySrc.has(r.source.id)) bySrc.set(r.source.id, { src: r.source, light: [], rir: [] });
       bySrc.get(r.source.id)[r.light ? 'light' : 'rir'].push(ex.name);
     }
-    return Array.from(bySrc.values()).map(({ src, light, rir }) => `<div class="banner info"><div><b>${h(sportName(src))} ${whenText(src, session.date)}.</b> ${light.length ? `${h(joinAnd(light))}: 5% lighter, one more rep in reserve. ` : ''}${rir.length ? `${h(joinAnd(rir))}: one more rep in reserve. ` : ''}An estimate from your logged sport.</div></div>`).join('');
+    return Array.from(bySrc.values()).map(({ src, light, rir }) => `<div class="banner info"><div><b>${h(sportName(src))} ${whenText(src, session.date)}.</b> ${light.length ? `${h(joinAnd(light))}: 5% lighter, one more rep left in the tank. ` : ''}${rir.length ? `${h(joinAnd(rir))}: one more rep left in the tank. ` : ''}An estimate from your logged sport.</div></div>`).join('');
   };
   if (!App.workoutBlocks) App.workoutBlocks = [];
   App.workoutBlocks.push(block);
@@ -154,7 +154,7 @@
     const activity = { id: act.id, variantId: v.id, minutes, rpe: rpe == null ? null : rpe, mets: v.mets, kcal, intensity };
     return {
       id, kind: 'activity', date, startedAt: start.toISOString(), endedAt: end.toISOString(), status: 'done', dayName: label, dayIndex: null, programId: null, deload: false, readiness: null,
-      backdated, approx: backdated && rpe == null, notes: notes || '', units: units || 'kg', setup: null, activity,
+      backdated, approx: backdated && rpe == null, notes: notes || '', units: units || Engine.units(), setup: null, activity,
       exercises: [{ exId: 'activity:' + act.id, name: label, sets: [], note: '', target: null, cardio: { mode: 'activity', minutes, intensity, mets: v.mets, kcal, rpe: activity.rpe, done: true } }],
       totals: { sets: 0, volume: 0, cardioMin: minutes, durationMin: minutes, prs: [] },
     };

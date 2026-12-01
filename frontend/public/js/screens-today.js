@@ -138,7 +138,7 @@
     const when = o.when && o.when.backdated ? o.when : null;
     const date = when ? when.date : Engine.today();
     const deload = when ? !!(program && program.deloadUntil && program.lastDeloadWeek && date >= program.lastDeloadWeek && date <= program.deloadUntil) : App.deloadActive();
-    const s = { id: Store.newId(), date, startedAt: when ? when.startedAt : new Date().toISOString(), endedAt: when ? when.endedAt : null, status: 'active', dayName: day ? day.name : o.cardioOnly ? 'Cardio' : 'Custom session', dayIndex: day ? dayIndex : null, programId: program ? program.createdAt : null, deload, readiness: when ? null : readiness || null, backdated: !!when, approx: !!when, exercises: [], notes: '', units: pr.units || 'kg', setup: null };
+    const s = { id: Store.newId(), date, startedAt: when ? when.startedAt : new Date().toISOString(), endedAt: when ? when.endedAt : null, status: 'active', dayName: day ? day.name : o.cardioOnly ? 'Cardio' : 'Custom session', dayIndex: day ? dayIndex : null, programId: program ? program.createdAt : null, deload, readiness: when ? null : readiness || null, backdated: !!when, approx: !!when, exercises: [], notes: '', units: Engine.units(pr), setup: null };
     const recDate = when ? date : null;
     if (day) {
       let list = day.exercises;

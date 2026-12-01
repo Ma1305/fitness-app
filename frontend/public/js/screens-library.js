@@ -29,7 +29,7 @@
 
   L.detailHtml = (ex, inSheet) => {
     const hist = Engine.history(Store.sessions, ex.id); const best = Engine.bestSet(hist); const pref = Store.exPref(ex.id);
-    const rr = ex.equipment === 'cardio' ? '' : `${Engine.repRangeFor(ex, App.profile()).join('–')} ${ex.timed ? 's' : 'reps'} · RIR ${Engine.rirFor(ex, App.profile())} · rest ${Math.round(Engine.restFor(ex, App.profile().settings, App.profile()) / 60 * 10) / 10} min`;
+    const rr = ex.equipment === 'cardio' ? '' : `${Engine.repRangeFor(ex, App.profile()).join('–')} ${ex.timed ? 's' : 'reps'} · leave ${Engine.rirFor(ex, App.profile())} in the tank · rest ${Math.round(Engine.restFor(ex, App.profile().settings, App.profile()) / 60 * 10) / 10} min`;
     return `${UI.frames(ex)}
       <div style="margin:10px 0 6px">${UI.muscleTags(ex)}</div>
       <div class="small muted">${ex.equipment} · ${ex.category}${ex.unilateral ? ' · each side' : ''}${rr ? ' · ' + rr : ''}</div>
@@ -39,18 +39,26 @@
       ${(ex.cues || []).length ? `<h3 style="margin:10px 0 4px">Do this</h3><ul class="cues small">${ex.cues.map((c) => `<li>${h(c)}</li>`).join('')}</ul>` : ''}
       ${(ex.mistakes || []).length ? `<h3 style="margin:10px 0 4px">Common mistakes</h3><ul class="mistakes small">${ex.mistakes.map((c) => `<li>${h(c)}</li>`).join('')}</ul>` : ''}
       ${ex.tips ? `<div class="banner info small"><div>${h(ex.tips)}</div></div>` : ''}
+      ${!ex.setup && !(ex.cues || []).length && !(ex.mistakes || []).length && !ex.tips ? '<p class="small muted" style="margin-top:12px">No form notes yet.</p>' : ''}
       ${ex.custom ? '' : `<div class="cite">Sources: ${(ex.sources || []).map((u) => `<a href="${h(u)}" target="_blank" rel="noopener">${h(u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a>`).join(' · ')} · photos: free-exercise-db</div>`}
       <div class="card soft" style="margin-top:12px"><div class="field"><label>Your note for this exercise</label><textarea class="input" id="ex-note" placeholder="e.g. seat height 4, rope handle">${h(pref.note || '')}</textarea></div>
-        ${ex.equipment === 'cardio' ? '' : `<div class="grid2"><div class="field" style="margin:0"><label>Load step (${App.units()})</label><input class="input num" id="ex-inc" inputmode="decimal" value="${pref.increment || ''}" placeholder="${Engine.incrementUser(ex, App.profile())}"></div><div class="field" style="margin:0"><label>Rep range</label><input class="input num" id="ex-rr" placeholder="${Engine.repRangeFor(ex, App.profile()).join('–')}" value="${pref.repRange ? pref.repRange.join('-') : ''}"></div></div>`}
+        ${ex.equipment === 'cardio' ? '' : `<div class="grid2"><div class="field" style="margin:0"><label>Load step (${App.units()})</label><input class="input num" id="ex-inc" inputmode="decimal" value="${pref.incrementKg ? +Engine.toUser(pref.incrementKg, App.units()).toFixed(2) : pref.increment || ''}" placeholder="${Engine.incrementUser(ex, App.profile())}"></div><div class="field" style="margin:0"><label>Rep range</label><input class="input num" id="ex-rr" placeholder="${Engine.repRangeFor(ex, App.profile()).join('–')}" value="${pref.repRange ? pref.repRange.join('-') : ''}"></div></div>`}
         <button class="btn sm full" style="margin-top:10px" data-action="ex-save-pref" data-ex="${ex.id}">Save</button></div>
       ${Store.activeSession() && !inSheet ? `<button class="btn ghost full" style="margin-top:8px" data-action="ex-add-active" data-ex="${ex.id}">Add to current workout</button>` : ''}`;
   };
   L.detail = (id) => { const ex = Engine.ex(id); if (!ex) return '<div class="empty">Not found</div>'; return `<div class="topbar"><div class="row"><button class="iconbtn" data-action="lib-back" aria-label="Back">${UI.icon('back')}</button><h1 style="font-size:1.5rem">${h(ex.name)}</h1></div></div>${L.detailHtml(ex)}`; };
   L.mountDetail = () => {};
-  App.exerciseSheet = (id) => { const ex = Engine.ex(id); if (!ex) return; UI.sheet(`<h2>${h(ex.name)}</h2>${L.detailHtml(ex, true)}`); UI.animateFrames(UI.el('sheet')); };
+  App.exerciseSheet = (id) => {
+    const ex = Engine.ex(id); if (!ex) return;
+    // closeSheet empties the body; stop the frame flip so it does not keep running on detached nodes
+    let frames = [];
+    UI.sheet(`<h2>${h(ex.name)}</h2>${L.detailHtml(ex, true)}<button class="btn primary full" style="margin-top:12px" data-action="sheet-close">Close</button>`, () => frames.forEach((f) => clearInterval(f._iv)));
+    frames = UI.qa('[data-frames]', UI.el('sheet'));
+    UI.animateFrames(UI.el('sheet'));
+  };
   App.actions['ex-save-pref'] = (b) => {
     const patch = { note: (UI.el('ex-note') || {}).value || '' };
-    const inc = UI.el('ex-inc'); if (inc) patch.increment = inc.value ? +inc.value : null;
+    const inc = UI.el('ex-inc'); if (inc) { patch.incrementKg = +inc.value > 0 ? Engine.fromUser(+inc.value, App.units()) : null; patch.increment = null; }
     const rr = UI.el('ex-rr'); if (rr) { const m = rr.value.match(/(\d+)\D+(\d+)/); patch.repRange = m ? [+m[1], +m[2]] : null; }
     Object.keys(patch).forEach((k) => { if (patch[k] === null) patch[k] = firebase.firestore.FieldValue.delete(); });
     Store.setExPref(b.dataset.ex, patch); UI.toast('Saved');
@@ -115,7 +123,7 @@
     }
     return out.sort((a, b) => (a.date < b.date ? 1 : -1));
   };
-  const setText = (ex, t) => { const w = t.w ? App.fmtW(t.w) : loadOf(ex) === 'other' ? 'no load' : Engine.loadType(ex) === 'bodyweight' ? 'BW' : '?'; return `${w} × ${ex.timed ? (t.sec || '?') + 's' : (t.reps || '?')}${t.rir != null ? ` @RIR ${t.rir}` : ''}`; };
+  const setText = (ex, t) => { const w = t.w ? App.fmtW(t.w) : loadOf(ex) === 'other' ? 'no load' : Engine.loadType(ex) === 'bodyweight' ? 'BW' : '?'; return `${w} × ${ex.timed ? (t.sec || '?') + 's' : (t.reps || '?')}${t.rir != null ? `, ${t.rir} left` : ''}`; };
   const logLines = (ex) => logsFor(ex.id).map((l) => `${l.date}${l.active ? ' (in progress)' : ''}${l.approx ? ' (from memory)' : ''}: ${l.sets.map((t) => setText(ex, t)).join(', ') || 'no sets'}${l.note ? ` — note: ${l.note}` : ''}`);
 
   const setupCard = (ex) => {

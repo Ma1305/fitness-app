@@ -68,7 +68,7 @@
   const update = (fn) => { const s = W().session; if (!s || !s.routine) return; fn(s.routine); W().saveNow(); App.render(); };
   App.actions['rt-round'] = () => update((r) => { r.roundsDone = Math.min(r.rounds, r.roundsDone + 1); });
   App.actions['rt-round-undo'] = () => update((r) => { r.roundsDone = Math.max(0, r.roundsDone - 1); });
-  App.actions['rt-hold'] = () => { UI.timer.unlock(); update((r) => { if (!r.after) return; if (r.holdSec == null) r.holdSec = r.after.sec; UI.timer.start(r.after.sec, r.after.name, `${r.after.name} done`); }); };
+  App.actions['rt-hold'] = () => { UI.timer.unlock(); update((r) => { if (!r.after) return; if (r.holdSec == null) r.holdSec = r.after.sec; if (!W().session.backdated) UI.timer.start(r.after.sec, r.after.name, `${r.after.name} done`); }); };
   App.actions['rt-done'] = () => update((r) => { if (!r.roundsDone) r.roundsDone = r.rounds; if (W().session.backdated && r.holdSec == null && r.after) r.holdSec = r.after.sec; r.done = true; r.skipped = false; });
   App.actions['rt-skip'] = () => update((r) => { r.skipped = true; r.done = false; });
   App.actions['rt-undo'] = () => update((r) => { r.done = false; r.skipped = false; });

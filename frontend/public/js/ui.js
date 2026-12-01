@@ -47,7 +47,7 @@
   const T = (UI.timer = { end: 0, total: 0, label: '', iv: null, active: false });
   T.start = (sec, label, doneMsg) => {
     T.total = sec; T.end = Date.now() + sec * 1000; T.label = label || 'Rest'; T.doneMsg = doneMsg || null; T.active = true;
-    UI.el('timerbar').classList.add('show'); UI.el('timer-lbl').textContent = T.label;
+    UI.el('timerbar').classList.add('show'); document.body.classList.add('timing'); UI.el('timer-lbl').textContent = T.label;
     clearInterval(T.iv); T.iv = setInterval(T.tick, 250); T.tick();
     if ('Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) { /* ignore */ } }
   };
@@ -58,7 +58,7 @@
     if (left <= 0) T.finish();
   };
   T.adjust = (d) => { T.end += d * 1000; T.total = Math.max(1, T.total + d); if (T.end < Date.now()) T.end = Date.now(); T.tick(); };
-  T.stop = () => { clearInterval(T.iv); T.iv = null; T.active = false; UI.el('timerbar').classList.remove('show'); };
+  T.stop = () => { clearInterval(T.iv); T.iv = null; T.active = false; UI.el('timerbar').classList.remove('show'); document.body.classList.remove('timing'); };
   T.finish = () => { T.stop(); T.beep(); try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { /* ignore */ } if (document.hidden && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(T.doneMsg || 'Rest over', { body: T.doneMsg ? '' : 'Next set.', silent: false }); } catch (e) { /* ignore */ } } UI.toast(T.doneMsg || 'Rest over — next set'); };
   T.beep = () => {
     try {
@@ -103,7 +103,15 @@
       ${empty ? `<text x="${W / 2}" y="${cy + 30}" text-anchor="middle" fill="var(--ink-3)">bar only · ${bar} ${units}</text>` : ''}
     </svg>`;
   };
-  UI.plateText = (p) => (!p ? '' : p.belowBar ? `below the ${p.bar} ${p.units} bar` : p.perSide.length ? `${p.perSide.join(' + ')} ${p.units} per side` + (p.short ? ` (+${p.short} ${p.units} short)` : '') : `empty bar (${p.bar} ${p.units})`);
+  UI.plateText = (p) => {
+    if (!p) return '';
+    const n = (v) => +v.toFixed(2); const u = p.units;
+    if (p.belowBar) return `${n(p.total)} ${u} is below the ${p.bar} ${u} bar`;
+    if (!p.perSide.length) return `${n(p.total)} ${u} = empty ${p.bar} ${u} bar`;
+    const side = n(p.perSide.reduce((a, x) => a + x, 0));
+    const list = p.perSide.length > 1 ? ` (${p.perSide.join(p.perSide.length > 3 ? '+' : ' + ')})` : '';
+    return `${n(p.total)} ${u} total = ${p.bar} ${u} bar + ${side} ${u} per side${list}` + (p.short ? `, ${p.short} ${u} short` : '');
+  };
 
   // ---------- misc ----------
   UI.fmtDate = (ymd, opts) => { try { return Engine.parse(ymd).toLocaleDateString(undefined, opts || { weekday: 'short', month: 'short', day: 'numeric' }); } catch (e) { return ymd; } };
