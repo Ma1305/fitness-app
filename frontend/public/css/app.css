@@ -196,6 +196,18 @@ textarea.input { min-height: 72px; resize: vertical; }
 .set-row { display: grid; grid-template-columns: 34px 1fr 1fr 72px 44px; gap: 6px; align-items: center; }
 .set-row.head { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); font-weight: 600; text-align: center; }
 .set-row .n { text-align: center; font-family: var(--font-mono); font-size: .85rem; color: var(--ink-2); }
+button.n { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 42px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.n svg { width: 11px; height: 11px; fill: none; stroke: var(--ink-3); stroke-width: 2.5; stroke-linecap: round; }
+button.n:active { background: var(--bad-soft); }
+.set-row.head .hsub { display: block; font-size: .6rem; letter-spacing: .02em; text-transform: none; font-weight: 500; }
+.set-row.head .hbtn { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: .02em; line-height: 1.15; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; }
+.set-row select.rir { font-size: .85rem; padding-left: 2px; padding-right: 2px; }
+.ex-head .grow { flex: 1; min-width: 0; }
+.ex-head .ex-info { width: 36px; height: 36px; flex: none; color: var(--ink-2); }
+.move-tools { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.move-tools .btn { padding: 8px 12px; }
+.rest-auto { padding-top: 4px; padding-bottom: 4px; }
+.rest-auto .t svg { width: 16px; height: 16px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .set-row.warm .n { color: var(--warn); }
 .set-row.warm .input { opacity: .8; }
 .set-row .input.num { padding: 9px 4px; font-size: 1rem; }
@@ -213,6 +225,7 @@ textarea.input { min-height: 72px; resize: vertical; }
 
 .timerbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 10px); width: min(720px - 24px, calc(100% - 24px)); background: var(--ink); color: var(--bg); border-radius: 16px; padding: 10px 14px; display: none; align-items: center; gap: 12px; z-index: 40; box-shadow: var(--shadow); }
 .timerbar.show { display: flex; }
+body.timing .screen { padding-bottom: calc(var(--tab-h) + 110px); }
 .timerbar .time { font-family: var(--font-display); font-weight: 800; font-size: 2rem; line-height: 1; min-width: 88px; }
 .timerbar .lbl { font-size: .78rem; opacity: .75; }
 .timerbar .btn { background: rgba(255,255,255,.14); color: inherit; padding: 8px 10px; font-size: .85rem; }
