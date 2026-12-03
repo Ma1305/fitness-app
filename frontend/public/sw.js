@@ -1,5 +1,5 @@
 /* Service worker: precache the app shell + vendor; runtime cache images and fonts. */
-const VERSION = 'v11';
+const VERSION = 'v12';
 const SHELL = 'shell-' + VERSION, RUNTIME = 'runtime-' + VERSION;
 const PRECACHE = [
   './', './manifest.webmanifest', './css/app.css',
