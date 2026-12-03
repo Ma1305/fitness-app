@@ -55,6 +55,13 @@
   E.roundToUserInc = (kg, incUser, units) => {
     const v = E.toUser(kg, units); const r = Math.round(v / incUser) * incUser; return E.fromUser(r, units);
   };
+  // plate-loaded bars go up in plate pairs from the empty bar, so a custom barbell step (e.g. 10 lb) steps from the bar: 45, 55, 65 not 50, 60.
+  // With the default step the bar is a whole number of steps, so this equals plain rounding.
+  E.roundLoad = (kg, incUser, units, barKg) => {
+    if (!barKg || kg < barKg - 1e-6) return E.roundToUserInc(kg, incUser, units);
+    const b = +E.toUser(barKg, units).toFixed(2); const v = E.toUser(kg, units);
+    return E.fromUser(b + Math.round((v - b) / incUser) * incUser, units);
+  };
   // true when the weight reads as a typed number (2 decimals) in the user's unit; false for kg<->lb conversion leftovers
   E.isUserClean = (kg, units) => { const v = E.toUser(kg, units) * 100; return Math.abs(v - Math.round(v)) < 1e-6; };
 
@@ -76,14 +83,23 @@
   E.isLower = (ex) => ['squat', 'hinge', 'lunge'].includes(ex.movement);
   E.isCompound = (ex) => ex.category === 'compound';
   E.loadType = (ex) => ex.loadType || (ex.equipment === 'cardio' ? 'cardio' : ex.equipment === 'bodyweight' ? 'bodyweight' : ex.equipment);
+  // equipment types whose smallest step can be set in Settings (settings.steps, stored in kg)
+  E.STEP_TYPES = [['barbell', 'Barbell'], ['dumbbell', 'Dumbbell'], ['machine', 'Machine'], ['cable', 'Cable'], ['fixedBar', 'Fixed-weight bar']];
+  E.STEP_MAX_KG = 25; // sanity cap, not a research number: anything above is treated as a typo
+  E.stepTypeFor = (ex) => { const lt = ex.fixedBar ? 'fixedBar' : E.loadType(ex); return E.DEFAULTS.increments[lt] ? lt : 'machine'; };
+  // the Settings step for a type in the user's unit, or null when unset or nonsense
+  E.settingsStepUser = (type, profile) => {
+    const kg = +(((profile && profile.settings) || {}).steps || {})[type];
+    if (!isFinite(kg) || kg <= 0 || kg > E.STEP_MAX_KG) return null;
+    return +E.toUser(kg, E.units(profile)).toFixed(2) || null;
+  };
   E.incrementUser = (ex, profile) => {
     const units = E.units(profile);
     const pref = (profile.exPrefs || {})[ex.id] || {};
     if (pref.incrementKg) return +E.toUser(pref.incrementKg, units).toFixed(2);
     if (pref.increment) return pref.increment; // older prefs stored a bare number in the unit active at the time
-    const lt = ex.fixedBar ? 'fixedBar' : E.loadType(ex);
-    const t = E.DEFAULTS.increments[lt] || E.DEFAULTS.increments.machine;
-    return t[units];
+    const lt = E.stepTypeFor(ex);
+    return E.settingsStepUser(lt, profile) || E.DEFAULTS.increments[lt][units];
   };
   E.incrementKg = (ex, profile) => E.fromUser(E.incrementUser(ex, profile), E.units(profile));
   // empty-bar weight (kg) for plate-loaded barbells; 0 for fixed bars and everything else
@@ -137,7 +153,7 @@
     const incUser = E.incrementUser(ex, profile);
     const barKg = E.barKg(ex, profile);
     let floorKg = 0; // once the lifter works at or above the empty bar, never suggest less than the bar
-    const round = (kg) => Math.max(floorKg, E.roundToUserInc(kg, incUser, units));
+    const round = (kg) => Math.max(floorKg, E.roundLoad(kg, incUser, units, barKg));
     const snap = (kg) => (E.isUserClean(kg, units) ? kg : round(kg));
     const [lo, hi] = E.repRangeFor(ex, profile);
     const rir = E.rirFor(ex, profile);
@@ -292,7 +308,7 @@
     if (!set || !set.w || !set.reps) return null;
     const e1 = E.e1rm(set.w, set.reps, set.rir == null ? rir : set.rir);
     const bar = E.barKg(ex, profile);
-    const w = Math.max(bar && set.w >= bar - 1e-6 ? bar : 0, E.roundToUserInc(E.weightForReps(e1, targetReps, rir), E.incrementUser(ex, profile), E.units(profile)));
+    const w = Math.max(bar && set.w >= bar - 1e-6 ? bar : 0, E.roundLoad(E.weightForReps(e1, targetReps, rir), E.incrementUser(ex, profile), E.units(profile), bar));
     return { weight: w, e1rm: e1 };
   };
 
@@ -311,7 +327,7 @@
     const out = []; let lastW = -1;
     if (bar && o.first && workKg > bar * 1.5) out.push({ type: 'warm', w: bar, reps: reps <= 5 ? 10 : 8, done: false }), (lastW = bar);
     for (const [pct, r] of scheme) {
-      let w = E.roundToUserInc(workKg * pct, incUser, units);
+      let w = E.roundLoad(workKg * pct, incUser, units, bar);
       if (bar && w < bar) w = bar;
       if (w >= workKg || Math.abs(w - lastW) < 0.001) continue;
       lastW = w; out.push({ type: 'warm', w, reps: r, done: false });

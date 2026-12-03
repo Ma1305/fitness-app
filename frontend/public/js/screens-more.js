@@ -97,17 +97,31 @@
       <div class="grid2" style="margin-top:10px"><div class="field"><label>Compound rest (s)</label><input class="input num" id="st-rc" inputmode="numeric" value="${s.restCompound || ''}" placeholder="auto"></div><div class="field"><label>Isolation rest (s)</label><input class="input num" id="st-ri" inputmode="numeric" value="${s.restIsolation || ''}" placeholder="${Engine.DEFAULTS.rest.isolation}"></div></div></div>
       <div class="card"><div class="field"><label>Theme</label><div class="seg" data-seg-theme>${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button class="${(s.theme || 'system') === k ? 'on' : ''}" data-action="set-theme" data-v="${k}">${l}</button>`).join('')}</div></div>
       <div class="field"><label>Units</label><div class="seg">${['kg', 'lb'].map((x) => `<button class="${u === x ? 'on' : ''}" data-action="set-units" data-v="${x}">${x}</button>`).join('')}</div><div class="help">Everything is stored in kg and converted, so switching is safe.</div></div></div>
+      <div class="card"><div class="card-title"><h3>Weight steps</h3></div><div class="grid2">${Engine.STEP_TYPES.map(([k, l]) => `<div class="field"><label>${l} (${u})</label><input class="input num" id="st-step-${k}" inputmode="decimal" value="${Engine.settingsStepUser(k, p) || ''}" placeholder="${Engine.DEFAULTS.increments[k][u]}"></div>`).join('')}</div><div class="help">Smallest jump your gym's equipment allows. Leave blank for the default. A load step set on one exercise still wins.</div></div>
       <div class="card"><div class="card-title"><h3>Plate calculator</h3></div><div class="field"><label>Bar weight (${u})</label><input class="input num" id="st-bar" inputmode="decimal" value="${s.barWeight || Engine.DEFAULTS.bar[u]}"></div><div class="field"><label>Plates available</label><div class="chips">${allPlates.map((pl) => `<button class="chip ${plates.includes(pl) ? 'on' : ''}" data-action="set-plate" data-v="${pl}">${pl}</button>`).join('')}</div></div></div>
       <div class="card"><div class="row between"><div><b>Profile & program</b><div class="small muted">${h(p.name)} · ${App.GOAL_LABEL[p.goal] || p.goal} · ${App.EXP_LABEL[p.experience] || p.experience} · ${p.daysPerWeek} d/wk · ${p.sessionMinutes} min</div></div><button class="btn sm" data-action="edit-profile">Edit</button></div></div>
       <div class="card"><div class="row between"><div><b>Install on your phone</b><div class="small muted">Open the site in Safari/Chrome → Share → “Add to Home Screen”. Works offline; syncs when back online.</div></div></div></div>
-      <button class="btn full" data-action="set-save">Save rest times & bar</button>`;
+      <button class="btn full" data-action="set-save">Save rest times, steps & bar</button>`;
   };
   const saveSettings = (patch) => Store.saveProfile({ settings: Object.assign({}, pr().settings || {}, patch) });
   App.actions['set-toggle'] = (b) => { const k = b.dataset.k; saveSettings({ [k]: !(pr().settings || {})[k] }); };
   App.actions['set-theme'] = (b) => { App.applyTheme(b.dataset.v); saveSettings({ theme: b.dataset.v }); };
   App.actions['set-units'] = (b) => { const u = b.dataset.v; Store.saveProfile({ units: u, settings: Object.assign({}, pr().settings || {}, { plates: firebase.firestore.FieldValue.delete(), barWeight: firebase.firestore.FieldValue.delete() }) }); };
   App.actions['set-plate'] = (b) => { const u = Engine.units(pr()); const cur = ((pr().settings || {}).plates || Engine.DEFAULTS.plates[u]).slice(); const v = +b.dataset.v; const i = cur.indexOf(v); if (i >= 0) cur.splice(i, 1); else cur.push(v); saveSettings({ plates: cur.sort((a, c) => c - a) }); };
-  App.actions['set-save'] = () => { const rc = +UI.el('st-rc').value || null, ri = +UI.el('st-ri').value || null, bar = +UI.el('st-bar').value || null; saveSettings({ restCompound: rc || firebase.firestore.FieldValue.delete(), restIsolation: ri || firebase.firestore.FieldValue.delete(), barWeight: bar || firebase.firestore.FieldValue.delete() }); UI.toast('Saved'); };
+  App.actions['set-save'] = () => { const rc = +UI.el('st-rc').value || null, ri = +UI.el('st-ri').value || null, bar = +UI.el('st-bar').value || null; saveSettings({ restCompound: rc || firebase.firestore.FieldValue.delete(), restIsolation: ri || firebase.firestore.FieldValue.delete(), barWeight: bar || firebase.firestore.FieldValue.delete(), steps: readSteps() }); UI.toast('Saved'); };
+  // blank, zero, negative, non-numeric or oversized entries are deleted (the profile is saved with merge), so that type uses its default
+  const readSteps = () => {
+    const u = Engine.units(pr()); const old = (pr().settings || {}).steps || {}; const out = {};
+    for (const [k] of Engine.STEP_TYPES) {
+      const el = UI.el('st-step-' + k); if (!el) continue;
+      const raw = el.value.trim().replace(',', '.'); const v = +raw;
+      const kg = raw && isFinite(v) && v > 0 ? Engine.fromUser(v, u) : 0;
+      // an unchanged field keeps the exact stored kg, so the 2-decimal display never drifts the value
+      if (old[k] && v === Engine.settingsStepUser(k, pr())) out[k] = old[k];
+      else out[k] = kg && kg <= Engine.STEP_MAX_KG ? kg : firebase.firestore.FieldValue.delete();
+    }
+    return out;
+  };
 
   // ----- export -----
   App.actions['export-json'] = () => UI.download(`gym-backup-${Engine.today()}.json`, JSON.stringify(Store.exportAll(), null, 1));
