@@ -70,12 +70,21 @@
   };
 
   // ---------- theme ----------
-  App.applyTheme = (t) => { const r = document.documentElement; if (t === 'light' || t === 'dark') r.dataset.theme = t; else delete r.dataset.theme; try { localStorage.setItem('theme', t || 'system'); } catch (e) { /* ignore */ } const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = (t === 'light' || (t !== 'dark' && !matchMedia('(prefers-color-scheme: dark)').matches)) ? '#F2F3F1' : '#17191C'; };
+  const THEME_COLOR = { light: '#F1F2EF', dark: '#000000' };
+  App.applyTheme = (t) => {
+    const r = document.documentElement; const forced = t === 'light' || t === 'dark';
+    if (forced) r.dataset.theme = t; else delete r.dataset.theme;
+    try { localStorage.setItem('theme', t || 'system'); } catch (e) { /* ignore */ }
+    UI.qa('meta[name=theme-color]').forEach((m) => { m.content = THEME_COLOR[forced ? t : /dark/.test(m.media) ? 'dark' : 'light']; });
+  };
+  // tab bar on for the main app, off for sign-in and onboarding
+  App.chrome = (on) => { UI.el('tabbar').classList.toggle('hidden', !on); if (!on) { UI.el('nav-title').textContent = ''; UI.el('nav-left').innerHTML = ''; document.body.classList.remove('on-workout'); UI.keepAwake(false); } };
 
   // ---------- routing ----------
   App.go = (tab, params) => {
     App.tab = tab; App.params = params || {}; App._animate = true;
-    UI.qa('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === (tab === 'workout' ? 'today' : tab)));
+    const shown = tab === 'workout' ? 'today' : tab;
+    UI.qa('.tab').forEach((b, i) => { const on = b.dataset.tab === shown; b.classList.toggle('active', on); if (on) { b.setAttribute('aria-current', 'page'); UI.el('tabs').style.setProperty('--i', i); } else b.removeAttribute('aria-current'); });
     App.render(); window.scrollTo(0, 0);
   };
   App.render = () => {
@@ -83,14 +92,16 @@
     Charts.destroyAll();
     const root = UI.el('root'); root.innerHTML = `<section class="screen active ${App._animate ? 'anim' : ''}" id="screen-${App.tab}">${sc.render()}</section>`; App._animate = false;
     if (sc.mount) sc.mount(root);
+    UI.syncNav(); document.body.classList.toggle('on-workout', App.tab === 'workout');
+    if (App.tab !== 'workout') UI.keepAwake(false);
   };
   App.refresh = () => { if (!Store.ready || !Store.profile) return; if (App.tab === 'workout') { if (App.screens.workout.onData) App.screens.workout.onData(); return; } App.render(); };
   document.addEventListener('DOMContentLoaded', () => {
-    UI.qa('.tab').forEach((b) => b.addEventListener('click', () => { UI.timer.unlock(); App.go(b.dataset.tab); }));
+    UI.qa('.tab').forEach((b) => b.addEventListener('click', () => { UI.timer.unlock(); UI.haptic(); App.go(b.dataset.tab); }));
   });
 
   // ---------- screens: loading / auth / verify ----------
-  App.showLoading = (msg) => { UI.el('tabbar').classList.add('hidden'); UI.el('root').innerHTML = `<div class="auth"><img class="logo" src="icons/icon-192.png" alt=""><div class="eyebrow">${h(msg || 'Loading')}</div></div>`; };
+  App.showLoading = (msg) => { App.chrome(false); UI.el('root').innerHTML = `<div class="auth"><img class="logo" src="icons/icon-192.png" alt=""><div class="eyebrow">${h(msg || 'Loading')}</div></div>`; };
   const authError = (e) => {
     const c = (e && e.code) || '';
     if (c === 'auth/configuration-not-found' || c === 'auth/operation-not-allowed') return 'Email/password sign-in is not enabled yet. In the Firebase console open Authentication → Sign-in method and enable Email/Password.';
@@ -103,7 +114,7 @@
     return (e && e.message) || 'Something went wrong.';
   };
   App.showAuth = (mode) => {
-    UI.el('tabbar').classList.add('hidden');
+    App.chrome(false);
     const signup = mode === 'signup';
     UI.el('root').innerHTML = `<div class="auth">
       <img class="logo" src="icons/icon-192.png" alt="">
@@ -138,7 +149,7 @@
     try { await Store.resetPassword(email); UI.toast('Password reset email sent'); } catch (e) { UI.toast(authError(e)); }
   };
   App.showVerify = (user) => {
-    UI.el('tabbar').classList.add('hidden');
+    App.chrome(false);
     UI.el('root').innerHTML = `<div class="auth">
       <img class="logo" src="icons/icon-192.png" alt="">
       <h1>Check<br>your email</h1>
@@ -162,7 +173,7 @@
   const EQUIP = [['barbell', 'Barbell + rack'], ['dumbbell', 'Dumbbells'], ['machine', 'Machines'], ['cable', 'Cable station'], ['bodyweight', 'Pull-up bar / dip station'], ['cardio', 'Treadmill / cardio machines']];
   const INJ = [['lower-back', 'Lower back'], ['knees', 'Knees'], ['shoulders', 'Shoulders'], ['wrists', 'Wrists']];
   App.showOnboarding = (existing) => {
-    UI.el('tabbar').classList.add('hidden');
+    App.chrome(false);
     if (existing) Object.assign(OB.data, { name: existing.name || '', units: Engine.units(existing), goal: existing.goal, experience: existing.experience, daysPerWeek: existing.daysPerWeek, sessionMinutes: existing.sessionMinutes, equipment: existing.equipment || OB.data.equipment, injuries: existing.injuries || [], age: existing.age || '', height: existing.heightCm || '', restingHr: existing.restingHr || '' });
     OB.editing = !!existing; OB.step = 0; App.renderOnboarding();
   };
@@ -170,26 +181,26 @@
     const d = OB.data; const steps = 5; const s = OB.step;
     const bar = `<div class="steps">${Array.from({ length: steps }, (_, i) => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</div>`;
     let body = '';
-    if (s === 0) body = `<h1 class="display" style="font-size:2.6rem">About you</h1><p class="muted">Used to size the program and the cardio zones. Only the name is required.</p>
+    if (s === 0) body = `<h1 class="display">About you</h1><p class="muted">Used to size the program and the cardio zones. Only the name is required.</p>
       <div class="field"><label>Name</label><input class="input" id="ob-name" value="${h(d.name)}" placeholder="Mani"></div>
       <div class="grid2"><div class="field"><label>Body weight (${d.units}, optional)</label><input class="input num" id="ob-bw" inputmode="decimal" value="${h(d.bodyweight)}"></div><div class="field"><label>Age (optional)</label><input class="input num" id="ob-age" inputmode="numeric" value="${h(d.age)}"></div></div>
       <div class="grid2"><div class="field"><label>Height cm (optional)</label><input class="input num" id="ob-height" inputmode="numeric" value="${h(d.height)}"></div><div class="field"><label>Resting HR (optional)</label><input class="input num" id="ob-rhr" inputmode="numeric" value="${h(d.restingHr)}"></div></div>`;
-    if (s === 1) body = `<h1 class="display" style="font-size:2.6rem">Main goal</h1><p class="muted">Sets the rep ranges and how much cardio is suggested.</p><div class="option-list">${GOALS.map(([k, t, dd]) => `<button type="button" class="option ${d.goal === k ? 'on' : ''}" data-opt="goal" data-v="${k}"><div class="t">${t}</div><div class="d">${dd}</div></button>`).join('')}</div>`;
-    if (s === 2) body = `<h1 class="display" style="font-size:2.6rem">Progression</h1><p class="muted">Adaptive learns the pace from your sets. The fixed levels use standard rules.</p><div class="option-list">${EXP.map(([k, t, dd]) => `<button type="button" class="option ${d.experience === k ? 'on' : ''}" data-opt="experience" data-v="${k}"><div class="t">${t}</div><div class="d">${dd}</div></button>`).join('')}</div>`;
-    if (s === 3) body = `<h1 class="display" style="font-size:2.6rem">Schedule</h1><p class="muted">Days you can realistically lift each week, and how long a session can run.</p>
+    if (s === 1) body = `<h1 class="display">Main goal</h1><p class="muted">Sets the rep ranges and how much cardio is suggested.</p><div class="option-list">${GOALS.map(([k, t, dd]) => `<button type="button" class="option ${d.goal === k ? 'on' : ''}" data-opt="goal" data-v="${k}"><div class="t">${t}</div><div class="d">${dd}</div></button>`).join('')}</div>`;
+    if (s === 2) body = `<h1 class="display">Progression</h1><p class="muted">Adaptive learns the pace from your sets. The fixed levels use standard rules.</p><div class="option-list">${EXP.map(([k, t, dd]) => `<button type="button" class="option ${d.experience === k ? 'on' : ''}" data-opt="experience" data-v="${k}"><div class="t">${t}</div><div class="d">${dd}</div></button>`).join('')}</div>`;
+    if (s === 3) body = `<h1 class="display">Schedule</h1><p class="muted">Days you can realistically lift each week, and how long a session can run.</p>
       <div class="field"><label>Days per week</label><div class="seg" data-seg="daysPerWeek">${[2, 3, 4, 5, 6].map((n) => `<button type="button" class="${+d.daysPerWeek === n ? 'on' : ''}" data-v="${n}">${n}</button>`).join('')}</div><div class="help">${Engine.templateFor(+d.daysPerWeek) === 'fullbody' ? 'Full-body sessions, alternating A/B.' : Engine.templateFor(+d.daysPerWeek) === 'upperlower' ? 'Upper / lower split.' : Engine.templateFor(+d.daysPerWeek) === 'five' ? 'Upper, lower, push, pull, legs.' : 'Push / pull / legs, twice a week.'}</div></div>
       <div class="field"><label>Minutes per session</label><div class="seg" data-seg="sessionMinutes" style="font-size:.85rem">${[30, 45, 60, 75, 90, 105, 120].map((n) => `<button type="button" class="${+d.sessionMinutes === n ? 'on' : ''}" data-v="${n}" style="padding:9px 2px">${n}</button>`).join('')}</div><div class="help">Longer sessions get extra exercises for more coverage, up to about 10 hard sets per muscle per session.</div></div>`;
-    if (s === 4) body = `<h1 class="display" style="font-size:2.6rem">Your gym</h1><p class="muted">Untick what you do not have. Flag areas to protect and heavy loading there is avoided.</p>
+    if (s === 4) body = `<h1 class="display">Your gym</h1><p class="muted">Untick what you do not have. Flag areas to protect and heavy loading there is avoided.</p>
       <div class="field"><label>Equipment available</label><div class="chips">${EQUIP.map(([k, t]) => `<button type="button" class="chip ${d.equipment.includes(k) ? 'on' : ''}" data-multi="equipment" data-v="${k}">${t}</button>`).join('')}</div></div>
       <div class="field"><label>Areas to protect (optional)</label><div class="chips">${INJ.map(([k, t]) => `<button type="button" class="chip ${d.injuries.includes(k) ? 'on' : ''}" data-multi="injuries" data-v="${k}">${t}</button>`).join('')}</div><div class="help">This is not medical advice. If something hurts, stop and see a professional.</div></div>`;
-    UI.el('root').innerHTML = `<div class="auth" style="padding-top:28px">${bar}${body}<div class="row between" style="margin-top:20px">${s > 0 ? '<button class="btn ghost" data-action="ob-back">Back</button>' : (OB.editing ? '<button class="btn ghost" data-action="ob-cancel">Cancel</button>' : '<span></span>')}<button class="btn primary" data-action="ob-next">${s === steps - 1 ? (OB.editing ? 'Save & rebuild program' : 'Build my program') : 'Continue'}</button></div></div>`;
+    UI.el('root').innerHTML = `<div class="auth ob">${bar}${body}<div class="row between" style="margin-top:20px">${s > 0 ? '<button class="btn ghost" data-action="ob-back">Back</button>' : (OB.editing ? '<button class="btn ghost" data-action="ob-cancel">Cancel</button>' : '<span></span>')}<button class="btn primary" data-action="ob-next">${s === steps - 1 ? (OB.editing ? 'Save & rebuild program' : 'Build my program') : 'Continue'}</button></div></div>`;
     UI.qa('[data-seg]').forEach((seg) => seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; OB.collect(); d[seg.dataset.seg] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; App.renderOnboarding(); }));
     UI.qa('[data-opt]').forEach((o) => o.addEventListener('click', () => { d[o.dataset.opt] = o.dataset.v; App.renderOnboarding(); }));
     UI.qa('[data-multi]').forEach((c) => c.addEventListener('click', () => { const k = c.dataset.multi, v = c.dataset.v; const i = d[k].indexOf(v); if (i >= 0) d[k].splice(i, 1); else d[k].push(v); App.renderOnboarding(); }));
   };
   OB.collect = () => { const d = OB.data; const g = (id) => (UI.el(id) ? UI.el(id).value.trim() : null); if (g('ob-name') != null) { d.name = g('ob-name'); d.bodyweight = g('ob-bw'); d.age = g('ob-age'); d.height = g('ob-height'); d.restingHr = g('ob-rhr'); } };
   App.actions['ob-back'] = () => { OB.collect(); OB.step--; App.renderOnboarding(); };
-  App.actions['ob-cancel'] = () => { UI.el('tabbar').classList.remove('hidden'); App.go('more'); };
+  App.actions['ob-cancel'] = () => { App.chrome(true); App.go('more'); };
   App.actions['ob-next'] = () => {
     OB.collect(); const d = OB.data;
     if (OB.step === 0 && !d.name) { UI.toast('Add your name'); return; }
@@ -206,7 +217,7 @@
     if (d.bodyweight) { const kg = Engine.fromUser(+d.bodyweight, d.units); profile.bodyweightKg = kg; const id = Store.newId(); Store.saveBody({ id, date: Engine.today(), weightKg: kg, createdAt: new Date().toISOString() }); }
     Store.profile = profile; // optimistic, so the first render already has the program
     Store.setProfile(profile);
-    UI.el('tabbar').classList.remove('hidden');
+    App.chrome(true);
     App.go('today');
     UI.toast(OB.editing ? 'Profile saved, program rebuilt' : 'Program ready');
   };
@@ -228,7 +239,7 @@
     Store.on('ready', () => {
       if (!Store.profile || !Store.profile.program) { App.showOnboarding(null); return; }
       if (Store.profile.settings && Store.profile.settings.theme) App.applyTheme(Store.profile.settings.theme);
-      UI.el('tabbar').classList.remove('hidden');
+      App.chrome(true);
       App.go(Store.activeSession() ? 'workout' : 'today');
     });
     Store.on('profile', () => { if (Store.ready) App.refresh(); });

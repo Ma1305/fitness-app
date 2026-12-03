@@ -11,11 +11,11 @@
     const items = App.exSearch(App.allExercises().filter((e) => (!L.equip || e.equipment === L.equip) && (!L.muscle || (e.primary || []).includes(L.muscle) || (e.secondary || []).includes(L.muscle))), ql);
     const guides = (window.EVIDENCE.guides || []).map((g, i) => `<button class="chip" data-action="lib-guide" data-i="${i}">${h(g.title)}</button>`).join('');
     return `<div class="topbar"><h1>Library</h1><span class="small muted">${items.length} exercises</span></div>
-      <div class="chips" style="margin-bottom:12px">${guides}</div>
-      <div class="search"><input class="input" id="lib-q" placeholder="Search" value="${h(L.q)}"><select class="input" id="lib-muscle" style="max-width:40%"><option value="">Any muscle</option>${MUSCLES.map((m) => `<option ${L.muscle === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+      <div class="search"><input class="input" id="lib-q" type="search" placeholder="Search" value="${h(L.q)}" enterkeyhint="search" autocapitalize="off" autocorrect="off" aria-label="Search exercises"><select class="input" id="lib-muscle" aria-label="Muscle"><option value="">Any muscle</option>${MUSCLES.map((m) => `<option ${L.muscle === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
       <div class="chips scroll" style="margin-bottom:12px">${EQ.map(([k, l]) => `<button class="chip ${L.equip === k ? 'on' : ''}" data-action="lib-eq" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="chips scroll" style="margin-bottom:12px;align-items:center"><span class="eyebrow" style="flex:none">Guides</span>${guides}</div>
       <div class="card flush list">${items.map((e) => `<button class="list-item" data-action="lib-open" data-ex="${e.id}"><img class="thumb" src="${UI.exImg(e, 0)}" alt="" loading="lazy"><div class="grow"><div class="title">${h(e.name)}</div><div class="sub">${e.equipment} · ${(e.primary || []).join(', ')}${e.needsSetup ? ' <span class="pill pr">needs setup</span>' : ''}</div></div></button>`).join('') || '<div class="empty">No matches</div>'}</div>
-      <div class="small muted" style="margin-top:10px"><button class="btn xs ghost" data-action="custom-ex-new">Quick add an exercise</button></div>`;
+      <button class="add-row" data-action="custom-ex-new">${UI.icon('plus')} Quick add an exercise</button>`;
   };
   L.mount = (root) => {
     if (App.params.exId) { UI.animateFrames(root); L.mountDetail(); return; }

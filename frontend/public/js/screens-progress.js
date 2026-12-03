@@ -7,7 +7,7 @@
   P.render = () => {
     const tabs = [['lifts', 'Lifts'], ['volume', 'Volume'], ['cardio', 'Cardio'], ['body', 'Body'], ['calendar', 'Calendar']];
     const body = { lifts: P.lifts, volume: P.volume, cardio: P.cardio, body: P.body, calendar: P.calendar }[P.tab]();
-    return `<div class="topbar"><h1>Progress</h1></div><div class="seg" style="margin-bottom:12px">${tabs.map(([k, l]) => `<button class="${P.tab === k ? 'on' : ''}" data-action="pg-tab" data-v="${k}">${l}</button>`).join('')}</div>${body}`;
+    return `<div class="topbar"><h1>Progress</h1></div><div class="seg tabs5" style="margin-bottom:12px">${tabs.map(([k, l]) => `<button class="${P.tab === k ? 'on' : ''}" data-action="pg-tab" data-v="${k}">${l}</button>`).join('')}</div>${body}`;
   };
   App.actions['pg-tab'] = (b) => { P.tab = b.dataset.v; App.render(); };
 
@@ -104,8 +104,15 @@
   H.render = () => {
     const list = Store.doneSessions();
     if (!list.length) return `<div class="topbar"><h1>History</h1></div><div class="empty"><div class="display">Nothing yet</div><p>Your finished sessions will be listed here.</p></div>`;
-    const items = list.slice(0, 200).map((s) => { const t = s.totals || Engine.sessionTotals(s); const prs = (t.prs || []).length; return `<button class="list-item" data-action="hist-open" data-id="${s.id}"><div class="grow"><div class="title">${h(s.dayName)} ${s.deload ? '<span class="pill">deload</span>' : ''}${s.backdated ? '<span class="pill">logged later</span>' : ''}</div><div class="sub">${UI.fmtDate(s.date)} · ${s.kind === 'activity' && window.Activities ? h(Activities.describe(s)) : `${t.sets} sets${t.cardioMin ? ` · ${t.cardioMin} min cardio` : ''}${t.durationMin != null ? ` · ${UI.fmtDur(t.durationMin)}` : ''}`}</div></div>${prs ? `<span class="pill pr">${prs} PR</span>` : ''}</button>`; }).join('');
-    return `<div class="topbar"><h1>History</h1><span class="small muted">${list.length} sessions</span></div><div class="card flush list">${items}</div>`;
+    let month = ''; let items = '';
+    list.slice(0, 200).forEach((s) => {
+      const t = s.totals || Engine.sessionTotals(s); const prs = (t.prs || []).length; const d = Engine.parse(s.date);
+      const m = d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      if (m !== month) { items += `${month ? '</div>' : ''}<div class="group-label">${m}</div><div class="card flush list">`; month = m; }
+      const cardioOnly = s.kind === 'activity' || (!t.sets && t.cardioMin > 0);
+      items += `<button class="list-item" data-action="hist-open" data-id="${s.id}"><div class="datebox ${cardioOnly ? 'cardio' : ''}"><b>${d.getDate()}</b><span>${d.toLocaleDateString(undefined, { weekday: 'short' })}</span></div><div class="grow"><div class="title">${h(s.dayName)} ${s.deload ? '<span class="pill">deload</span>' : ''}${s.backdated ? '<span class="pill">logged later</span>' : ''}</div><div class="sub">${s.kind === 'activity' && window.Activities ? h(Activities.describe(s)) : `${t.sets} sets${t.cardioMin ? ` · ${t.cardioMin} min cardio` : ''}${t.durationMin != null ? ` · ${UI.fmtDur(t.durationMin)}` : ''}`}</div></div>${prs ? `<span class="pill pr">${prs} PR</span>` : ''}${UI.icon('chev')}</button>`;
+    });
+    return `<div class="topbar"><h1>History</h1><span class="small muted">${list.length} sessions</span></div>${items}</div>`;
   };
   App.actions['hist-open'] = (b) => {
     const s = Store.sessions.find((x) => x.id === b.dataset.id); if (!s) return;
