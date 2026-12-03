@@ -21,7 +21,7 @@
     if (active) {
       const tot = Engine.sessionTotals(active);
       const when = active.backdated ? `Logged later · ${UI.fmtDate(active.date)}` : `Started ${new Date(active.startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
-      hero = `<div class="hero"><div class="eyebrow">In progress</div><div class="name">${h(active.dayName || 'Workout')}<small>${when} · ${tot.sets} sets logged</small></div><button class="btn primary big full" data-action="resume-workout">Resume workout</button></div>`;
+      hero = `<div class="hero"><div class="eyebrow">In progress</div><div class="name">${h(active.dayName || 'Workout')}<small>${when} · ${tot.sets} sets logged</small></div><button class="btn primary big full" data-action="resume-workout">${UI.icon('play')} Resume workout</button></div>`;
     } else if (day) {
       const preview = day.exercises.slice(0, 7).map((x) => {
         const ex = Engine.ex(x.exId); if (!ex) return '';
@@ -31,30 +31,54 @@
         else if (rec.isNew) v = 'first time';
         else if (ex.timed) v = `${rec.sets} × ${rec.targetSec}s`;
         else v = `${Engine.loadType(ex) === 'bodyweight' && !rec.weight ? 'BW' : App.fmtW(rec.weight)} × ${rec.sets}×${rec.targetReps}${rec.reps ? '–' + rec.reps[1] : ''}`;
-        return `<div class="r"><span>${h(ex.name)}</span><span class="v">${v}</span></div>`;
+        return `<div class="r"><span>${h(ex.name)}</span><span class="v ${rec.isNew && ex.equipment !== 'cardio' ? 'new' : ''}">${v}</span></div>`;
       }).join('');
       hero = `<div class="hero"><div class="eyebrow">Next up${App.deloadActive() ? ' · deload week' : ''}</div><div class="name">${h(day.name)}<small>${day.exercises.length} exercises · about ${Engine.estimateMinutes(day.exercises, pr.settings, pr)} min${Engine.dayCardioMinutes(day.exercises) ? ' + ' + Engine.dayCardioMinutes(day.exercises) + ' min cardio' : ''}</small></div><div class="preview">${preview}</div>
-        <button class="btn primary big full" data-action="start-workout" data-day="${nextIdx}">${UI.icon('play')} Start workout</button>
-        <div class="row alt-row"><button class="btn ghost sm" data-action="pick-day">Other day</button><button class="btn ghost sm" data-action="start-cardio">Cardio only</button><button class="btn ghost sm" data-action="start-custom">Blank</button><button class="btn ghost sm" data-action="log-past">Log past</button>${App.todayActions.map((a) => `<button class="btn ghost sm" data-action="${h(a.action)}">${h(a.label)}</button>`).join('')}</div></div>`;
+        <button class="btn primary big full" data-action="start-workout" data-day="${nextIdx}">${UI.icon('play')} Start workout</button></div>`;
     } else hero = `<div class="hero"><div class="name">No program yet</div><button class="btn primary" data-action="edit-profile">Set up your program</button></div>`;
+
+    const tiles = active ? [] : [['pick-day', 'calendar', 'Other day'], ['start-cardio', 'heart', 'Cardio'], ['start-custom', 'blank', 'Blank'], ['log-past', 'rewind', 'Log past']];
+    const quick = `<div class="quick">${tiles.concat(App.todayActions.map((a) => [a.action, a.icon || 'ball', a.label])).map(([act, icon, label]) => `<button data-action="${h(act)}"><i>${UI.icon(icon)}</i>${h(label)}</button>`).join('')}</div>`;
+
+    const today = Engine.today();
+    const dayKind = (ymd) => {
+      let lift = false, cardioDay = false;
+      for (const s of sessions) {
+        if (s.status !== 'done' || s.date !== ymd) continue;
+        const t = s.totals || Engine.sessionTotals(s);
+        if (t.cardioMin > 0) cardioDay = true;
+        if (s.kind !== 'activity' && (t.sets > 0 || !t.cardioMin)) lift = true;
+      }
+      return lift && cardioDay ? 'both' : lift ? 'lift' : cardioDay ? 'cardio' : '';
+    };
+    const week = Array.from({ length: 7 }, (_, i) => {
+      const ymd = Engine.addDays(wk, i); const kind = dayKind(ymd);
+      const name = Engine.parse(ymd).toLocaleDateString(undefined, { weekday: 'narrow' });
+      return `<div class="d ${kind} ${ymd === today ? 'today' : ''} ${ymd > today ? 'future' : ''}" aria-label="${UI.fmtDate(ymd)}${kind ? ', ' + (kind === 'both' ? 'lifting and cardio' : kind === 'lift' ? 'lifting' : 'cardio') : ''}"><i>${kind ? UI.icon('check') : ''}</i>${name}</div>`;
+    }).join('');
+    let install = '';
+    try { if (UI.isIOS && !UI.standalone() && !localStorage.getItem('installHint')) install = `<div class="banner info">${UI.icon('share')}<div><b>Put it on your Home Screen.</b> Tap Share, then “Add to Home Screen”. It opens full screen like an app.</div><button class="close" data-action="install-dismiss" aria-label="Dismiss">${UI.icon('x')}</button></div>`; } catch (e) { /* storage blocked */ }
 
     const bw = Store.body[0];
     return `<div class="topbar"><div><div class="eyebrow">${greet}, ${h(pr.name || 'there')}</div><h1>Today</h1></div><div class="small muted">${new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}${Store.online ? '' : ' · <span class="offline-dot"></span>offline'}</div></div>
+      ${install}
       ${deloadDue ? `<div class="banner warn"><div><b>Deload week suggested.</b> ${pr.experience === 'adaptive' ? 'Two or more lifts have stalled.' : `You are ${Engine.DEFAULTS.deloadEveryWeeks} weeks in.`} Same exercises, half the sets, 10% lighter, and stop 4 reps short of failure. It manages fatigue rather than adding gains.<div class="row" style="margin-top:8px"><button class="btn sm" data-action="deload-start">Start deload week</button><button class="btn ghost sm" data-action="deload-skip">Not this week</button></div></div></div>` : ''}
       ${hero}
-      <div class="stat-row">
-        <div class="stat"><div class="v">${st.thisWeek}<small>/ ${st.planned}</small></div><div class="l">sessions this week</div></div>
-        <div class="stat"><div class="v">${st.weekStreak}<small>wk</small></div><div class="l">streak of full weeks</div></div>
-        <div class="stat"><div class="v">${cardio.equivalent}<small>/ ${Engine.DEFAULTS.cardioWeeklyMinutes}</small></div><div class="l">cardio min (vigorous ×2)</div></div>
-      </div>
-      <div class="card"><div class="card-title"><h3>Cardio this week</h3><span class="small muted">${program && program.cardio ? `${program.cardio.sessions} × ${program.cardio.minutes} min planned` : ''}</span></div>
-        <p class="small muted" style="margin:0">${h(Engine.cardioPlan(pr).text)} Lift first when both land on the same day.</p></div>
-      <div class="card"><div class="card-title"><h3>Body</h3><button class="btn xs ghost" data-action="log-body">Log</button></div>
-        <div class="small muted">${bw ? `Last: ${App.fmtW(bw.weightKg)} on ${UI.fmtDate(bw.date)}` : 'No entries yet. Log whenever you like; it is never tied to a session.'}</div></div>`;
+      ${quick}
+      <div class="card"><div class="card-title"><h3>This week</h3><span class="legend" style="margin:0"><span><i style="background:var(--accent);border-radius:50%"></i>lifting</span><span><i style="background:var(--s3);border-radius:50%"></i>cardio</span></span></div>
+        <div class="week">${week}</div>
+        <div class="stat-row">
+          <div class="stat"><div class="v">${st.thisWeek}<small>/ ${st.planned}</small></div><div class="l">sessions</div></div>
+          <div class="stat"><div class="v">${st.weekStreak}<small>wk</small></div><div class="l">full-week streak</div></div>
+          <div class="stat"><div class="v">${cardio.equivalent}<small>/ ${Engine.DEFAULTS.cardioWeeklyMinutes}</small></div><div class="l">cardio min (vigorous ×2)</div></div>
+        </div>
+        <details class="acc" style="margin-top:14px;padding-bottom:0"><summary>Cardio plan${program && program.cardio ? ` · ${program.cardio.sessions} × ${program.cardio.minutes} min` : ''}</summary><p class="small muted" style="margin:8px 0 0">${h(Engine.cardioPlan(pr).text)} Lift first when both land on the same day.</p></details></div>
+      <div class="card flush list"><button class="list-item" data-action="log-body"><span class="li-icon" style="--c:var(--good)">${UI.icon('body')}</span><div class="grow"><div class="title">Body weight</div><div class="sub">${bw ? `${App.fmtW(bw.weightKg)} on ${UI.fmtDate(bw.date)}` : 'Log it whenever you like; it is never tied to a session.'}</div></div>${UI.icon('chev')}</button></div>`;
   };
 
   // ----- actions -----
   App.actions['resume-workout'] = () => App.go('workout');
+  App.actions['install-dismiss'] = () => { try { localStorage.setItem('installHint', '1'); } catch (e) { /* ignore */ } App.render(); };
   App.actions['edit-profile'] = () => App.showOnboarding(Store.profile);
   App.actions['log-body'] = () => App.go('more', { view: 'body', add: true });
   App.daySheet = (past) => {
