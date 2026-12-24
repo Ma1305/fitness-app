@@ -1,5 +1,5 @@
 /* Service worker: one versioned, all-or-nothing copy of the app shell. Pictures have their own cache that survives deploys. */
-const VERSION = 'v13';
+const VERSION = 'v14';
 const SHELL = 'shell-' + VERSION, MEDIA = 'media-v1';
 const PRECACHE = [
   './', './manifest.webmanifest', './CREDITS.md', './css/app.css', './css/today.css', './css/workout.css', './css/library.css', './css/progress.css', './css/more.css', './fonts/big-shoulders.woff2',

@@ -450,7 +450,7 @@
   };
   App.actions['wk-rest'] = () => { if (!S()) return; UI.timer.unlock(); UI.haptic(); restSheet(); };
   App.actions['wk-rest-by'] = (b) => { UI.haptic(); UI.timer.adjust(+b.dataset.d); if (UI.timer.active) restSheet(); };
-  App.actions['wk-rest-skip'] = () => { UI.haptic(); UI.closeSheet(); UI.timer.stop(); };
+  App.actions['wk-rest-skip'] = () => { UI.haptic(); UI.timer.stop(); UI.closeSheet(); };
   App.actions['wk-rest-go'] = () => { const x = here(); UI.haptic(); V.over = 0; UI.timer.start(x && !x.cardio ? Engine.restFor(exOf(x), App.settings(), pr()) : 120, 'Rest'); UI.closeSheet(); tick(); };
   App.actions['wk-rest-auto'] = () => {
     const on = !App.settings().restTimer; setting({ restTimer: on }); UI.haptic(); const s = S(), x = here(), last = s ? lastLog(s) : 0;

@@ -36,13 +36,14 @@
 
   // ---------- the workout in progress ----------
   // L.session is the copy the screen edits; it is saved half a second after the last change, and at once when the app goes to the background.
-  const L = (App.live = { session: null, saveT: null });
+  // ended: the workout finished or discarded here last. A snapshot from the moment before may still arrive and must not open it again.
+  const L = (App.live = { session: null, saveT: null, ended: null });
   // each save is stamped with this phone and the time, so a copy changed later on another device is taken over instead of overwritten
   let DEVICE = ''; try { DEVICE = localStorage.getItem('device') || Math.random().toString(36).slice(2, 10); localStorage.setItem('device', DEVICE); } catch (e) { /* storage blocked */ }
   // second copy outside the database, written synchronously: recover() puts it back when the database lost a write
   const stamp = (s) => { s.by = DEVICE; s.savedAt = Date.now(); try { localStorage.setItem('draft', JSON.stringify(s)); } catch (e) { /* full or blocked */ } };
   const dropDraft = () => { try { localStorage.removeItem('draft'); } catch (e) { /* ignore */ } };
-  L.load = (s) => { L.session = clone(s); };
+  L.load = (s) => { L.session = clone(s); L.ended = null; };
   // the list everyone reads is updated at once; the database confirms a moment later
   const put = (s) => { stamp(s); Store.sessions = [clone(s)].concat(Store.sessions.filter((x) => x.id !== s.id)).sort(Store.newestFirst); Store.saveSession(s); };
   L.now = () => { clearTimeout(L.saveT); L.saveT = null; if (L.session) put(L.session); };
@@ -58,7 +59,7 @@
   L.sync = () => {
     const at = L.session && Store.sessions.find((x) => x.id === L.session.id);
     if (at && at.by && at.by !== DEVICE && (at.savedAt || 0) > (L.session.savedAt || 0)) { clearTimeout(L.saveT); L.saveT = null; if (at.status === 'active') L.load(at); else { L.session = null; UI.timer.stop(); UI.toast('Finished on your other device'); } return true; }
-    if (!L.session) { const a = Store.activeSession(); if (a) { L.load(a); return true; } }
+    if (!L.session) { const a = Store.activeSession(); if (a && a.id !== L.ended) { L.load(a); return true; } }
     return false;
   };
   // last sign of life, and whether the workout was simply never finished
@@ -122,11 +123,11 @@
     s.totals = Engine.sessionTotals(s); const prs = [];
     for (const x of s.exercises) { const ex = Engine.ex(x.exId); if (!ex || x.cardio) continue; const hist = Engine.history(Store.sessions, ex.id, s.id, s.backdated ? s.date : null); let best = null; for (const t of x.sets) if (Engine.isPR(ex, t, hist) && (!best || Engine.e1rm(t.w, t.reps, 0) > Engine.e1rm(best.w, best.reps, 0))) best = t; if (best) prs.push({ exId: ex.id, name: ex.name, w: best.w == null ? null : best.w, reps: best.reps == null ? null : best.reps }); }
     s.totals.prs = prs; s.dayName = Engine.sessionName(s);
-    put(s); if (L.session && L.session.id === s.id) { clearTimeout(L.saveT); L.saveT = null; L.session = null; } UI.timer.stop(); return s;
+    put(s); L.ended = s.id; if (L.session && L.session.id === s.id) { clearTimeout(L.saveT); L.saveT = null; L.session = null; } UI.timer.stop(); return s;
   };
   // what each exercise of a session will ask for next time: [{ ex, did: [sets], rec }]
   App.nextTime = (s) => (s.exercises || []).filter((x) => !x.cardio && !/^From /.test(x.note || '')).map((x) => { const ex = Engine.ex(x.exId); const did = (x.sets || []).filter((t) => t.done && t.type !== 'warm'); return ex && did.length ? { ex, did, rec: App.recommend(ex, { plannedSets: did.length, date: Engine.addDays(s.date > Engine.today() ? s.date : Engine.today(), 1) }) } : null; }).filter(Boolean);
-  App.discardSession = (id) => { if (L.session && L.session.id === id) { clearTimeout(L.saveT); L.saveT = null; L.session = null; } UI.timer.stop(); dropDraft(); Store.sessions = Store.sessions.filter((x) => x.id !== id); Store.deleteSession(id); };
+  App.discardSession = (id) => { L.ended = id; if (L.session && L.session.id === id) { clearTimeout(L.saveT); L.saveT = null; L.session = null; } UI.timer.stop(); dropDraft(); Store.sessions = Store.sessions.filter((x) => x.id !== id); Store.deleteSession(id); };
   // Opens a finished workout again. One from another time of day no longer runs a clock.
   App.reopenSession = (id) => {
     const src = Store.sessions.find((x) => x.id === id); if (!src || src.kind === 'activity') return; if (Store.activeSession()) { UI.toast('Finish the workout in progress first'); return; }

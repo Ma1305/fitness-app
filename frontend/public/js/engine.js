@@ -230,7 +230,7 @@
 
     // --- strength ---
     let C = E.strength(ex, last, body); const Cp = prev ? E.strength(ex, prev, body) : 0;
-    if (prev && Cp > C && E.daysBetween(prev.date, last.date) <= M.poorDayDays) C = C * M.poorDayWeight + Cp * (1 - M.poorDayWeight);
+    if (prev && C > 0 && Cp > C && E.daysBetween(prev.date, last.date) <= M.poorDayDays) C = C * M.poorDayWeight + Cp * (1 - M.poorDayWeight);
     const known = C > 0;
     const used = [...new Set(last.sets.map((t) => +(t.w || 0).toFixed(6)))].sort((a, b) => (ex.inverted ? a - b : b - a)); // hardest first
     const mid = (n - 1) >> 1; const fits = (w, margin) => L.reps(C, 0, w) >= lo + margin && L.reps(C, mid, w) >= lo - 1 + margin;
@@ -622,12 +622,14 @@
   E.weeklyGoal = (profile, sessions, date) => { if (profile.weeklyGoal) return profile.weeklyGoal; const plan = Math.max(1, (profile.program && profile.program.daysPerWeek) || profile.daysPerWeek || 3); const r = E.weeklyRate(sessions, date); return r == null ? plan : Math.min(plan, Math.max(2, Math.ceil(r))); };
   // A split made for more days than the owner really trains leaves muscles waiting too long: suggest one that fits
   E.planMismatch = (profile, sessions, date) => { const r = E.weeklyRate(sessions, date), plan = profile.program && profile.program.daysPerWeek; return r != null && plan && plan - r >= 1.5 ? { rate: +r.toFixed(1), plan, better: Math.max(2, Math.min(plan - 1, Math.ceil(r))) } : null; };
+  // Lifts that move far less weight than their relatives with the same equipment and movement: share of the other one's load, kept low on purpose
+  const SHARE = { 'smith-machine-squat': 0.35, 'pendulum-squat': 0.35, 'hack-squat': 0.45, 'belt-squat': 0.45, 'seated-leg-press': 0.6, 'front-squat': 0.75, 'conventional-deadlift': 0.75, 'sumo-deadlift': 0.75, 'trap-bar-deadlift': 0.75, 'romanian-deadlift': 0.7, 'good-morning': 0.3, 'power-clean': 0.45, 'kettlebell-swing': 0.5, 'back-extension': 0.3, 'straight-arm-pulldown': 0.4, 'face-pull': 0.35, 'overhead-press': 0.8, 'behind-the-neck-press': 0.8, 'dumbbell-skull-crusher': 0.4, 'dumbbell-triceps-kickback': 0.3, 'incline-dumbbell-curl': 0.8, 'concentration-curl': 0.8, 'spider-curl': 0.8, 'dumbbell-wrist-curl': 0.5, 'reverse-wrist-curl': 0.4 };
   // A starting weight for an exercise never done: the closest lift with the same equipment, 10% lighter. A guess that set 1 corrects.
   E.startHint = (ex, sessions, profile) => {
     if (!ex || ex.timed || ex.inverted || ['bodyweight', 'cardio'].includes(E.loadType(ex))) return null; const g = E.groupsOf(ex);
     const same = (e) => e.id !== ex.id && E.loadType(e) === E.loadType(ex) && !!e.fixedBar === !!ex.fixedBar && !!e.unilateral === !!ex.unilateral && (ex.movement === 'isolation' ? e.movement === 'isolation' && (e.primary || [])[0] === (ex.primary || [])[0] : e.movement === ex.movement) && E.groupsOf(e).some((q) => g.includes(q)); let best = null;
     for (const s of sessions) { if (s.status !== 'done') continue; for (const x of s.exercises || []) { const e = E.ex(x.exId); if (!e || !same(e) || !(x.sets || []).some((t) => t.done && t.w && t.type !== 'warm')) continue; if (!best || s.date > best.date) best = { e, date: s.date }; } }
-    if (!best) return null; const h = E.history(sessions, best.e.id); const [lo] = E.repRangeFor(ex, profile); const w = E.weightForReps(E.strength(best.e, h[h.length - 1]) * 0.9, lo + 2, E.rirFor(ex, profile)); const bar = E.barKg(ex, profile); const v = Math.max(bar, E.roundLoad(w, E.incrementUser(ex, profile), E.units(profile), bar)); return v > 0 ? { w: v, reps: lo + 2, from: best.e.name } : null;
+    if (!best) return null; const h = E.history(sessions, best.e.id); const [lo] = E.repRangeFor(ex, profile); const w = E.weightForReps(E.strength(best.e, h[h.length - 1]) * 0.9 * (SHARE[ex.id] || 1), lo + 2, E.rirFor(ex, profile)); const bar = E.barKg(ex, profile); const v = Math.max(bar, E.roundLoad(w, E.incrementUser(ex, profile), E.units(profile), bar)); return v > 0 ? { w: v, reps: lo + 2, from: best.e.name } : null;
   };
   // Names for sessions put together by hand: the two muscle areas with the most sets, in a fixed order
   const AREAS = ['Chest', 'Back', 'Shoulders', 'Legs', 'Biceps', 'Triceps', 'Forearms', 'Abs']; const AREA = { chest: 'Chest', back: 'Back', shoulders: 'Shoulders', quads: 'Legs', hamstrings: 'Legs', glutes: 'Legs', calves: 'Legs', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms', core: 'Abs' };
