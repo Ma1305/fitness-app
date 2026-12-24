@@ -1443,7 +1443,7 @@
         "Leaning to one side or letting the weights rest on the thighs — the core stops working; walk tall with the weights clear of the body.",
         "Lazy grip early — the hands fail before the set ends; squeeze from the first step."
       ],
-      "tips": "Log this as time under load: aim for 30-60 seconds per carry (repRange is in seconds) and add weight when 60 seconds is easy; set the weights down under control rather than dropping them.",
+      "tips": "Aim for 30-60 seconds per carry and add weight when 60 seconds is easy; set the weights down under control rather than dropping them.",
       "repRange": [30, 60],
       "unilateral": false,
       "sources": [
@@ -1745,7 +1745,7 @@
         "Not stiffening the torso — turns it into a stretch; brace so the body is one rigid unit.",
         "Rushing through without the hold — the value is in the isometric; hold each rep."
       ],
-      "tips": "The repRange is holds per side; use it as a warm-up or on rehab days, and progress by lengthening the holds rather than adding load.",
+      "tips": "Count the seconds of each hold per side; use it as a warm-up or on rehab days, and progress by lengthening the holds rather than adding load.",
       "repRange": [6, 10],
       "unilateral": true,
       "sources": [
@@ -1897,7 +1897,7 @@
         "Twisting the torso or dropping the supporting shoulder — keep the chest facing forward and push the floor away.",
         "Starting with the long lever before you are ready — most people should begin with the knee on the bench."
       ],
-      "tips": "repRange is seconds per side: build from 15 to 30 second holds before lengthening the lever; expect the adductors to be sore the first few times.",
+      "tips": "Build from 15 to 30 second holds per side before lengthening the lever; expect the adductors to be sore the first few times.",
       "repRange": [15, 30],
       "unilateral": true,
       "sources": [
