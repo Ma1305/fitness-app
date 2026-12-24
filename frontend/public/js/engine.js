@@ -17,17 +17,24 @@
     // hard sets per exercise by experience (first 2 weeks for beginners use setsStart)
     sets: { beginner: { start: 2, normal: 3 }, intermediate: { start: 3, normal: 3 }, advanced: { start: 3, normal: 4 }, adaptive: { start: 3, normal: 3 } },
     weeklySetsTarget: { beginner: [8, 12], intermediate: [12, 18], advanced: [12, 22], adaptive: [10, 18] }, weeklySetsCeiling: 25, sessionSetsCeiling: 11,
-    // adaptive pace: step multipliers by how easy the last session felt (RIR logged minus target RIR)
-    adaptive: { veryEasyMult: 2, easyMult: 1.5, grindRir: -2, stallExercisesForDeload: 2, lookbackDays: 14 },
+    adaptive: { stallExercisesForDeload: 2, lookbackDays: 14 },
+    // strength model (evidence.js "Progression"): each set costs about setFatigue of today's strength; an unlogged effort counts as unknownRir reps left;
+    // a poor day is averaged with the one before it (poorDayWeight); a set within planTolerance of the plan leaves the other sets alone; the next set gets lighter
+    // only when going to failure would still end underRange reps below the range
+    model: { setFatigue: 0.04, unknownRir: 1, poorDayWeight: 0.7, poorDayDays: 21, planTolerance: 0.04, maxRepsOverRange: 6, underRange: 1.5, bigStep: 0.12 },
+    // largest increase per session (one step is always allowed); doubled when every set had easyRir+ more reps left than asked
+    maxUp: { lower: 0.10, upper: 0.05, isolation: 0.05, easyRir: 2, newExercise: 0.30, withinSession: 0.10 },
+    // time off, counted from the last hard work for the muscle: nothing lost for 3 weeks, week 4 repeats last time, then lighter with one set fewer: [up to days, load factor]
+    layoff: { hold: 21, steps: [[28, 1], [56, 0.9], [112, 0.85], [Infinity, 0.8]] },
     // rest (seconds): heavy compounds (<=6 reps) 3 min, moderate compounds 2 min, isolation 60–90 s
     rest: { compoundHeavy: 180, compound: 120, isolation: 90 },
     // smallest load step commonly available: barbell = smallest plate pair (1.25 kg / 2.5 lb a side), dumbbell racks, stack pins;
     // fixedBar = pre-loaded straight and EZ bars, which come in 5 kg / 10 lb steps
     increments: { barbell: { kg: 2.5, lb: 5 }, fixedBar: { kg: 5, lb: 10 }, dumbbell: { kg: 2, lb: 5 }, machine: { kg: 5, lb: 10 }, cable: { kg: 2.5, lb: 5 }, bodyweight: { kg: 2.5, lb: 5 } },
-    // progression: % jump when the whole rep range is cleared (min = one increment)
-    progressPct: { lowerCompound: 0.05, upperCompound: 0.025, isolation: 0 }, progressCapPct: 0.10, lowerMinIncrements: 2,
     // deload: pre-planned every N weeks (none in a beginner's first 12 weeks); 1 week, sets -50%, load -10%, RIR 4
     deloadEveryWeeks: 6, deloadSetFactor: 0.5, deloadLoadFactor: 0.9, deloadRir: 4, beginnerNoDeloadWeeks: 12, stallSessions: 3,
+    // what to train next: a group counts as recovering under restDays, fully due after fullDays, and weighs up to max when it is left out for longer
+    need: { restDays: 2, fullDays: 4, max: 2 },
     // readiness (fatigue management, not "optimised gains"): poor sleep on 2+ nights -> -5% load; very sore -> -1 set and -5%; one bad night -> no change
     sleepLoadFactor: 0.95, soreLoadFactor: 0.95,
     // sport fatigue: weak-evidence heuristic (evidence.js "Sports and other activities"). Dose = min(hours, durationCap) x effort, fading linearly
@@ -62,27 +69,29 @@
     const b = +E.toUser(barKg, units).toFixed(2); const v = E.toUser(kg, units);
     return E.fromUser(b + Math.round((v - b) / incUser) * incUser, units);
   };
+  // the next loadable weight above (dir 1) or below (dir -1)
+  E.nextLoad = (kg, dir, incUser, units, barKg) => {
+    const b = barKg && kg >= barKg - 1e-6 ? +E.toUser(barKg, units).toFixed(2) : 0; const k = (E.toUser(kg, units) - b) / incUser;
+    return E.fromUser(Math.max(0, b + (dir > 0 ? Math.floor(k + 1e-4) + 1 : Math.ceil(k - 1e-4) - 1) * incUser), units);
+  };
   // true when the weight reads as a typed number (2 decimals) in the user's unit; false for kg<->lb conversion leftovers
   E.isUserClean = (kg, units) => { const v = E.toUser(kg, units) * 100; return Math.abs(v - Math.round(v)) < 1e-6; };
 
-  // ---------- 1RM ----------
-  // Mean of Epley and Brzycki; reps counted to failure = reps + RIR. Reliable only up to ~10 total reps (Reynolds 2006).
-  E.e1rm = (w, reps, rir) => {
-    const r = (reps || 0) + (rir || 0); if (!w || r <= 1) return w || 0;
-    const epley = w * (1 + r / 30); const brz = r < 37 ? w / (1.0278 - 0.0278 * r) : epley;
-    return (epley + brz) / 2;
-  };
-  // %1RM for a given number of reps to failure — NSCA training-load chart (Landers 1984), Epley beyond 12.
-  const CHART = { 1: 1, 2: 0.95, 3: 0.93, 4: 0.90, 5: 0.87, 6: 0.85, 7: 0.83, 8: 0.80, 9: 0.77, 10: 0.75, 11: 0.725, 12: 0.70 };
-  E.pct1rm = (effReps) => { const r = Math.max(1, Math.round(effReps)); return CHART[r] || 1 / (1 + r / 30); };
-  E.weightForReps = (e1, reps, rir) => e1 * E.pct1rm((reps || 0) + (rir || 0));
-  E.e1rmConfidence = (reps, rir) => { const r = (reps || 0) + (rir || 0); return r <= 5 ? 'high' : r <= 10 ? 'moderate' : 'low'; };
+  // ---------- strength curve ----------
+  // How many times the weight used you could lift once, from the reps possible to failure (reps done + reps left): mean of Epley and Brzycki
+  // up to 12 reps, which matches the NSCA load chart within 1%, then Epley's slope, because Brzycki runs away. Most reliable up to ~10 reps (Reynolds 2006).
+  const mean12 = (r) => (1 + r / 30 + 1 / (1.0278 - 0.0278 * r)) / 2;
+  E.repFactor = (r) => (r <= 1 ? 1 : r <= 12 ? mean12(r) : mean12(12) + (r - 12) / 30);
+  E.repsAt = (factor) => { let lo = 0, hi = 60; if (factor <= mean12(1)) return factor < 1 ? 0 : 1; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (E.repFactor(m) < factor) lo = m; else hi = m; } return (lo + hi) / 2; };
+  E.e1rm = (w, reps, rir) => (w ? w * E.repFactor((reps || 0) + (rir || 0)) : 0);
+  E.weightForReps = (e1, reps, rir) => e1 / E.repFactor((reps || 0) + (rir || 0));
 
   // ---------- exercise helpers ----------
   E.ex = (id) => window.EXERCISES.find((x) => x.id === id) || window.EXERCISES_CUSTOM_LOOKUP?.(id) || null;
   E.isLower = (ex) => ['squat', 'hinge', 'lunge'].includes(ex.movement);
   E.isCompound = (ex) => ex.category === 'compound';
   E.loadType = (ex) => ex.loadType || (ex.equipment === 'cardio' ? 'cardio' : ex.equipment === 'bodyweight' ? 'bodyweight' : ex.equipment);
+  const FINER_STEPS = { lb: [5, 2.5], kg: [2.5, 2, 1.25, 1] };
   // equipment types whose smallest step can be set in Settings (settings.steps, stored in kg)
   E.STEP_TYPES = [['barbell', 'Barbell'], ['dumbbell', 'Dumbbell'], ['machine', 'Machine'], ['cable', 'Cable'], ['fixedBar', 'Fixed-weight bar']];
   E.STEP_MAX_KG = 25; // sanity cap, not a research number: anything above is treated as a typo
@@ -93,15 +102,19 @@
     if (!isFinite(kg) || kg <= 0 || kg > E.STEP_MAX_KG) return null;
     return +E.toUser(kg, E.units(profile)).toFixed(2) || null;
   };
-  E.incrementUser = (ex, profile) => {
+  // the step for an exercise: its own setting, the Settings step, then the default, made finer when the logged weights show a finer one (85 lb on a machine means it moves in 5s)
+  E.incrementUser = (ex, profile, hist) => {
     const units = E.units(profile);
     const pref = (profile.exPrefs || {})[ex.id] || {};
     if (pref.incrementKg) return +E.toUser(pref.incrementKg, units).toFixed(2);
     if (pref.increment) return pref.increment; // older prefs stored a bare number in the unit active at the time
-    const lt = E.stepTypeFor(ex);
-    return E.settingsStepUser(lt, profile) || E.DEFAULTS.increments[lt][units];
+    const lt = E.stepTypeFor(ex); const step = E.settingsStepUser(lt, profile) || E.DEFAULTS.increments[lt][units];
+    if (!hist || lt === 'barbell' || E.settingsStepUser(lt, profile)) return step;
+    const used = hist.flatMap((h) => h.sets).filter((t) => t.w && E.isUserClean(t.w, units)).map((t) => E.toUser(t.w, units));
+    const fits = (c) => used.every((w) => Math.abs(w / c - Math.round(w / c)) < 1e-4);
+    return [step].concat(FINER_STEPS[units].filter((c) => c < step)).find(fits) || step;
   };
-  E.incrementKg = (ex, profile) => E.fromUser(E.incrementUser(ex, profile), E.units(profile));
+  E.incrementKg = (ex, profile, hist) => E.fromUser(E.incrementUser(ex, profile, hist), E.units(profile));
   // empty-bar weight (kg) for plate-loaded barbells; 0 for fixed bars and everything else
   E.barKg = (ex, profile) => {
     if (E.loadType(ex) !== 'barbell' || ex.fixedBar) return 0;
@@ -135,181 +148,189 @@
       for (const x of s.exercises || []) {
         if (x.exId !== exId) continue;
         const sets = (x.sets || []).filter((t) => t.done && t.type !== 'warm' && ((t.reps || 0) > 0 || (t.sec || 0) > 0));
-        if (sets.length) out.push({ date: s.date, sessionId: s.id, sets, cardio: x.cardio || null, approx: !!s.approx });
+        if (sets.length) out.push({ date: s.date, at: s.startedAt || s.date, sessionId: s.id, sets, cardio: x.cardio || null, approx: !!s.approx, deload: !!s.deload });
       }
     }
-    return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   };
   E.bestE1rm = (hist) => { let best = 0, at = null; for (const h of hist) for (const s of h.sets) { const v = E.e1rm(s.w, s.reps, 0); if (v > best) { best = v; at = { ...s, date: h.date }; } } return { best, at }; };
-  E.bestSet = (hist) => { let best = null; for (const h of hist) for (const s of h.sets) { if (!best || s.w > best.w || (s.w === best.w && s.reps > best.reps)) best = { ...s, date: h.date }; } return best; };
+  // heaviest set, then most reps, then longest hold; on assisted machines (ex.inverted) the least help is the best
+  E.bestSet = (hist, ex) => { const sign = ex && ex.inverted ? -1 : 1; const beats = (a, b) => [[(a.w || 0) * sign, (b.w || 0) * sign], [a.reps || 0, b.reps || 0], [a.sec || 0, b.sec || 0]].reduce((r, [x, y]) => r || Math.sign(x - y), 0) > 0; let best = null; for (const h of hist) for (const s of h.sets) if (!best || beats(s, best)) best = { ...s, date: h.date }; return best; };
+
+  // ---------- strength today ----------
+  const M = E.DEFAULTS.model;
+  // the load a set really moves: added weight, plus body weight for pull-ups and dips, minus the assistance on assisted machines
+  E.effective = (ex, w, bodyKg) => { const body = (ex.inverted || (ex.loadable && E.loadType(ex) === 'bodyweight')) && bodyKg ? bodyKg : 0; return ex.inverted ? (body ? Math.max(1, body - (w || 0)) : 0) : body + (w || 0); };
+  // "5+ left" is an open end and people under-rate easy sets, so it counts as 7
+  const repsLeft = (t, fallback) => (t.rir == null ? fallback : t.rir >= 5 ? 7 : t.rir);
+  // one number for what a session showed: every set corrected for the fatigue of the sets before it, then the mean of the best two.
+  // Checked on the owner's own log: it predicts the next first set within 4%, against 9% when only the heaviest set is used.
+  E.strength = (ex, h, bodyKg) => {
+    const c = h.sets.map((t, j) => (E.effective(ex, t.w, bodyKg) * E.repFactor((t.reps || 0) + (h.approx ? M.unknownRir : repsLeft(t, M.unknownRir)))) / Math.pow(1 - M.setFatigue, j)).sort((a, b) => b - a);
+    return c.length > 1 ? (c[0] + c[1]) / 2 : c[0] || 0;
+  };
+  E.daysBetween = (a, b) => Math.round((E.parse(b) - E.parse(a)) / 864e5);
+  E.layoffFactor = (days) => E.DEFAULTS.layoff.steps.find(([d]) => days <= d)[1];
+  // days since any of an exercise's main muscles last had two or more hard sets, from any exercise
+  E.daysSinceTrained = (ex, sessions, asOf, excludeSessionId) => {
+    const mine = new Set((ex.primary || []).map((m) => GROUP[m]).filter(Boolean)); let last = null;
+    for (const s of sessions) { if (s.status !== 'done' || s.id === excludeSessionId || s.date > asOf || (last && s.date <= last)) continue; const n = (s.exercises || []).reduce((a, x) => { const e = E.ex(x.exId); return a + (e && (e.primary || []).some((m) => mine.has(GROUP[m])) ? (x.sets || []).filter((t) => t.done && t.type !== 'warm').length : 0); }, 0); if (n >= 2) last = s.date; }
+    return last ? E.daysBetween(last, asOf) : Infinity;
+  };
+  E.easierIsBig = (L, w) => L.pct(w, L.easier(w)) > M.bigStep;
+  // everything needed to turn strength into weights and reps for one exercise
+  const loader = (ex, profile, hist, bodyKg, range, rir) => {
+    const units = E.units(profile), inc = E.incrementUser(ex, profile, hist), bar = E.barKg(ex, profile), [lo, hi] = range; const up = ex.inverted ? -1 : 1;
+    const left = (j) => Math.max(0, rir - j); // same reps every set, so the last sets end closer to failure
+    const toFail = (c, j, w) => { const l = E.effective(ex, w, bodyKg); return l > 0 ? E.repsAt((c * Math.pow(1 - M.setFatigue, j)) / l) : 0; };
+    const reps = (c, j, w) => Math.min(toFail(c, 0, w) - rir, toFail(c, j, w) - left(j));
+    const harder = (w) => (ex.inverted && w <= 0 ? null : E.nextLoad(w, up, inc, units, bar)), easier = (w) => { const v = E.nextLoad(w, -up, inc, units, bar); return bar && w >= bar - 1e-6 && v < bar ? bar : v; };
+    return { units, inc, bar, lo, hi, rir, left, toFail, reps, harder, easier, fmt: (w) => (ex.inverted ? (w ? E.fmtW(w, units) + ' of help' : 'no help') : E.loadType(ex) === 'bodyweight' && !(w && ex.equipmentNote === 'other') ? (w ? '+' + E.fmtW(w, units) : 'body weight') : E.fmtW(w, units)), pct: (a, b) => Math.abs(E.effective(ex, b, bodyKg) / E.effective(ex, a, bodyKg) - 1) };
+  };
+  const effortText = (sets) => { const r = sets.map((t) => t.rir); return r.some((v) => v != null) ? ` (${r.map((v) => (v == null ? '?' : v >= 5 ? '5+' : v)).join('/')} left)` : ''; };
+  const setsText = (ex, h, fmt) => {
+    const same = h.sets.every((t) => Math.abs((t.w || 0) - (h.sets[0].w || 0)) < 1e-3); const name = (w) => fmt(w || 0);
+    return (same ? `${name(h.sets[0].w || 0)} × ${h.sets.map((t) => t.reps).join(', ')}` : h.sets.map((t) => `${name(t.w || 0)} × ${t.reps}`).join(', ')) + effortText(h.sets);
+  };
+  const list = (a) => (a.every((x) => x === a[0]) ? `${a.length} × ${a[0]}` : a.join(', '));
 
   // ---------- recommendation ----------
   // Extension point: (ex, ctx) => null | { loadFactor, setDelta, rirDelta, note }, ctx = { sessions, profile, date }.
   E.adjusters = [];
   E.ADJUST_MIN_LOAD = 0.85; // design cap, not a research number: stacked adjusters never cut load by more than 15%
-  E.recommend = ({ ex, sessions, profile, readiness, deload, settings, plannedSets, excludeSessionId, date }) => {
-    const asOf = date || E.today();
-    const units = E.units(profile);
-    const incUser = E.incrementUser(ex, profile);
-    const barKg = E.barKg(ex, profile);
-    let floorKg = 0; // once the lifter works at or above the empty bar, never suggest less than the bar
-    const round = (kg) => Math.max(floorKg, E.roundLoad(kg, incUser, units, barKg));
-    const snap = (kg) => (E.isUserClean(kg, units) ? kg : round(kg));
-    const [lo, hi] = E.repRangeFor(ex, profile);
-    const rir = E.rirFor(ex, profile);
-    const exp = profile.experience || 'beginner';
-    let sets = plannedSets || E.DEFAULTS.sets[exp].normal;
-    const rationale = []; const flags = {};
-    const lt = E.loadType(ex);
-    const hist = E.history(sessions, ex.id, excludeSessionId, asOf);
-    const R = { isNew: !hist.length, weight: null, targetReps: lo, reps: [lo, hi], rir, sets, rationale, warmups: [], flags, last: null, incUser, units, timed: !!ex.timed };
+  // Returns { weight, targetReps, plan: [{ w, reps, sec }] per set, change: 'new' | 'up' | 'same' | 'down' | 'back' | 'deload', from, rationale, ... }
+  E.recommend = ({ ex, sessions, profile, readiness, deload, settings, plannedSets, excludeSessionId, date, bodyKg }) => {
+    const asOf = date || E.today(); const exp = profile.experience || 'beginner'; const body = bodyKg || profile.bodyweightKg || null;
+    const lt = E.loadType(ex); const all = E.history(sessions, ex.id, excludeSessionId, asOf); const hist = all.filter((h) => !h.deload); if (!hist.length) hist.push(...all); // a deload week says nothing about strength
+    const [lo, hi] = E.repRangeFor(ex, profile), rir = E.rirFor(ex, profile); const L = loader(ex, profile, all, body, [lo, hi], rir);
+    let n = plannedSets || E.DEFAULTS.sets[exp].normal; const rationale = [], flags = {};
+    const R = { isNew: !hist.length, weight: null, targetReps: lo, reps: [lo, hi], rir, sets: n, plan: [], rationale, warmups: [], flags, last: null, change: 'new', from: null, incUser: L.inc, units: L.units, timed: !!ex.timed };
+    const done = () => { R.sets = n; if (R.plan.length) { while (R.plan.length < n) R.plan.push(Object.assign({}, R.plan[R.plan.length - 1])); R.plan.length = n; } else R.plan = Array.from({ length: n }, () => ({ w: R.weight, reps: ex.timed ? null : R.targetReps, sec: ex.timed ? R.targetSec : null })); return R; };
 
-    if (lt === 'cardio') {
-      const plan = E.cardioPlan(profile);
-      Object.assign(R, { minutes: plan.minutes, intensity: plan.intensity });
-      rationale.push(plan.text);
-      return R;
-    }
-
+    if (lt === 'cardio') { const plan = E.cardioPlan(profile); Object.assign(R, { minutes: plan.minutes, intensity: plan.intensity }); rationale.push(plan.text); return R; }
     if (!hist.length) {
       if (ex.timed) { R.targetSec = lo; rationale.push(`First time: hold for ${lo}s per set with good form; stop the set when form breaks.`); }
-      else if (lt === 'bodyweight') { R.weight = 0; rationale.push(`First time: do as many clean reps as you can, leaving ~${rir} in the tank. The app builds targets from that.`); }
-      else rationale.push(`First time on this exercise. Pick a weight you could lift about ${hi + 3} times, log set 1 with how many reps you had left, and the app calibrates the rest.`);
-      R.sets = sets; return R;
+      else if (lt === 'bodyweight') { R.weight = 0; rationale.push(`First time: do as many clean reps as you can, leaving about ${rir} in the tank. The next sets and sessions build on that.`); }
+      else rationale.push(ex.inverted ? `First time: pick an assistance you could do about ${hi + 3} reps with, then say how many you had left. The app sets the rest.` : `First time: pick a weight you could lift about ${hi + 3} times, do ${lo}–${hi}, then say how many you had left. The app sets the rest.`);
+      return done();
     }
+    const last = hist[hist.length - 1], prev = hist[hist.length - 2]; R.last = last; if (last.approx) flags.approxLast = true;
+    const lastText = 'Last time: ' + (ex.timed ? last.sets.map((t) => t.sec + 's').join(', ') : setsText(ex, last, L.fmt)) + '.';
+    if (ex.timed) return E.recommendHold(R, last, lastText, [lo, hi], n, deload, done);
 
-    const last = hist[hist.length - 1], prev = hist[hist.length - 2];
-    R.last = last;
-    // effort ratings entered from memory are too unreliable to speed progression up or hold it back
-    const approxLast = !!last.approx;
-    if (approxLast) flags.approxLast = true;
-    const topW = Math.max(...last.sets.map((s) => s.w || 0));
-    const top = last.sets.filter((s) => (s.w || 0) >= topW - 0.001);
-    const rirs = top.map((s) => s.rir).filter((v) => v != null);
-    const minRir = rirs.length ? Math.min(...rirs) : null;
-    if (barKg && topW >= barKg - 1e-6) floorKg = barKg;
-    let w = snap(topW);
-
-    if (ex.timed) {
-      const minSec = Math.min(...top.map((s) => s.sec || 0));
-      const maxSec = Math.max(...top.map((s) => s.sec || 0));
-      if (minSec >= hi) { R.targetSec = Math.min(hi + 15, maxSec + 15); R.weight = topW; rationale.push(`Held ${minSec}s+ on every set; try ${R.targetSec}s or add load.`); }
-      else { R.targetSec = Math.min(hi, minSec + 10); R.weight = topW; rationale.push(`Last: ${top.map((s) => s.sec + 's').join(', ')}. Aim ${R.targetSec}s each set.`); }
-      return R;
-    }
-
-    const minReps = Math.min(...top.map((s) => s.reps || 0));
-    const allHitTop = top.every((s) => (s.reps || 0) >= hi);
-    if (ex.inverted) { // assisted machines: the number is assistance, so progress = less weight
-      const incA = E.fromUser(incUser, units);
-      const aStr = `${E.fmtW(topW, units)} assist × ${top.map((s) => s.reps).join(', ')}`;
-      if (allHitTop) { w = Math.max(0, round(topW - incA)); R.targetReps = lo; rationale.push(`Last: ${aStr}. Cleared ${hi} reps, so assistance drops to ${E.fmtW(w, units)}.`); }
-      else if (minReps < lo) { w = round(topW + incA); rationale.push(`Last: ${aStr}. Below ${lo} reps; adding a little assistance.`); }
-      else { R.targetReps = Math.min(hi, minReps + 1); rationale.push(`Last: ${aStr}. Same assistance; aim for ${R.targetReps} reps.`); }
-      R.weight = w; return R;
-    }
-    const lastStr = `${lt === 'bodyweight' && topW === 0 ? 'BW' : E.fmtW(topW, units)} × ${top.map((s) => s.reps).join(', ')}` + (rirs.length ? ` (${rirs.join('/')} left)` : '');
-    const incKg = E.fromUser(incUser, units);
-    const pct = E.isCompound(ex) ? (E.isLower(ex) ? E.DEFAULTS.progressPct.lowerCompound : E.DEFAULTS.progressPct.upperCompound) : E.DEFAULTS.progressPct.isolation;
-
-    // 2-for-2 style rule for non-beginners: top of range must be hit in two consecutive sessions at this load (or sets were clearly easy)
-    const topOf = (hh) => Math.max(...hh.sets.map((s) => s.w || 0));
-    const minRepsAt = (hh, t) => Math.min(...hh.sets.filter((s) => (s.w || 0) >= t - 0.001).map((s) => s.reps || 0));
-    const prevTop = prev ? topOf(prev) : null;
-    const prevAllTop = (() => { if (!prev) return false; if (Math.abs(prevTop - topW) > 0.001) return false; return prev.sets.filter((s) => (s.w || 0) >= prevTop - 0.001).every((s) => (s.reps || 0) >= hi); })();
-    const easy = !approxLast && minRir != null && minRir >= rir + 1;
-    const adaptive = exp === 'adaptive'; const A = E.DEFAULTS.adaptive;
-    const easyBy = minRir == null ? null : minRir - rir; // positive = easier than the target effort
-    // adaptive: a miss right after a load increase within the last 3 sessions means smaller, more cautious steps
-    const recentFailedJump = adaptive && (() => { for (let i = Math.max(1, hist.length - 3); i < hist.length; i++) { const t = topOf(hist[i]); if (t > topOf(hist[i - 1]) + 0.001 && minRepsAt(hist[i], t) < lo) return true; } return false; })();
-    let jumpMult = 1, hold = false, why = '';
-    if (adaptive && allHitTop) {
-      if (approxLast) why = 'you hit the range (that session was logged from memory, so a normal step)';
-      else if (easyBy != null && easyBy >= 2) { jumpMult = A.veryEasyMult; why = `sets were very easy (${minRir} reps left vs a target of ${rir}), so a bigger step`; }
-      else if (easyBy === 1) { jumpMult = A.easyMult; why = `sets were easy (${minRir} reps left vs a target of ${rir}), so a slightly bigger step`; }
-      else if (easyBy != null && easyBy <= A.grindRir) { hold = true; why = `you hit the range but it was a grind (${minRir} reps left)`; }
-      else why = easyBy == null ? 'you hit the range (log reps left and the pace adapts to how hard it felt)' : 'you hit the range at about the target effort';
-      if (recentFailedJump && !hold) { jumpMult = 1; if (!prevAllTop && !(easyBy >= 1)) { hold = true; why = 'you hit the range, but after the recent miss it wants one more clean session first'; } else why += ' (smaller step after the recent miss)'; }
-      flags.pace = hold ? 'hold' : jumpMult > 1 ? 'faster' : 'normal';
-    }
-    const readyToLoad = allHitTop && !hold && (adaptive || exp === 'beginner' || prevAllTop || easy);
-    if (readyToLoad) {
-      if (lt === 'bodyweight' && topW === 0 && !ex.loadable) { R.targetReps = hi + 2; R.reps = [lo, hi + 2]; rationale.push(`Last: ${lastStr}. You cleared ${hi} reps every set, so push for more reps or move to a harder variation.`); }
-      else {
-        const minJump = (E.isCompound(ex) && E.isLower(ex) ? incKg * E.DEFAULTS.lowerMinIncrements : incKg) * jumpMult;
-        w = round(Math.min(topW * (1 + E.DEFAULTS.progressCapPct), Math.max(topW * (1 + pct * jumpMult), topW + minJump)));
-        if (w <= topW) w = round(topW + incKg);
-        R.targetReps = lo;
-        if (adaptive) rationale.push(`Last: ${lastStr}. Adaptive pace: ${why}. Load goes up to ${E.fmtW(w, units)} and reps reset to ${lo}.`);
-        else rationale.push(`Last: ${lastStr}. ${exp === 'beginner' ? 'Every set reached ' + hi : prevAllTop ? 'Top of the range hit two sessions running' : 'Every set reached ' + hi + ' with reps to spare'}, so load goes up to ${E.fmtW(w, units)} and reps reset to ${lo}.`);
-      }
-    } else if (allHitTop) {
-      R.targetReps = hi;
-      if (adaptive) rationale.push(`Last: ${lastStr}. Adaptive pace: ${why}; repeat this weight once more, then it goes up.`);
-      else rationale.push(`Last: ${lastStr}. Every set hit ${hi}; repeat that once more at this weight (two-for-two rule) and the load goes up.`);
-    } else if (minReps < lo) {
-      const prevMin = prev ? minRepsAt(prev, prevTop) : null;
-      if (prev && Math.abs(prevTop - topW) < 0.001 && prevMin < lo) { w = round(topW * 0.9); rationale.push(`Last: ${lastStr}. Below ${lo} reps twice at this weight, so dropping ~10% to ${E.fmtW(w, units)} to rebuild.`); flags.backoff = true; }
-      else if (adaptive && prev && topW > prevTop + 0.001) { w = snap(prevTop); R.targetReps = hi; flags.pace = 'slower'; rationale.push(`Last: ${lastStr}. That jump was too big, so back to ${E.fmtW(w, units)} (which you handled); the next step up will be smaller.`); }
-      else { R.targetReps = lo; rationale.push(`Last: ${lastStr}. Keep ${E.fmtW(w, units)} and aim for ${lo}+ on every set.`); }
-    } else {
-      R.targetReps = Math.min(hi, minReps + 1);
-      if (!approxLast && minRir != null && minRir >= rir + 2) { w = round(topW + incKg); R.targetReps = lo; rationale.push(`Last: ${lastStr}. Sets felt easy (${minRir} reps left), so nudging to ${E.fmtW(w, units)}.`); }
-      else rationale.push(`Last: ${lastStr}. Same weight; aim for ${R.targetReps} reps per set, then load goes up once every set hits ${hi}.`);
-    }
-
-    if (approxLast) rationale.push('Last session was logged from memory, so its effort ratings are treated as approximate.');
-
-    // stall detection: last N sessions at same load without more total reps
-    const N = E.DEFAULTS.stallSessions;
-    if (hist.length >= N) {
-      const recent = hist.slice(-N);
-      const tops = recent.map((h) => Math.max(...h.sets.map((s) => s.w || 0)));
-      const reps = recent.map((h) => h.sets.reduce((a, s) => a + (s.reps || 0), 0));
-      if (tops.every((t) => Math.abs(t - tops[0]) < 0.001) && reps[N - 1] <= reps[0]) { flags.stall = true; rationale.push(`No progress in ${N} sessions. Consider a deload week or swapping to a variation.`); }
-    }
-
-    if (deload) { R.sets = Math.max(1, Math.ceil(sets * E.DEFAULTS.deloadSetFactor)); w = round(w * E.DEFAULTS.deloadLoadFactor); R.rir = Math.max(rir, E.DEFAULTS.deloadRir); rationale.push(`Deload week: ${R.sets} set${R.sets > 1 ? 's' : ''} at ${E.fmtW(w, units)}, leave ${R.rir}+ reps in the tank. Same exercises, lower dose.`); }
-    else if (readiness) {
-      const adj = E.readinessAdjust(readiness);
-      if (adj.loadFactor < 1) { w = round(w * adj.loadFactor); flags.lowReadiness = true; }
-      if (adj.setDelta) R.sets = Math.max(2, sets + adj.setDelta);
-      if (adj.rirDelta) R.rir = rir + adj.rirDelta;
-      adj.notes.forEach((n) => rationale.push(n));
-    }
+    // --- what is due today: load factor from time off, check-in and sport ---
+    const gap = E.daysBetween(last.date, asOf), idle = Math.min(gap, E.daysSinceTrained(ex, sessions, asOf, excludeSessionId)); const layoff = E.layoffFactor(idle), rusty = gap > E.DEFAULTS.layoff.hold; if (layoff < 1) n = Math.max(1, n - 1); let easeF = 1; const notes = [];
+    if (!deload && readiness) { const a = E.readinessAdjust(readiness); easeF *= a.loadFactor; if (a.loadFactor < 1) flags.lowReadiness = true; if (a.setDelta) n = Math.max(2, n + a.setDelta); if (a.rirDelta) R.rir = rir + a.rirDelta; notes.push(...a.notes); }
     if (!deload && E.adjusters.length) {
-      const ctx = { sessions: sessions.filter((s) => !s.date || s.date <= asOf), profile, date: asOf };
-      let lf = 1, sd = 0, rd = 0, any = false;
-      for (const fn of E.adjusters) {
-        let r = null; try { r = fn(ex, ctx); } catch (e) { console.warn('adjuster', e); }
-        if (!r) continue;
-        any = true;
-        if (r.loadFactor != null) lf *= r.loadFactor;
-        if (r.setDelta) sd += r.setDelta;
-        if (r.rirDelta) rd += r.rirDelta;
-        if (r.note) rationale.push(r.note);
-      }
-      if (any) {
-        lf = Math.max(E.ADJUST_MIN_LOAD, lf);
-        if (lf !== 1 && w) { const was = w; w = round(w * lf); if (w !== was) rationale.push(`So today: ${E.fmtW(w, units)} instead of ${E.fmtW(was, units)}.`); }
-        if (sd) R.sets = Math.max(1, R.sets + sd);
-        if (rd) R.rir = R.rir + rd;
-        flags.adjusted = true;
-      }
+      const ctx = { sessions: sessions.filter((s) => !s.date || s.date <= asOf), profile, date: asOf }; let lf = 1;
+      for (const fn of E.adjusters) { let r = null; try { r = fn(ex, ctx); } catch (e) { console.warn('adjuster', e); } if (!r) continue; flags.adjusted = true; if (r.loadFactor != null) lf *= r.loadFactor; if (r.setDelta) n = Math.max(1, n + r.setDelta); if (r.rirDelta) R.rir += r.rirDelta; if (r.note) notes.push(r.note); }
+      easeF *= lf;
+    }
+    easeF = Math.max(E.ADJUST_MIN_LOAD, easeF);
+
+    // --- strength ---
+    let C = E.strength(ex, last, body); const Cp = prev ? E.strength(ex, prev, body) : 0;
+    if (prev && Cp > C && E.daysBetween(prev.date, last.date) <= M.poorDayDays) C = C * M.poorDayWeight + Cp * (1 - M.poorDayWeight);
+    const known = C > 0;
+    const used = [...new Set(last.sets.map((t) => +(t.w || 0).toFixed(6)))].sort((a, b) => (ex.inverted ? a - b : b - a)); // hardest first
+    const mid = (n - 1) >> 1; const fits = (w, margin) => L.reps(C, 0, w) >= lo + margin && L.reps(C, mid, w) >= lo - 1 + margin;
+    // start from the hardest weight of last time; if its first set would land more than a rep under the range, step down until it fits
+    const tidy = (w) => (E.isUserClean(w, L.units) ? w : E.roundLoad(w, L.inc, L.units, L.bar)); // leftovers of kg <-> lb conversion snap to a real weight
+    const top = tidy(used[0]); let base = top; const stop = (e, w) => e === w || (ex.inverted ? E.effective(ex, e, body) <= 1 : e <= 0); const near = (a, b) => Math.abs(a - b) < 1e-3;
+    const topSets = (h) => h.sets.filter((t) => near(tidy(t.w || 0), top)); const could = Math.max(...topSets(last).map((t) => (t.reps || 0) + (last.approx ? M.unknownRir : repsLeft(t, M.unknownRir))));
+    // too heavy: no set got within a rep of the range even at full effort, or two sessions in a row fell short of it without getting stronger
+    const below = E.easierIsBig(L, top) && last.sets.every((t) => near(tidy(t.w || 0), top)) ? 2 : 1; const stuck = prev && topSets(prev).length > 0 && last.sets.every((t) => (t.reps || 0) < lo) && prev.sets.every((t) => (t.reps || 0) < lo) && known && E.strength(ex, last, body) <= Cp * 1.01;
+    if (known && (L.reps(C, 0, top) < lo - below || could < lo - 1 || stuck)) for (let i = 0; i < 60 && (near(base, top) || !fits(base, 0)); i++) { const e = L.easier(base); if (stop(e, base)) break; base = e; }
+    const atBase = last.sets.filter((t) => Math.abs(tidy(t.w || 0) - base) < 1e-3); const topReps = atBase.length && atBase.every((t) => (t.reps || 0) >= hi);
+    const allTop = topReps && base === top; const prevTop = prev ? prev.sets.filter((t) => Math.abs(tidy(t.w || 0) - base) < 1e-3) : []; const twice = allTop && prevTop.length > 0 && prevTop.every((t) => (t.reps || 0) >= hi);
+    const rated = !last.approx && last.sets.every((t) => t.rir != null); const easy = rated && last.sets.every((t) => t.rir >= rir + E.DEFAULTS.maxUp.easyRir);
+
+    // --- up? ---
+    const next = L.harder(base); const cls = !E.isCompound(ex) ? 'isolation' : E.isLower(ex) ? 'lower' : 'upper'; let w = base;
+    // body weight moves earn added load only at the top of the range; adaptive goes up when the numbers fit, or when every set reached the top and the next step is within reach
+    const bare = lt === 'bodyweight' && !base; const ready = bare || exp === 'beginner' ? allTop : exp === 'adaptive' ? true : twice || easy; const big = (c) => L.pct(base, c) > M.bigStep, roomy = (c) => (big(c) ? 0 : 0.25 * (hi - lo)); // land a little inside the range; a big step may land on its bottom
+    const slack = (c) => (allTop && !(big(c) && rated) ? -1 : exp === 'adaptive' ? roomy(c) : 0);
+    if (next != null && !rusty && !deload && easeF === 1 && ready) {
+      if (known) { const cap = E.DEFAULTS.maxUp[cls] * (exp === 'adaptive' ? 1 : 0.5) * (easy ? 2 : 1); for (let c = next, i = 0; c != null && i < 20; c = L.harder(c), i++) { const limit = L.reps(C, 0, w) > hi ? Math.max(cap, 0.10) : cap; if (!fits(c, i ? roomy(c) : slack(c)) || (i && (bare || L.pct(base, c) > limit + 1e-6))) break; w = c; } }
+      else if (allTop && (ex.loadable || lt !== 'bodyweight')) w = next;
+    }
+    const lighter = Math.abs(base - top) > 1e-3;
+    const goal = known && next != null ? Math.ceil(E.repsAt((E.effective(ex, next, body) * E.repFactor(lo + roomy(next) + rir)) / E.effective(ex, base, body)) - rir - 0.3) : null; // first-set reps at which the next weight fits
+    R.from = top; const straight = last.sets.every((t) => Math.abs(tidy(t.w || 0) - base) < 1e-3); const at = L.fmt;
+
+    if (w !== base) { // more weight: reps come from the strength estimate, not from the bottom of the range
+      R.change = 'up'; R.plan = Array.from({ length: n }, (_, j) => ({ w, reps: known ? E.clampReps(L.reps(C, j, w), lo, hi) : lo }));
+      rationale.push(`${lastText} That is good for about ${R.plan[0].reps} at ${at(w)}, so ${ex.inverted ? 'the assistance comes down' : 'the weight goes up'}${easy ? ' (every set was easy)' : ''}.`);
+    } else if (!lighter && !rusty && easeF === 1 && !deload) { // same weight: beat last time, set by set
+      R.change = 'same'; const over = hi + M.maxRepsOverRange; const cap = exp === 'adaptive' || lt === 'bodyweight' ? ((goal != null && goal > hi) || next == null || (lt === 'bodyweight' && !ex.loadable) ? over : hi) : hi; const src = last.sets;
+      const best = Math.max(...src.filter((t) => near(tidy(t.w || 0), base)).map((t) => t.reps + (last.approx ? 1 : repsLeft(t, 1)))) + 1; const bump = (t) => (last.approx || t.rir == null || t.rir >= 1 ? 1 : 0);
+      R.plan = Array.from({ length: n }, (_, j) => ({ w, reps: Math.max(1, known ? Math.min(cap, best, Math.round(L.reps(C, j, w))) : src[j] ? Math.max(src[j].reps, Math.min(cap, src[j].reps + bump(src[j]))) : src[src.length - 1].reps) }));
+      if (straight) { const k = Math.min(n, src.length), before = src.slice(0, k).reduce((a, t) => a + t.reps, 0); for (let g = 0; g < 12 && R.plan.slice(0, k).reduce((a, t) => a + t.reps, 0) <= before; g++) { const j = R.plan.slice(0, k).reduce((m, t, q) => (t.reps < R.plan[m].reps ? q : m), 0); if (R.plan[j].reps >= Math.max(cap, src[0].reps)) break; R.plan[j].reps++; } }
+      const reps = R.plan.map((t) => t.reps); const under = reps[0] < lo;
+      rationale.push(`${lastText} ${straight ? `Same ${ex.inverted ? 'assistance' : lt === 'bodyweight' && !w ? 'exercise' : 'weight'}, a little more: ${list(reps)}.` : `Use ${at(w)} for every set: ${list(reps)}.`}` + (under ? ` Build up to ${lo} from here.` : next != null && goal != null && goal <= reps[0] && reps[0] <= hi ? ` Do that and it goes to ${L.fmt(next)}.` : next != null && goal != null && goal > reps[0] ? (L.pct(base, next) > 0.12 ? ` The next step (${L.fmt(next)}) is ${Math.round(L.pct(base, next) * 100)}% ${ex.inverted ? 'harder' : 'more'}, so reps go up first: around ${Math.min(goal, hi + 12)} on set 1.` : ` At about ${goal} on set 1 it goes to ${L.fmt(next)}.`) : cap === over && reps[0] >= hi && next == null ? ' Past that, move to a harder variation.' : ''));
+    } else {
+      R.change = layoff < 1 ? 'back' : lighter ? 'down' : 'same';
+      if (layoff < 1) { let v = ex.inverted ? w : E.roundLoad(w * layoff, L.inc, L.units, L.bar); if (L.bar && w >= L.bar - 1e-6) v = Math.max(L.bar, v); w = Math.min(w, v); }
+      R.plan = Array.from({ length: n }, (_, j) => { const t = last.sets[Math.min(j, last.sets.length - 1)]; const model = known ? Math.max(1, Math.round(L.reps(C * layoff, j, w))) : t.reps; return { w, reps: rusty && !lighter && layoff === 1 && straight ? t.reps : E.clampReps(model, Math.min(lo, Math.max(1, t.reps)), hi) }; });
+      const ago = `${Math.round(gap / 7)} weeks`;
+      if (lighter && layoff === 1) R.plan.forEach((t) => { t.reps = Math.min(t.reps, Math.round(lo + 0.6 * (hi - lo))); });
+      if (layoff < 1) rationale.push(`${lastText} That was ${ago} ago, so today is about ${Math.round((1 - layoff) * 100)}% lighter with one set fewer: ${w ? at(w) + ' for ' : ''}${list(R.plan.map((t) => t.reps))}. It climbs back fast.`);
+      else if (lighter) rationale.push(`${lastText} ${L.fmt(top)} was too ${ex.inverted ? 'little' : 'heavy'} to reach ${lo} reps, so start at ${L.fmt(w)} for ${list(R.plan.map((t) => t.reps))}.`);
+      else rationale.push(rusty ? `${lastText} That was ${ago} ago, so match it first: ${list(R.plan.map((t) => t.reps))}.` : `${lastText} Same weight today.`);
+    }
+    if (last.approx) rationale.push('Last session was logged from memory, so its effort ratings are left out.');
+
+    // --- stall: three sessions in a row without more strength or more reps ---
+    const N = E.DEFAULTS.stallSessions;
+    if (hist.length > N - 1 && R.change === 'same') {
+      const rec = hist.slice(-N); const k = Math.min(...rec.map((h) => h.sets.length)); const v = known ? rec.map((h) => E.strength(ex, Object.assign({}, h, { sets: h.sets.slice(0, k) }), body)) : rec.map((h) => Math.max(...h.sets.map((t) => t.reps || 0)));
+      if (Math.max(...v.slice(1)) <= v[0] * 1.01 && E.daysBetween(rec[0].date, last.date) >= 7 && E.daysBetween(rec[0].date, asOf) <= 70) { flags.stall = true; rationale.push(`No progress in ${N} sessions. A lighter week, more sleep and food, or a different variation usually gets it moving.`); }
     }
 
-    R.weight = w;
+    if (deload) {
+      n = Math.max(1, Math.ceil(n * E.DEFAULTS.deloadSetFactor)); w = ex.inverted ? w : E.roundLoad(w * E.DEFAULTS.deloadLoadFactor, L.inc, L.units, L.bar); if (L.bar && base >= L.bar - 1e-6) w = Math.max(L.bar, w); R.rir = Math.max(rir, E.DEFAULTS.deloadRir); R.change = 'deload';
+      R.plan = Array.from({ length: n }, () => ({ w, reps: Math.min(hi, Math.max(lo, R.plan[0].reps)) })); rationale.push(`Deload week: ${n} set${n > 1 ? 's' : ''}${w ? ' at ' + L.fmt(w) : ''}, leave ${R.rir}+ reps in the tank. Same exercises, lower dose.`);
+    } else if (easeF < 1) {
+      notes.forEach((t) => rationale.push(t)); let ew = w; if (w && !ex.inverted) { ew = E.roundLoad(w * easeF, L.inc, L.units, L.bar); if (L.bar && w >= L.bar - 1e-6) ew = Math.max(L.bar, ew); if (ew > w) ew = w; }
+      if (ew !== w) { rationale.push(`So today: ${L.fmt(ew)} instead of ${L.fmt(w)}.`); R.plan.forEach((t) => { t.w = ew; }); w = ew; R.change = 'down'; }
+      else { R.plan.forEach((t) => { t.reps = Math.max(1, t.reps - 1); }); rationale.push('The weight stays and each set gets a rep shorter today.'); }
+    } else notes.forEach((t) => rationale.push(t));
+
+    R.weight = w; done(); R.targetReps = R.plan[0].reps;
     if (settings && settings.warmups) R.warmups = E.warmups(ex, w, profile, { first: settings.firstCompound !== false, targetReps: R.targetReps });
     return R;
   };
+  E.clampReps = (r, lo, hi) => Math.min(hi, Math.max(lo, Math.round(r)));
+  // timed holds: a few seconds more on every set that went the distance
+  E.recommendHold = (R, last, lastText, [lo, hi], n, deload, done) => {
+    R.weight = last.sets[0].w || null; R.change = 'same'; const cap = hi * 2;
+    R.plan = Array.from({ length: n }, (_, j) => { const t = last.sets[Math.min(j, last.sets.length - 1)]; return { w: t.w || null, reps: null, sec: deload ? Math.max(5, Math.round((t.sec || lo) * 0.7)) : Math.min(Math.max(cap, t.sec || 0), Math.max(lo, (t.sec || 0) + 5)) }; });
+    R.targetSec = R.plan[0].sec; R.rationale.push(deload ? `${lastText} Deload week: shorter holds.` : `${lastText} ${R.targetSec > (last.sets[0].sec || 0) ? 'Add about 5 seconds a set' : 'Hold the same again'}${R.targetSec > hi ? `, or make it harder: past ${hi}s a tougher variation does more than a longer hold` : ''}.`); if (deload) R.change = 'deload'; return done();
+  };
 
-  // After the first logged work set on a new exercise, suggest a load for the remaining sets.
-  E.calibrate = ({ ex, set, targetReps, rir, profile }) => {
-    if (!set || !set.w || !set.reps) return null;
-    const e1 = E.e1rm(set.w, set.reps, set.rir == null ? rir : set.rir);
-    const bar = E.barKg(ex, profile);
-    const w = Math.max(bar && set.w >= bar - 1e-6 ? bar : 0, E.roundLoad(E.weightForReps(e1, targetReps, rir), E.incrementUser(ex, profile), E.units(profile), bar));
-    return { weight: w, e1rm: e1 };
+  // ---------- between sets ----------
+  // Re-plan the sets still to do after set `i` was logged. sets = this exercise's work sets in order; target = { reps: [lo, hi], rir, plan, isNew };
+  // locked(k) keeps sets the lifter typed into. Returns { changes: [{ i, w, reps }], kind: 'lighter' | 'heavier' | 'reps', note } or null when the plan stands.
+  E.replan = ({ ex, sets, i, target, profile, hist, bodyKg, locked }) => {
+    const t = sets[i]; if (!t || !t.reps || ex.timed || !target) return null; const body = bodyKg || profile.bodyweightKg || null; const [lo, hi] = target.reps || E.repRangeFor(ex, profile); const rir = target.rir == null ? E.rirFor(ex, profile) : target.rir;
+    const L = loader(ex, profile, (hist || []).concat([{ sets }]), body, [lo, hi], rir); const load = E.effective(ex, t.w, body); const rest = sets.map((_, k) => k).filter((k) => k > i && !sets[k].done && !(locked && locked(k))); if (!rest.length) return null;
+    const planned = (target.plan || [])[i]; const samePlan = planned && planned.reps && Math.abs((planned.w || 0) - (t.w || 0)) < 1e-3;
+    if (!load) { // body weight unknown: only the reps can move
+      const reps = Math.max(1, t.reps - (repsLeft(t, 1) === 0 ? 1 : 0)); const ch = rest.filter((k) => sets[k].reps !== reps && samePlan && Math.abs(t.reps - planned.reps) > 1).map((k) => ({ i: k, w: sets[k].w, reps })); return ch.length ? { changes: ch, kind: 'reps', note: `Next set: aim for ${reps}.` } : null;
+    }
+    const c = load * E.repFactor(t.reps + repsLeft(t, L.left(i))); // strength shown on this set
+    const off = samePlan ? c / (load * E.repFactor(planned.reps + L.left(i))) - 1 : null; const hitsRange = (k) => E.repsAt((c * Math.pow(1 - M.setFatigue, k - i)) / load) >= lo - M.underRange;
+    if (!target.isNew && samePlan && Math.abs(off) < M.planTolerance && hitsRange(rest[0])) return null;
+    const need = (w, k) => E.repsAt((c * Math.pow(1 - M.setFatigue, k - i)) / E.effective(ex, w, body)); const easySet = t.rir != null && t.rir >= rir + E.DEFAULTS.maxUp.easyRir && t.reps >= lo;
+    let w = t.w || 0, kind = 'reps';
+    if (!hitsRange(rest[0])) { // the bottom of the range is out of reach even going to failure
+      for (let j = 0; j < 40; j++) { const e = L.easier(w); if (e === w || (!ex.inverted && e <= 0) || L.pct(t.w || 0, e) > 0.35) break; w = e; if (need(w, rest[0]) - L.left(rest[0]) >= lo) break; } if (w !== (t.w || 0)) kind = 'lighter';
+    } else if (t.rir != null && (t.w || ex.inverted) && (target.isNew || easySet || (off != null && off >= M.planTolerance && t.reps >= hi))) {
+      const cap = target.isNew ? E.DEFAULTS.maxUp.newExercise : E.DEFAULTS.maxUp.withinSession; for (let v = L.harder(w), j = 0; v != null && j < 40; v = L.harder(v), j++) { if ((j && L.pct(t.w || 0, v) > cap) || need(v, rest[0]) - L.left(rest[0]) < lo + (easySet && !j ? -1 : 0.5)) break; w = v; } if (w !== (t.w || 0)) kind = 'heavier';
+    }
+    const changes = rest.map((k) => ({ i: k, w, reps: E.clampReps(need(w, k) - L.left(k), Math.min(lo, t.reps), Math.max(hi, kind === 'reps' ? Math.min(t.reps, hi + M.maxRepsOverRange) : hi)) })).filter((x) => Math.abs((sets[x.i].w == null ? -1 : sets[x.i].w) - x.w) > 1e-3 || sets[x.i].reps !== x.reps);
+    if (!changes.length) return null; const name = L.fmt(w); const more = rest.length > 1 ? 'the next sets go' : 'the next set goes';
+    return { changes, kind, note: kind === 'lighter' ? `Set ${i + 1} took you to ${t.reps}${repsLeft(t, 1) === 0 ? ' with nothing left' : ''}, so ${more} to ${name} to stay in the ${lo}–${hi} range.` : kind === 'heavier' ? `Set ${i + 1} left room, so ${more} up to ${name}.` : `Next: ${changes.map((x) => x.reps).join(', ')} rep${changes.length === 1 && changes[0].reps === 1 ? '' : 's'}, based on set ${i + 1}.` };
   };
 
   // ---------- warm-ups ----------
@@ -407,30 +428,30 @@
   const SLOT = {
     squat: ['back-squat', 'hack-squat', 'leg-press', 'smith-machine-squat', 'goblet-squat', 'bodyweight-squat'],
     squat2: ['leg-press', 'hack-squat', 'front-squat', 'goblet-squat', 'bodyweight-squat'],
-    hinge: ['conventional-deadlift', 'trap-bar-deadlift', 'romanian-deadlift', 'dumbbell-romanian-deadlift', 'barbell-hip-thrust', 'kettlebell-swing', 'glute-bridge'],
+    hinge: ['conventional-deadlift', 'trap-bar-deadlift', 'romanian-deadlift', 'dumbbell-romanian-deadlift', 'barbell-hip-thrust', 'kettlebell-swing', 'smith-machine-romanian-deadlift', 'glute-bridge'],
     hingeAcc: ['romanian-deadlift', 'dumbbell-romanian-deadlift', 'seated-leg-curl', 'lying-leg-curl', 'back-extension', 'glute-ham-raise', 'cable-pull-through', 'glute-bridge'],
-    lunge: ['bulgarian-split-squat', 'dumbbell-walking-lunge', 'dumbbell-reverse-lunge', 'dumbbell-step-up', 'leg-press', 'bodyweight-lunge', 'bodyweight-squat'],
+    lunge: ['bulgarian-split-squat', 'dumbbell-walking-lunge', 'dumbbell-reverse-lunge', 'dumbbell-step-up', 'barbell-lunge', 'smith-machine-bulgarian-split-squat', 'leg-press', 'bodyweight-lunge', 'bodyweight-squat'],
     hpush: ['bench-press', 'dumbbell-bench-press', 'machine-chest-press', 'smith-machine-bench-press', 'dumbbell-floor-press', 'push-up'],
-    hpush2: ['incline-dumbbell-press', 'incline-bench-press', 'machine-incline-chest-press', 'smith-machine-incline-press', 'machine-chest-press', 'push-up'],
+    hpush2: ['incline-dumbbell-press', 'incline-bench-press', 'machine-incline-chest-press', 'smith-machine-incline-press', 'machine-chest-press', 'decline-push-up', 'push-up'],
     vpush: ['overhead-press', 'seated-dumbbell-shoulder-press', 'machine-shoulder-press', 'arnold-press', 'landmine-press', 'incline-dumbbell-press', 'push-up'],
     vpush2: ['seated-dumbbell-shoulder-press', 'machine-shoulder-press', 'arnold-press', 'overhead-press', 'landmine-press', 'push-up'],
     hpull: ['barbell-row', 'chest-supported-dumbbell-row', 'machine-row', 't-bar-row', 'seated-cable-row', 'one-arm-dumbbell-row', 'inverted-row'],
-    hpull2: ['seated-cable-row', 'machine-row', 'chest-supported-dumbbell-row', 't-bar-row', 'one-arm-dumbbell-row', 'inverted-row'],
+    hpull2: ['seated-cable-row', 'machine-row', 'chest-supported-dumbbell-row', 't-bar-row', 'one-arm-dumbbell-row', 'single-arm-cable-row', 'machine-high-row', 'bent-over-dumbbell-row', 'inverted-row'],
     vpull: ['pull-up', 'lat-pulldown', 'close-grip-lat-pulldown', 'assisted-pull-up-machine', 'chin-up', 'straight-arm-pulldown', 'inverted-row'],
-    vpull2: ['lat-pulldown', 'close-grip-lat-pulldown', 'chin-up', 'assisted-pull-up-machine', 'pull-up', 'straight-arm-pulldown', 'inverted-row'],
+    vpull2: ['lat-pulldown', 'close-grip-lat-pulldown', 'machine-lat-pulldown', 'chin-up', 'assisted-pull-up-machine', 'pull-up', 'straight-arm-pulldown', 'inverted-row'],
     legcurl: ['seated-leg-curl', 'lying-leg-curl', 'nordic-hamstring-curl', 'glute-ham-raise', 'dumbbell-romanian-deadlift', 'glute-bridge'],
     legext: ['leg-extension', 'bulgarian-split-squat', 'dumbbell-step-up', 'goblet-squat', 'bodyweight-squat'],
-    sidedelt: ['dumbbell-lateral-raise', 'cable-lateral-raise', 'machine-lateral-raise'],
+    sidedelt: ['dumbbell-lateral-raise', 'cable-lateral-raise', 'machine-lateral-raise', 'upright-row'],
     reardelt: ['face-pull', 'reverse-pec-deck', 'cable-rear-delt-fly', 'bent-over-rear-delt-fly', 'chest-supported-dumbbell-row'],
     chestiso: ['pec-deck', 'cable-crossover', 'incline-dumbbell-fly', 'push-up'],
     biceps: ['dumbbell-biceps-curl', 'barbell-curl', 'ez-bar-curl', 'cable-curl', 'hammer-curl', 'chin-up'],
-    biceps2: ['hammer-curl', 'incline-dumbbell-curl', 'preacher-curl', 'machine-preacher-curl', 'cable-curl', 'concentration-curl', 'dumbbell-biceps-curl'],
-    triceps: ['cable-triceps-pushdown', 'skull-crusher', 'dumbbell-overhead-triceps-extension', 'machine-triceps-extension', 'dip', 'push-up'],
-    triceps2: ['dumbbell-overhead-triceps-extension', 'cable-overhead-triceps-extension', 'skull-crusher', 'cable-triceps-pushdown', 'dip-machine', 'dip'],
-    calves: ['standing-calf-raise', 'seated-calf-raise', 'leg-press-calf-raise'],
+    biceps2: ['hammer-curl', 'incline-dumbbell-curl', 'preacher-curl', 'machine-preacher-curl', 'cable-hammer-curl', 'cable-curl', 'concentration-curl', 'dumbbell-biceps-curl'],
+    triceps: ['cable-triceps-pushdown', 'skull-crusher', 'dumbbell-overhead-triceps-extension', 'machine-triceps-extension', 'dip', 'diamond-push-up', 'dumbbell-skull-crusher', 'push-up'],
+    triceps2: ['dumbbell-overhead-triceps-extension', 'cable-overhead-triceps-extension', 'skull-crusher', 'cable-triceps-pushdown', 'dip-machine', 'dip', 'diamond-push-up', 'dumbbell-skull-crusher'],
+    calves: ['standing-calf-raise', 'seated-calf-raise', 'leg-press-calf-raise', 'dumbbell-calf-raise'],
     abs: ['cable-crunch', 'ab-crunch-machine', 'hanging-knee-raise', 'hanging-leg-raise', 'ab-wheel-rollout', 'decline-crunch', 'plank', 'reverse-crunch', 'dead-bug'],
     abs2: ['plank', 'dead-bug', 'pallof-press', 'lying-leg-raise', 'reverse-crunch', 'side-plank', 'bird-dog', 'cable-woodchop', 'hanging-knee-raise'],
-    glute: ['barbell-hip-thrust', 'cable-pull-through', 'cable-glute-kickback', 'glute-bridge', 'hip-abduction-machine'],
+    glute: ['barbell-hip-thrust', 'hip-thrust-machine', 'cable-pull-through', 'cable-glute-kickback', 'glute-kickback-machine', 'glute-bridge', 'hip-abduction-machine'],
   };
   // slots = the core of each day; extra = bonus coverage added only when the session length allows
   const TEMPLATES = {
@@ -461,14 +482,14 @@
     ],
   };
   const INJURY_EXCLUDE = {
-    'lower-back': ['conventional-deadlift', 'sumo-deadlift', 'good-morning', 'barbell-row', 't-bar-row', 'romanian-deadlift', 'back-squat', 'front-squat', 'overhead-press', 'push-press', 'ab-wheel-rollout', 'barbell-hip-thrust', 'kettlebell-swing', 'superman'],
-    knees: ['leg-extension', 'dumbbell-walking-lunge', 'bulgarian-split-squat', 'hack-squat', 'dumbbell-step-up', 'dumbbell-reverse-lunge', 'bodyweight-lunge', 'box-jump', 'burpee'],
-    shoulders: ['overhead-press', 'machine-shoulder-press', 'seated-dumbbell-shoulder-press', 'arnold-press', 'push-press', 'behind-the-neck-press', 'dip', 'dip-machine', 'pec-deck', 'incline-bench-press', 'incline-dumbbell-fly', 'dumbbell-pullover', 'cable-crossover'],
-    wrists: ['push-up', 'front-squat', 'dip', 'ab-wheel-rollout', 'burpee', 'dumbbell-floor-press'],
+    'lower-back': ['conventional-deadlift', 'sumo-deadlift', 'good-morning', 'barbell-row', 't-bar-row', 'romanian-deadlift', 'back-squat', 'front-squat', 'overhead-press', 'push-press', 'ab-wheel-rollout', 'barbell-hip-thrust', 'kettlebell-swing', 'superman', 'rack-pull', 'power-clean', 'bent-over-dumbbell-row', 'smith-machine-romanian-deadlift', 'machine-back-extension', 'hip-thrust-machine', 'barbell-lunge', 'dumbbell-side-bend'],
+    knees: ['leg-extension', 'dumbbell-walking-lunge', 'bulgarian-split-squat', 'hack-squat', 'dumbbell-step-up', 'dumbbell-reverse-lunge', 'bodyweight-lunge', 'box-jump', 'burpee', 'barbell-lunge', 'lateral-lunge', 'smith-machine-bulgarian-split-squat', 'pendulum-squat'],
+    shoulders: ['overhead-press', 'machine-shoulder-press', 'seated-dumbbell-shoulder-press', 'arnold-press', 'push-press', 'behind-the-neck-press', 'dip', 'dip-machine', 'pec-deck', 'incline-bench-press', 'incline-dumbbell-fly', 'dumbbell-pullover', 'cable-crossover', 'smith-machine-shoulder-press', 'seated-barbell-shoulder-press', 'upright-row', 'bench-dip', 'assisted-dip-machine', 'dumbbell-fly', 'decline-dumbbell-fly', 'low-to-high-cable-fly', 'machine-pullover', 'decline-push-up'],
+    wrists: ['push-up', 'front-squat', 'dip', 'ab-wheel-rollout', 'burpee', 'dumbbell-floor-press', 'diamond-push-up', 'decline-push-up', 'incline-push-up', 'bench-dip', 'assisted-dip-machine', 'mountain-climber', 'power-clean'],
   };
   E.templateFor = (days) => (days <= 3 ? 'fullbody' : days === 4 ? 'upperlower' : days === 5 ? 'five' : 'ppl');
   // bodyweight moves that need a bar, dip station or wheel; the rest only need a floor
-  E.NEEDS_STATION = ['pull-up', 'chin-up', 'dip', 'inverted-row', 'hanging-knee-raise', 'ab-wheel-rollout', 'hanging-leg-raise', 'decline-crunch', 'box-jump', 'nordic-hamstring-curl', 'copenhagen-plank'];
+  E.NEEDS_STATION = ['pull-up', 'chin-up', 'dip', 'inverted-row', 'hanging-knee-raise', 'ab-wheel-rollout', 'hanging-leg-raise', 'decline-crunch', 'box-jump', 'nordic-hamstring-curl', 'copenhagen-plank', 'bench-dip'];
   E.equipmentOk = (ex, profile) => {
     const eq = profile.equipment || [];
     if (ex.equipment === 'bodyweight' && !E.NEEDS_STATION.includes(ex.id)) return true;
@@ -487,7 +508,7 @@
   // Adapt a program day to today's time and equipment. Returns { exercises, swapped:[{from,to}], dropped:[name], trimmed:boolean }
   E.adaptDay = (dayExercises, profile, opts) => {
     const o = opts || {}; const eqProfile = o.equipment ? Object.assign({}, profile, { equipment: o.equipment }) : profile;
-    const minutes = o.minutes || null; const used = new Set(); const out = []; const swapped = []; const dropped = [];
+    const minutes = o.minutes || null; const used = new Set(dayExercises.filter((x) => { const e = E.ex(x.exId); return e && E.equipmentOk(e, eqProfile); }).map((x) => x.exId)); const out = []; const swapped = []; const dropped = [];
     for (const x of dayExercises) {
       const ex = E.ex(x.exId); if (!ex) continue;
       if (ex.equipment === 'cardio') { if (E.equipmentOk(ex, eqProfile) && !(minutes && minutes < (profile.sessionMinutes || 60))) { out.push(Object.assign({}, x)); used.add(ex.id); } else dropped.push(ex.name); continue; }
@@ -499,7 +520,7 @@
     let trimmed = false;
     if (minutes) {
       const lifts = () => out.filter((x) => !x.minutes);
-      const over = () => E.estimateMinutes(out, profile.settings, profile) > minutes;
+      const over = () => E.estimateMinutes(out, profile.settings, profile, o.pace) > minutes;
       const isIso = (x) => { const e = E.ex(x.exId); return e && !E.isCompound(e); };
       for (let i = out.length - 1; i >= 0 && over(); i--) if (isIso(out[i]) && out[i].sets > 2) { out[i].sets = 2; trimmed = true; }
       while (over() && lifts().length > 3) { const idx = [...out.keys()].reverse().find((i) => isIso(out[i])); if (idx == null) break; dropped.push(E.ex(out[idx].exId).name); out.splice(idx, 1); trimmed = true; }
@@ -521,7 +542,8 @@
     }
     return null;
   };
-  E.estimateMinutes = (dayExercises, settings, profile) => {
+  E.estimateMinutes = (dayExercises, settings, profile, pace) => {
+    if (pace) return Math.round(pace.start + pace.perSet * dayExercises.reduce((a, d) => { const ex = E.ex(d.exId); return a + (ex && ex.equipment !== 'cardio' ? d.sets : 0); }, 0));
     let min = 5; // general warm-up; cardio finishers are counted separately (E.dayCardioMinutes)
     for (const d of dayExercises) { const ex = E.ex(d.exId); if (!ex || ex.equipment === 'cardio') continue; const rest = E.restFor(ex, settings, profile) / 60; min += d.sets * (0.75 + rest) + (E.isCompound(ex) ? 2 : 0.5); }
     return Math.round(min);
@@ -573,23 +595,54 @@
       out.push({ name: t.name, exercises: list });
     }
     const cardio = E.cardioPlan(profile);
-    return { split: key, daysPerWeek: days, days: out, createdAt: new Date().toISOString(), cycleIndex: 0, weekStart: E.weekStart(new Date()), cardio: { sessions: cardio.sessions, minutes: cardio.minutes, intensity: cardio.intensity }, notes: E.programNotes(profile) };
+    return { split: key, daysPerWeek: days, days: out, createdAt: new Date().toISOString(), cycleIndex: 0, weekStart: E.weekStart(new Date()), cardio: { sessions: cardio.sessions, minutes: cardio.minutes, intensity: cardio.intensity } };
   };
-  E.programNotes = (profile) => {
-    const n = [];
-    if ((profile.injuries || []).length) n.push('Because you flagged ' + profile.injuries.join(', ').replace('lower-back', 'lower back') + ', exercises that load that area heavily were left out. Work in a pain-free range and see a physiotherapist for a proper plan.');
-    if (profile.experience === 'beginner') n.push('Beginner block: 2 sets per exercise for the first two weeks, then 3. Add load whenever every set reaches the top of the rep range.');
-    if (profile.experience === 'adaptive') n.push('Adaptive pace: log reps left on your sets so the app can tell easy from hard. Steps get bigger when sets are easy, hold when they grind, and shrink after a miss. Deloads are suggested only when two or more lifts stall.');
-    if (E.LEAN_GOALS.includes(profile.goal)) n.push('Lean-up: every session ends with core work and an optional 15-minute incline walk (lift first, then walk). Skip the walk on days you do a separate cardio session.');
-    return n;
+  // What each muscle group needs today: hard sets in the last 7 days against the weekly target, and days since it was last trained directly.
+  // need 0 = just trained or full, 1 = nothing this week, up to need.max when it has been left out for long. An ordering heuristic, tied to the weekly-sets and frequency evidence.
+  E.muscleNeeds = (sessions, profile, date) => {
+    const asOf = date || E.today(), from = E.addDays(asOf, -6), N = E.DEFAULTS.need; const target = E.DEFAULTS.weeklySetsTarget[(profile && profile.experience) || 'beginner'][0]; const sets = {}, direct = {}, last = {};
+    for (const s of sessions) { if (s.status !== 'done' || s.kind === 'activity' || s.date > asOf) continue;
+      for (const x of s.exercises || []) { const ex = E.ex(x.exId); if (!ex || ex.equipment === 'cardio') continue; const n = (x.sets || []).filter((t) => t.done && t.type !== 'warm').length; if (!n) continue; if (s.date >= from) E.addVolume(sets, ex, n); for (const g of E.groupsOf(ex)) { direct[g] = (direct[g] || 0) + n; if (n >= 2 && (!last[g] || s.date > last[g])) last[g] = s.date; } } }
+    return Object.fromEntries(E.MUSCLE_GROUPS.map((g) => { const days = last[g] ? E.daysBetween(last[g], asOf) : null; const gap = Math.max(0, 1 - (sets[g] || 0) / target); const wait = days == null ? N.max : days < N.restDays ? 0 : Math.min(N.max, days / N.fullDays); return [g, { group: g, sets: +(sets[g] || 0).toFixed(1), target, days, ever: !!direct[g], need: +(gap * wait).toFixed(3) }]; }));
   };
-  // Which program day comes next: rotate through days by the last completed program session.
-  E.nextDayIndex = (program, sessions) => {
-    if (!program || !program.days.length) return 0;
-    const last = sessions.find((s) => s.status === 'done' && s.dayIndex != null && s.programId === program.createdAt);
-    if (!last) return 0;
-    return (last.dayIndex + 1) % program.days.length;
+  // Which program day fills the biggest gaps. Custom sessions count, because only the muscles matter; ties follow the plan's order.
+  E.rankDays = (program, sessions, profile, date) => {
+    if (!program || !program.days.length) return []; const needs = E.muscleNeeds(sessions, profile || {}, date); const prevDay = sessions.find((s) => s.status === 'done' && s.dayIndex != null && s.programId === program.createdAt); const follow = prevDay ? (prevDay.dayIndex + 1) % program.days.length : 0;
+    return program.days.map((d, i) => { let sum = 0, all = 0; for (const x of d.exercises) { const ex = E.ex(x.exId); if (!ex || ex.equipment === 'cardio') continue; const g = E.groupsOf(ex); if (!g.length) continue; const w = x.sets * (g.every((q) => q === 'core') ? 0.3 : 1); sum += w * (g.reduce((a, q) => a + (needs[q] ? needs[q].need : 0), 0) / g.length); all += w; } return { index: i, name: d.name, score: (all ? sum / all : 0) + (i === follow ? 0.03 : 0) }; }).sort((a, b) => b.score - a.score);
   };
+  E.nextDayIndex = (program, sessions, profile, date) => { const r = E.rankDays(program, sessions, profile, date); return r.length ? r[0].index : 0; };
+  // The owner's own pace: minutes before the first set and minutes per set, from sessions logged live; null until there are three
+  E.pace = (sessions) => {
+    const med = (a) => { const v = a.slice().sort((x, y) => x - y), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; }; const start = [], per = [];
+    for (const s of sessions.filter((q) => q.status === 'done' && q.kind !== 'activity' && !q.backdated && q.startedAt).slice(0, 12)) { const ts = (s.exercises || []).flatMap((x) => (x.exId === 'hollow-hold' ? [] : (x.sets || []).filter((t) => t.done && t.ts).map((t) => +new Date(t.ts)))).sort((a, b) => a - b); if (ts.length < 6) continue; const a = (ts[0] - new Date(s.startedAt)) / 60000, b = (ts[ts.length - 1] - ts[0]) / 60000 / (ts.length - 1); if (a >= 0 && a < 45 && b > 0.5 && b < 12) { start.push(a); per.push(b); } }
+    return per.length >= 3 ? { start: med(start), perSet: med(per) } : null;
+  };
+  // Sessions a week over the last four full weeks, and the weekly goal that follows from it (never more than the plan, never under 2)
+  E.weeklyRate = (sessions, date) => { const wk = E.weekStart(E.parse(date || E.today())), from = E.addDays(wk, -28); const done = sessions.filter((s) => s.status === 'done' && s.kind !== 'activity'); const first = done.reduce((a, s) => (s.date < a ? s.date : a), '9999'); const weeks = Math.min(4, Math.max(0, Math.floor(E.daysBetween(E.weekStart(E.parse(first === '9999' ? wk : first)), wk) / 7))); if (weeks < 2) return null; return done.filter((s) => s.date >= from && s.date < wk).length / weeks; };
+  E.weeklyGoal = (profile, sessions, date) => { if (profile.weeklyGoal) return profile.weeklyGoal; const plan = Math.max(1, (profile.program && profile.program.daysPerWeek) || profile.daysPerWeek || 3); const r = E.weeklyRate(sessions, date); return r == null ? plan : Math.min(plan, Math.max(2, Math.ceil(r))); };
+  // A split made for more days than the owner really trains leaves muscles waiting too long: suggest one that fits
+  E.planMismatch = (profile, sessions, date) => { const r = E.weeklyRate(sessions, date), plan = profile.program && profile.program.daysPerWeek; return r != null && plan && plan - r >= 1.5 ? { rate: +r.toFixed(1), plan, better: Math.max(2, Math.min(plan - 1, Math.ceil(r))) } : null; };
+  // A starting weight for an exercise never done: the closest lift with the same equipment, 10% lighter. A guess that set 1 corrects.
+  E.startHint = (ex, sessions, profile) => {
+    if (!ex || ex.timed || ex.inverted || ['bodyweight', 'cardio'].includes(E.loadType(ex))) return null; const g = E.groupsOf(ex);
+    const same = (e) => e.id !== ex.id && E.loadType(e) === E.loadType(ex) && !!e.fixedBar === !!ex.fixedBar && !!e.unilateral === !!ex.unilateral && (ex.movement === 'isolation' ? e.movement === 'isolation' && (e.primary || [])[0] === (ex.primary || [])[0] : e.movement === ex.movement) && E.groupsOf(e).some((q) => g.includes(q)); let best = null;
+    for (const s of sessions) { if (s.status !== 'done') continue; for (const x of s.exercises || []) { const e = E.ex(x.exId); if (!e || !same(e) || !(x.sets || []).some((t) => t.done && t.w && t.type !== 'warm')) continue; if (!best || s.date > best.date) best = { e, date: s.date }; } }
+    if (!best) return null; const h = E.history(sessions, best.e.id); const [lo] = E.repRangeFor(ex, profile); const w = E.weightForReps(E.strength(best.e, h[h.length - 1]) * 0.9, lo + 2, E.rirFor(ex, profile)); const bar = E.barKg(ex, profile); const v = Math.max(bar, E.roundLoad(w, E.incrementUser(ex, profile), E.units(profile), bar)); return v > 0 ? { w: v, reps: lo + 2, from: best.e.name } : null;
+  };
+  // Names for sessions put together by hand: the two muscle areas with the most sets, in a fixed order
+  const AREAS = ['Chest', 'Back', 'Shoulders', 'Legs', 'Biceps', 'Triceps', 'Forearms', 'Abs']; const AREA = { chest: 'Chest', back: 'Back', shoulders: 'Shoulders', quads: 'Legs', hamstrings: 'Legs', glutes: 'Legs', calves: 'Legs', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms', core: 'Abs' };
+  E.GENERIC_NAMES = ['Custom session', 'Custom'];
+  E.sessionName = (s) => {
+    if (!s || !E.GENERIC_NAMES.includes(s.dayName)) return (s && s.dayName) || 'Workout'; const n = {}; let only = null;
+    for (const x of s.exercises || []) { const ex = E.ex(x.exId); if (!ex) continue; if (ex.equipment === 'cardio') { only = only || ex.name; continue; } if (/^From /.test(x.note || '')) continue; const a = AREA[GROUP[(ex.primary || [])[0]]]; const k = (x.sets || []).filter((t) => t.type !== 'warm' && (t.done || s.status === 'active')).length; if (a && k) n[a] = (n[a] || 0) + k; }
+    const top = Object.keys(n).sort((a, b) => n[b] - n[a] || AREAS.indexOf(a) - AREAS.indexOf(b)).slice(0, 2).sort((a, b) => AREAS.indexOf(a) - AREAS.indexOf(b)); return top.length ? top.map((a, i) => (i ? a.toLowerCase() : a)).join(' & ') : only || (s.status === 'active' ? 'New workout' : 'Workout');
+  };
+  // Hard sets per muscle group in one session (fractional), for colouring the body
+  E.sessionGroups = (s) => { const v = {}; for (const x of (s && s.exercises) || []) { const ex = E.ex(x.exId); if (!ex || ex.equipment === 'cardio' || /^From /.test(x.note || '')) continue; const n = (x.sets || []).filter((t) => t.done && t.type !== 'warm').length; if (n) E.addVolume(v, ex, n); } return v; };
+  // Exercises the owner has done, most recent first: [{ ex, date, best: { w, reps, sec } }]
+  E.recentExercises = (sessions) => { const seen = new Map(); for (const s of sessions.filter((q) => q.status === 'done').slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (a.startedAt || '') < (b.startedAt || '') ? 1 : -1))) for (const x of s.exercises || []) { if (seen.has(x.exId) || /^From /.test(x.note || '')) continue; const ex = E.ex(x.exId); const sets = (x.sets || []).filter((t) => t.done && t.type !== 'warm'); if (!ex || (!sets.length && !(x.cardio && x.cardio.minutes))) continue; const help = ex.inverted ? -1 : 1; seen.set(x.exId, { ex, date: s.date, minutes: x.cardio ? x.cardio.minutes : null, best: sets.reduce((a, t) => (!a || (t.w || 0) * help > (a.w || 0) * help || ((t.w || 0) === (a.w || 0) && (t.reps || t.sec || 0) > (a.reps || a.sec || 0)) ? t : a), null) }); } return [...seen.values()]; };
+  // How often other exercises were done in the same session as this one: ids, most often first
+  E.goesWith = (exId, sessions) => { const n = {}; for (const s of sessions) { if (s.status !== 'done') continue; const ids = (s.exercises || []).filter((x) => (x.sets || []).some((t) => t.done) && !/^From /.test(x.note || '')).map((x) => x.exId); if (!ids.includes(exId)) continue; ids.forEach((id) => { if (id !== exId) n[id] = (n[id] || 0) + 1; }); } return Object.keys(n).sort((a, b) => n[b] - n[a]); };
   // Weekly muscle-set volume from a program (planned) — primary 1, secondary 0.5
   E.programWeeklySets = (program) => {
     const vol = {}; const days = program.days; const per = program.daysPerWeek / days.length;
@@ -598,11 +651,12 @@
   };
   const GROUP = { chest: 'chest', back: 'back', lats: 'back', 'upper-back': 'back', 'lower-back': 'core', shoulders: 'shoulders', 'front-delts': 'shoulders', 'side-delts': 'shoulders', 'rear-delts': 'shoulders', biceps: 'biceps', triceps: 'triceps', forearms: 'forearms', quads: 'quads', hamstrings: 'hamstrings', glutes: 'glutes', calves: 'calves', abs: 'core', obliques: 'core', 'hip-adductors': 'glutes', 'hip-abductors': 'glutes', 'full-body': null, cardio: null };
   E.MUSCLE_GROUPS = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'core'];
+  E.groupsOf = (ex, kind) => [...new Set((ex[kind || 'primary'] || []).map((m) => GROUP[m]).filter(Boolean))];
   // Fractional sets (Pelland 2025): each muscle group counted once per exercise — primary 1, secondary 0.5
   E.addVolume = (vol, ex, n) => {
     const prim = new Set(); const sec = new Set();
     for (const m of ex.primary || []) { const g = GROUP[m]; if (g) prim.add(g); }
-    for (const m of ex.secondary || []) { const g = GROUP[m]; if (g && !prim.has(g)) sec.add(g); }
+    for (const m of ex.secondary || []) { const g = GROUP[m]; if (g && !prim.has(g) && !(g === 'back' && /push/.test(ex.movement))) sec.add(g); } // stabilising a press is not back work
     prim.forEach((g) => { vol[g] = (vol[g] || 0) + n; });
     sec.forEach((g) => { vol[g] = (vol[g] || 0) + n * 0.5; });
   };
@@ -625,7 +679,7 @@
   // ---------- session stats ----------
   E.sessionTotals = (session) => {
     let sets = 0, volume = 0, cardioMin = 0;
-    for (const x of session.exercises || []) { for (const t of x.sets || []) { if (t.done && t.type !== 'warm') { sets++; volume += (t.w || 0) * (t.reps || 0); } } if (x.cardio && x.cardio.minutes) cardioMin += x.cardio.minutes; }
+    for (const x of session.exercises || []) { for (const t of x.sets || []) { if (t.done && t.type !== 'warm' && !t.routine && !/^From /.test(x.note || '')) { sets++; volume += (t.w || 0) * (t.reps || 0); } } if (x.cardio && x.cardio.minutes) cardioMin += x.cardio.minutes; }
     const dur = session.startedAt && session.endedAt ? Math.round((new Date(session.endedAt) - new Date(session.startedAt)) / 60000) : null;
     return { sets, volume: Math.round(volume), cardioMin, durationMin: dur };
   };
@@ -638,14 +692,14 @@
     if (best > 0 && e1 > best + 0.01) return 'e1rm';
     return null;
   };
-  E.streaks = (sessions, program) => {
+  E.streaks = (sessions, program, goal) => {
     const done = sessions.filter((s) => s.status === 'done' && s.kind !== 'activity');
-    const planned = Math.max(1, (program && program.daysPerWeek) || 3);
+    const planned = goal || Math.max(1, (program && program.daysPerWeek) || 3);
     const weeks = {}; for (const s of done) { const w = E.weekStart(E.parse(s.date)); weeks[w] = (weeks[w] || 0) + 1; }
     let streak = 0; let w = E.weekStart(new Date());
     const thisWeek = weeks[w] || 0;
-    if (thisWeek >= planned) { streak = 1; w = E.addDays(w, -7); } else w = E.addDays(w, -7);
-    while ((weeks[w] || 0) >= planned) { streak++; w = E.addDays(w, -7); }
+    if (thisWeek >= Math.min(2, planned)) { streak = 1; w = E.addDays(w, -7); } else w = E.addDays(w, -7);
+    while ((weeks[w] || 0) >= Math.min(2, planned)) { streak++; w = E.addDays(w, -7); }
     return { weekStreak: streak, thisWeek, planned, total: done.length };
   };
   E.deloadDue = (program, sessions, profile) => {
@@ -655,6 +709,7 @@
     const weeks = E.weeksBetween(program.weekStart, E.today());
     const exp = (profile && profile.experience) || 'beginner';
     if (exp === 'adaptive') { // reactive: two or more lifts flagged as stalled in the last two weeks
+      if (program.lastDeloadWeek && E.daysBetween(program.lastDeloadWeek, E.today()) < 28) return false;
       const since = E.addDays(E.today(), -E.DEFAULTS.adaptive.lookbackDays); const stalled = new Set();
       for (const s of sessions) { if (s.status !== 'done' || s.date < since) continue; for (const x of s.exercises || []) if (x.target && x.target.flags && x.target.flags.stall) stalled.add(x.exId); }
       return stalled.size >= E.DEFAULTS.adaptive.stallExercisesForDeload && program.lastDeloadWeek !== E.weekStart(new Date());

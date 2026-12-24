@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mani Gym</title>
   <meta name="description" content="Personal workout log, program and progress tracker.">
-  <meta name="theme-color" content="#F1F2EF" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0d0f12">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,62 +14,58 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&display=swap">
-  <link rel="stylesheet" href="css/app.css">
+  <link rel="preload" href="fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- ?v=13: phones still running the service worker of v12 answer known addresses from their old copy; a new address makes sure old and new files never mix -->
+  <link rel="stylesheet" href="css/app.css?v=13">
+  <link rel="stylesheet" href="css/today.css?v=13">
+  <link rel="stylesheet" href="css/workout.css?v=13">
+  <link rel="stylesheet" href="css/library.css?v=13">
+  <link rel="stylesheet" href="css/progress.css?v=13">
+  <link rel="stylesheet" href="css/more.css?v=13">
 </head>
-<body>
-  <div id="root" class="app" aria-live="polite">
-    <div class="auth" id="boot"><div class="eyebrow">Loading</div></div>
-  </div>
+<body class="bare">
+  <main id="root" class="app"><div class="auth wait"><img class="logo" src="icons/icon-192.png" alt="Loading"></div></main>
 
-  <header class="navbar" id="navbar"><div class="scrim"></div><div class="bar"><div class="slot" id="nav-left"></div><div class="title" id="nav-title" aria-hidden="true"></div></div></header>
-
-  <nav class="tabbar hidden" id="tabbar" aria-label="Main">
-    <div class="inner" id="tabs">
-      <span class="tab-pill" aria-hidden="true"></span>
-      <button class="tab" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l3-7 4 14 3-7h5"/></svg>Today</button>
-      <button class="tab" data-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
-      <button class="tab" data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-5 3 3 5-7"/></svg>Progress</button>
-      <button class="tab" data-tab="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></svg>Library</button>
-      <button class="tab" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
-    </div>
+  <div class="topfade" aria-hidden="true"></div>
+  <div class="barfade" aria-hidden="true"></div>
+  <button class="resume hidden" id="resume" data-action="resume-workout"></button>
+  <nav class="tabbar" id="tabbar" aria-label="Main">
+    <span class="tab-pill" aria-hidden="true"></span>
+    <button class="tab" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l3-7 4 14 3-7h5"/></svg>Today</button>
+    <button class="tab" data-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM8 3v4M16 3v4M4 10h16"/></svg>History</button>
+    <button class="tab" data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM6 9.5h12M12 9.5V15l-3 6M12 15l3 6"/></svg>Progress</button>
+    <button class="tab" data-tab="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></svg>Exercises</button>
   </nav>
-  <div class="tabfade"></div>
 
-  <div class="timerbar" id="timerbar" role="timer">
-    <div class="track"><i id="timer-track"></i></div>
-    <div><div class="time" id="timer-time">0:00</div><div class="lbl" id="timer-lbl">Rest</div></div>
-    <div class="row" style="margin-left:auto">
-      <button class="btn" id="timer-minus" aria-label="30 seconds less">−30</button>
-      <button class="btn" id="timer-plus" aria-label="30 seconds more">+30</button>
-      <button class="btn" id="timer-skip">Skip</button>
-    </div>
-  </div>
-
-  <dialog class="sheet" id="sheet"><div class="grab-zone" id="sheet-grab"><i class="grab"></i></div><div id="sheet-body" tabindex="-1" autofocus></div></dialog>
+  <div class="vv-probe" id="vv-probe" aria-hidden="true"></div>
+  <dialog class="page" id="page"><div id="page-body" tabindex="-1" autofocus></div></dialog>
+  <dialog class="sheet" id="sheet"><div class="grab-zone" id="sheet-grab"><i class="grab"></i></div><div class="body" id="sheet-body" tabindex="-1" autofocus></div></dialog>
+  <dialog class="ask" id="ask"></dialog>
   <div class="toast" id="toast" role="status" popover="manual"></div>
 
-  <script src="vendor/firebase-app-compat.js"></script>
-  <script src="vendor/firebase-auth-compat.js"></script>
-  <script src="vendor/firebase-firestore-compat.js"></script>
-  <script src="vendor/chart.umd.js"></script>
-  <script src="js/config.js"></script>
-  <script src="js/data/exercises.js"></script>
-  <script src="js/data/evidence.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/charts.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/screens-today.js"></script>
-  <script src="js/screens-workout.js"></script>
-  <script src="js/screens-progress.js"></script>
-  <script src="js/screens-library.js"></script>
-  <script src="js/screens-more.js"></script>
-  <script src="js/data/activities.js"></script>
-  <script src="js/activities.js"></script>
-  <script src="js/routines.js"></script>
+  <script src="vendor/firebase-app-compat.js?v=13"></script>
+  <script src="vendor/firebase-auth-compat.js?v=13"></script>
+  <script src="vendor/firebase-firestore-compat.js?v=13"></script>
+  <script src="js/config.js?v=13"></script>
+  <script src="js/data/exercises.js?v=13"></script>
+  <script src="js/data/evidence.js?v=13"></script>
+  <script src="js/data/activities.js?v=13"></script>
+  <script src="js/engine.js?v=13"></script>
+  <script src="js/store.js?v=13"></script>
+  <script src="js/ui.js?v=13"></script>
+  <script src="js/fig.js?v=13"></script>
+  <script src="js/charts.js?v=13"></script>
+  <script src="js/app.js?v=13"></script>
+  <script src="js/session.js?v=13"></script>
+  <script src="js/onboarding.js?v=13"></script>
+  <script src="js/screens-today.js?v=13"></script>
+  <script src="js/screens-workout.js?v=13"></script>
+  <script src="js/screens-library.js?v=13"></script>
+  <script src="js/custom.js?v=13"></script>
+  <script src="js/screens-history.js?v=13"></script>
+  <script src="js/screens-progress.js?v=13"></script>
+  <script src="js/screens-more.js?v=13"></script>
+  <script src="js/activities.js?v=13"></script>
+  <script src="js/routines.js?v=13"></script>
 </body>
 </html>

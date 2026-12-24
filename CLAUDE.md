@@ -15,6 +15,10 @@
 - Comments only where the code is not self-explanatory (a non-obvious rule, a source for a number). No section banners for the sake of it, no restating what a line does.
 - Numbers that drive recommendations (sets, rest, increments, MET values) live in `engine.js` defaults and must trace to a source in `js/data/evidence.js`.
 - Exercise content is edited in `frontend/tools/*.source.json`, then rebuilt with `node tools/build-exercises.js && node tools/check.js`. Never hand-edit `js/data/exercises.js`.
+- Every library exercise has a 3D movement in `public/js/figure/moves/` (format: `tools/figure/MOVES.md`) and a list picture from `tools/build-figures.js`.
+- Styles come from the tokens and components in `css/app.css`; a screen's own file only holds its layout. New files the app loads go into `PRECACHE` in `public/sw.js`.
+- Weights are stored in kg and shown in the owner's unit. Firestore rejects `undefined` and nested arrays.
+- `node tools/check.js` must pass before a deploy.
 - Bump `VERSION` in `public/sw.js` whenever deploying.
 
 ## Secrets

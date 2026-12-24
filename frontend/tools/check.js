@@ -1,4 +1,4 @@
-// Sanity checks after building exercises.js: every id referenced by the engine exists, photos exist, no duplicate ids.
+// Sanity checks before a deploy: ids used by the engine exist, every exercise has its photo, its 3D movement and its list picture, no duplicate ids, and the service worker keeps every file of the app.
 const fs = require('fs'); const path = require('path');
 global.window = {}; require('../public/js/data/exercises.js'); require('../public/js/engine.js');
 const E = window.Engine; const all = window.EXERCISES; const ids = new Set(all.map((e) => e.id));
@@ -26,6 +26,14 @@ for (const e of all) {
 // the seeded warm-up routine logs its hold as this exercise (public/js/routines.js)
 const hold = all.find((e) => e.id === 'hollow-hold'); if (!hold || !hold.timed) { console.log('hollow-hold missing or not timed (used by routines.js)'); bad++; }
 if (ids.size !== all.length) { console.log('duplicate ids'); bad++; }
+// 3D: a movement and a list picture for every exercise
+const PUB = path.join(__dirname, '..', 'public'); const moveIds = new Set(fs.readdirSync(path.join(PUB, 'js/figure/moves')).flatMap((f) => [...fs.readFileSync(path.join(PUB, 'js/figure/moves', f), 'utf8').matchAll(/^  '?([a-z0-9-]+)'?: \{/gm)].map((m) => m[1])));
+for (const e of all) { if (!moveIds.has(e.id)) { console.log('no 3D movement', e.id); bad++; } if (!fs.existsSync(path.join(PUB, 'img/fig', e.id + '.webp'))) { console.log('no list picture (tools/build-figures.js)', e.id); bad++; } }
+// offline: everything the app loads is in the service worker's list, and nothing in the list is missing
+const sw = fs.readFileSync(path.join(PUB, 'sw.js'), 'utf8'); const kept = new Set([...sw.slice(sw.indexOf('PRECACHE'), sw.indexOf('];')).matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]));
+const walk = (d) => fs.readdirSync(path.join(PUB, d), { withFileTypes: true }).flatMap((f) => { const q = d ? d + '/' + f.name : f.name; return f.isDirectory() ? walk(q) : [q]; });
+for (const f of walk('')) if (!/^img\/|LICENSE|OFL|icon\.svg|^sw\.js$|^index\.html$|\.DS_Store/.test(f) && !kept.has(f)) { console.log('not kept offline', f); bad++; }
+for (const f of kept) if (!fs.existsSync(path.join(PUB, f))) { console.log('service worker lists a missing file', f); bad++; }
 const noPhoto = all.filter((e) => !e.img).map((e) => e.id);
 console.log(`exercises: ${all.length}, without photo: ${noPhoto.length} (${noPhoto.join(', ')})`);
 console.log(bad ? `PROBLEMS: ${bad}` : 'all checks passed');

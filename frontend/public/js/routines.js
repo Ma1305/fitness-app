@@ -1,131 +1,101 @@
-/* Routines: fixed sequences (e.g. a warm-up flow) attached to gym sessions, with an optional timed hold logged as core work. */
+/* Routines: fixed sequences such as a warm-up, done at the start of a workout. A hold at the end is logged as an exercise. */
 (function () {
-  const h = UI.h;
-  const R = (App.routines = {});
-  const W = () => App.screens.workout;
+  const h = UI.h; const R = (App.routines = {}); const W = () => App.screens.workout; const S = () => App.live.session;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
 
-  // The owner's own warm-up, in their words. Only written to Firestore once edited or used.
+  // The owner's own warm-up, in his words. Stored only once it is edited or used.
   const SEED = [{
     id: 'pushup-flow', name: 'Push-up flow', rounds: 5, auto: true,
     steps: ['Push-up, touch shoulder', 'Push-up, touch other shoulder', 'Push-up, touch knee', 'Push-up, touch other knee', 'Push-up, touch foot (bring the foot forward)', 'Push-up, touch other foot', 'Push-up, reach foot', 'Push-up, reach other foot', 'Push-up, back up body', 'Push-up and crawl up', 'Squat'],
     after: { name: 'V hold (hollow hold)', sec: 150, exId: 'hollow-hold' },
   }];
-  const clone = (o) => JSON.parse(JSON.stringify(o));
   R.list = () => { const p = App.profile(); return Array.isArray(p.routines) ? p.routines : SEED; };
   R.get = (id) => R.list().find((r) => r.id === id) || null;
   R.save = (list) => { if (Store.profile) Store.profile.routines = list; Store.saveProfile({ routines: list }); };
-  R.persistSeed = () => { const p = App.profile(); if (!Array.isArray(p.routines)) R.save(clone(SEED)); };
-  R.fmtSec = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  R.pushups = (steps) => (steps || []).filter((t) => /push-?\s?up/i.test(t)).length;
-  R.summary = (r) => `${r.rounds} round${r.rounds === 1 ? '' : 's'}${r.after && r.after.sec ? ` + ${R.fmtSec(r.after.sec)} hold` : ''}`;
-  R.attach = (session, r) => {
-    session.routine = { id: r.id, name: r.name, rounds: r.rounds, roundsDone: 0, holdSec: null, done: false, skipped: false, steps: (r.steps || []).slice(), after: r.after ? { name: r.after.name, sec: r.after.sec, exId: r.after.exId || null } : null };
-  };
+  R.persistSeed = () => { if (!Array.isArray(App.profile().routines)) R.save(clone(SEED)); };
+  const rounds = (n) => `${n} round${n === 1 ? '' : 's'}`;
+  R.summary = (r) => `${rounds(r.rounds)}${r.after && r.after.sec ? `, then a ${UI.clock(r.after.sec)} hold` : ''}`;
+  R.attach = (session, r) => { session.routine = { id: r.id, name: r.name, rounds: r.rounds, roundsDone: 0, holdSec: null, done: false, skipped: false, steps: (r.steps || []).slice(), after: r.after ? { name: r.after.name, sec: r.after.sec, exId: r.after.exId || null } : null }; };
 
-  App.sessionHooks.create.push((session, opts) => {
-    const o = opts || {};
-    if (session.kind === 'activity' || o.cardioOnly) return;
-    const r = R.list().find((x) => x.auto);
-    if (r) R.attach(session, r);
-  });
+  // routines the open workout could still use: any while it has none, another one until the first is started
+  R.spare = (s) => (s.routine && (s.routine.done || s.routine.skipped || s.routine.roundsDone || s.routine.holdSec) ? [] : R.list().filter((r) => !s.routine || r.id !== s.routine.id));
 
+  App.sessionHooks.create.push((session, opts) => { if (session.kind === 'activity' || (opts || {}).cardioOnly) return; const r = R.list().find((x) => x.auto); if (r) R.attach(session, r); });
   App.sessionHooks.finish.push((session) => {
-    const r = session.routine; if (!r) return;
-    if (!r.done && !r.skipped && r.roundsDone > 0) r.done = true;
-    if (!r.skipped && r.holdSec > 0 && r.after && r.after.exId && Engine.ex(r.after.exId)) {
-      const ex = Engine.ex(r.after.exId);
-      const set = { type: 'work', w: null, reps: null, sec: r.holdSec, rir: null, done: true, ts: new Date().toISOString() };
-      const have = session.exercises.find((x) => x.exId === ex.id);
-      if (have) have.sets.push(set);
-      else session.exercises.push({ exId: ex.id, name: ex.name, sets: [set], note: `From ${r.name}`, cardio: null, target: null });
-    }
-    if (r.done || r.roundsDone > 0) R.persistSeed();
+    const r = session.routine; if (!r) return; if (!r.done && !r.skipped && r.roundsDone > 0) r.done = true; const ex = r.after && r.after.exId ? Engine.ex(r.after.exId) : null; const from = `From ${r.name}`;
+    // a workout that is opened again and finished twice must not log the hold twice
+    session.exercises = session.exercises.filter((x) => !(ex && x.exId === ex.id && x.note === from)); session.exercises.forEach((x) => { x.sets = (x.sets || []).filter((t) => !t.routine); });
+    if (ex && !r.skipped && r.holdSec > 0) { const set = { type: 'work', w: null, reps: null, sec: r.holdSec, rir: null, done: true, ts: r.at || new Date().toISOString(), routine: true }; const have = session.exercises.find((x) => x.exId === ex.id); if (have) have.sets.push(set); else session.exercises.push({ exId: ex.id, name: ex.name, sets: [set], note: from, cardio: null, target: null }); }
+    if (r.done) R.persistSeed();
   });
 
-  App.workoutBlocks.push((s) => {
-    const r = s.routine;
-    if (!r) {
-      const manual = R.list().filter((x) => !x.auto);
-      return manual.length && !R.list().some((x) => x.auto) ? `<div class="row" style="margin-bottom:10px">${manual.map((x) => `<button class="btn xs ghost" data-action="rt-attach" data-id="${h(x.id)}">${UI.icon('plus')} ${h(x.name)}</button>`).join('')}</div>` : '';
-    }
-    const head = `<div class="card-title"><h3>${h(r.name)}</h3><span class="small muted">${h(R.summary(r))}</span></div>`;
-    if (r.done || r.skipped) {
-      const line = r.skipped ? 'Skipped today' : `${r.roundsDone}/${r.rounds} rounds${r.holdSec ? ` · ${R.fmtSec(r.holdSec)} hold` : ''}`;
-      return `<div class="card">${head}<div class="row between"><span class="small muted">${line}</span><button class="btn xs ghost" data-action="rt-undo">Undo</button></div></div>`;
-    }
-    const per = R.pushups(r.steps);
-    const total = per * (r.roundsDone || r.rounds);
-    const a = r.after;
-    return `<div class="card">${head}
-      ${s.backdated ? `<div class="help" style="margin-bottom:8px">Logging from memory: rough numbers are fine.${r.after ? ' Done counts the planned hold unless you enter other seconds.' : ''}</div>` : ''}
-      <details class="acc"><summary>Steps (${r.steps.length})</summary><ol class="small" style="margin:8px 0 0;padding-left:20px">${r.steps.map((t) => `<li>${h(t)}</li>`).join('')}</ol></details>
-      <div class="row" style="margin:10px 0"><button class="btn sm grow" data-action="rt-round">${UI.icon('check')} ${r.roundsDone >= r.rounds ? `All ${r.rounds} rounds done` : `Round ${r.roundsDone + 1} of ${r.rounds} done`}</button>${r.roundsDone ? '<button class="btn xs ghost" data-action="rt-round-undo" aria-label="Undo a round">−1</button>' : ''}</div>
-      ${a ? `<div class="row" style="margin-bottom:10px"><button class="btn sm ghost" data-action="rt-hold">${UI.icon('timer')} ${h(a.name)} ${R.fmtSec(a.sec)}</button><input class="input num" style="width:96px" inputmode="numeric" data-rt-hold value="${r.holdSec == null ? '' : r.holdSec}" placeholder="sec held" aria-label="Seconds held"></div>` : ''}
-      <div class="help" style="margin-bottom:10px">Warm-up${per ? `: ${total} push-ups (${per} a round)` : ''}, not counted as hard sets.${a && a.exId ? ` The hold is logged as ${h((Engine.ex(a.exId) || a).name)} core work.` : ''}</div>
-      <div class="grid2"><button class="btn primary" data-action="rt-done">Done</button><button class="btn ghost" data-action="rt-skip">Skip today</button></div></div>`;
-  });
-
-  const update = (fn) => { const s = W().session; if (!s || !s.routine) return; fn(s.routine); W().saveNow(); App.render(); };
-  App.actions['rt-round'] = () => update((r) => { r.roundsDone = Math.min(r.rounds, r.roundsDone + 1); });
-  App.actions['rt-round-undo'] = () => update((r) => { r.roundsDone = Math.max(0, r.roundsDone - 1); });
-  App.actions['rt-hold'] = () => { UI.timer.unlock(); update((r) => { if (!r.after) return; if (r.holdSec == null) r.holdSec = r.after.sec; if (!W().session.backdated) UI.timer.start(r.after.sec, r.after.name, `${r.after.name} done`); }); };
-  App.actions['rt-done'] = () => update((r) => { if (!r.roundsDone) r.roundsDone = r.rounds; if (W().session.backdated && r.holdSec == null && r.after) r.holdSec = r.after.sec; r.done = true; r.skipped = false; });
-  App.actions['rt-skip'] = () => update((r) => { r.skipped = true; r.done = false; });
-  App.actions['rt-undo'] = () => update((r) => { r.done = false; r.skipped = false; });
-  App.actions['rt-attach'] = (b) => { const s = W().session; const r = R.get(b.dataset.id); if (!s || !r) return; R.attach(s, r); W().saveNow(); App.render(); };
-  document.addEventListener('input', (e) => {
-    if (!e.target.matches || !e.target.matches('[data-rt-hold]')) return;
-    const s = W() && W().session; if (!s || !s.routine) return;
-    const v = e.target.value.trim(); s.routine.holdSec = v === '' || isNaN(+v) ? null : Math.max(0, Math.round(+v));
-    W().save();
-  });
-
-  // ----- More → Routines -----
-  const view = () => {
-    const list = R.list();
-    const rows = list.map((r) => `<button class="list-item" data-action="rt-edit" data-id="${h(r.id)}"><div class="grow"><div class="title">${h(r.name)}</div><div class="sub">${h(R.summary(r))} · ${r.steps.length} steps${r.auto ? ' · added to every gym session' : ''}</div></div></button>`).join('');
-    return `<p class="small muted">A routine is a fixed sequence you repeat, like a warm-up. Auto-attached routines show at the top of each gym session with a round counter; a hold at the end is logged as core work.</p>
-      ${rows ? `<div class="card flush list">${rows}</div>` : '<div class="empty">No routines yet.</div>'}
-      <button class="btn primary full" data-action="rt-edit">${UI.icon('plus')} New routine</button>`;
+  // ---------- its page in the workout ----------
+  // The figure doing it: the first step that names a floor exercise, else the hold, else someone standing. While the hold clock runs it shows the hold.
+  const looks = new Map();
+  R.figure = (s, hold) => {
+    const r = s.routine, held = r.after && r.after.exId ? Engine.ex(r.after.exId) : null; if (hold && held) return held; const key = [r.name].concat(r.steps || []).join('\n');
+    if (!looks.has(key)) { const floor = window.EXERCISES.filter((e) => e.equipment === 'bodyweight'); let best = null, top = 0; for (const t of (r.steps || []).concat(r.name)) { const q = t.split(/[,(]/)[0]; if (/[a-z]/i.test(q)) floor.forEach((e) => { const v = App.exScore(e, q); if (v > top) { top = v; best = e; } }); if (best) break; } looks.set(key, best); }
+    return looks.get(key) || held || { id: 'none', name: r.name, custom: true, primary: [], secondary: [] };
   };
-  App.moreViews.push({ id: 'routines', title: 'Routines', desc: 'Warm-up flows and other fixed sequences', render: view });
+  const LOTS = 7; // more rounds than this do not fit as circles
+  // The html stays the same while he ticks rounds and changes the seconds; R.fill puts the numbers in, so nothing is replaced under the finger.
+  R.page = (s) => {
+    const r = s.routine, a = r.after; const head = `<div class="rt-head"><h2>${h(r.name)}</h2><p class="cap" id="rt-v-sum"></p></div>`; if (r.done || r.skipped) return `${head}<button class="chip" data-action="rt-undo">${r.skipped ? 'Do it after all' : 'Change it'}</button>${s.exercises.length ? '' : '<p class="cap rt-then">Now add what you want to train.</p>'}`;
+    const stepper = (f, label, less, more) => `<span class="wk-mini" role="group" aria-label="${label}"><button class="wk-key" data-step="-1" data-f="${f}" aria-label="${less}">${UI.icon('minus')}</button><span class="wk-val"><b id="rt-v-${f}"></b></span><button class="wk-key" data-step="1" data-f="${f}" aria-label="${more}">${UI.icon('plus')}</button></span>`;
+    const pips = r.rounds > LOTS ? stepper('rounds', 'Rounds', 'One round less', 'One round more') : `<div class="rt-pips">${Array.from({ length: r.rounds }, (_, i) => `<button data-action="rt-round" data-n="${i + 1}" aria-label="Round ${i + 1}"><span>${i + 1}</span>${UI.icon('check')}</button>`).join('')}</div>`;
+    const holdRow = a ? `<div class="rt-row"><span class="sp"><b>${h(a.name)}</b><span class="cap" id="rt-v-held"></span></span>${stepper('hold', h(a.name), 'Five seconds less', 'Five seconds more')}</div>${s.backdated ? '' : `<button class="btn q" data-action="rt-hold">${UI.icon('timer')} <span id="rt-v-go"></span></button>`}` : '';
+    return `${head}<div class="rt-card"><div class="rt-row${r.rounds > LOTS ? '' : ' wrap'}"><span class="sp"><b>Rounds</b></span><span class="cap" id="rt-v-of"></span>${pips}</div>${holdRow}<ol class="rt-steps">${(r.steps || []).map((t) => `<li>${h(t)}</li>`).join('')}</ol></div>`;
+  };
+  R.fill = (s, hold) => {
+    const r = s.routine, n = r.roundsDone, a = r.after, put = (id, t) => { const el = UI.el(`rt-v-${id}`); if (el && el.textContent !== t) el.textContent = t; };
+    put('sum', r.skipped ? 'Skipped today' : r.done ? `Done: ${rounds(n)}${r.holdSec ? `, ${UI.clock(r.holdSec)} hold` : ''}` : R.summary(r)); put('of', `${n} of ${r.rounds}`); put('rounds', String(n)); if (a) { put('held', r.holdSec ? 'held' : 'goal'); put('hold', UI.clock(r.holdSec || a.sec)); put('go', r.holdSec ? 'Hold again' : 'Start the hold clock'); }
+    UI.qa('.rt-pips button').forEach((b) => { const on = +b.dataset.n <= n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); const go = UI.q('[data-action="rt-hold"]'); if (go) go.disabled = !!hold;
+  };
+  // one step of a plus or minus key; the workout screen repeats it while the key is held down
+  R.step = (f, dir) => {
+    const s = S(), r = s && s.routine; if (!r) return false;
+    if (f === 'rounds') { const n = Math.min(r.rounds, Math.max(0, r.roundsDone + dir)); if (n === r.roundsDone) return false; r.roundsDone = n; }
+    else { const from = r.holdSec || r.after.sec, v = Math.min(3600, Math.max(5, (dir > 0 ? Math.floor(from / 5) + 1 : Math.ceil(from / 5) - 1) * 5)); if (v === from) return false; if (r.holdSec) r.holdSec = v; else r.after.sec = v; }
+    App.live.save(); W().draw(); return true;
+  };
+  // one tap logs the whole warm-up as planned; with some rounds ticked it logs exactly those
+  const partly = (r) => r.roundsDone > 0 && r.roundsDone < r.rounds;
+  R.dock = (s) => { const r = s.routine; return `<div class="wk-main"><button class="btn q" data-action="rt-skip">Skip</button><button class="btn" data-action="rt-done">${partly(r) ? `Done, ${rounds(r.roundsDone)}` : 'All done'}</button></div>`; };
+  R.held = (s, sec) => { if (!s.routine) return; s.routine.holdSec = sec; s.routine.at = new Date().toISOString(); };
 
+  const update = (fn, now) => { const s = S(); if (!s || !s.routine) return; fn(s.routine, s); UI.haptic(); if (now) App.live.now(); else App.live.save(); W().draw(); };
+  App.actions['rt-round'] = (b) => update((r) => { const n = +b.dataset.n; r.roundsDone = n === r.roundsDone ? n - 1 : n; }, true);
+  App.actions['rt-hold'] = () => { const r = S() && S().routine; if (r && r.after) W().hold({ routine: true, sec: r.after.sec }); };
+  const over = (fn) => { const s = S(); if (!s || !s.routine) return; UI.timer.unlock(); if (W().view.hold) UI.timer.stop(); fn(s.routine); UI.haptic(); App.live.now(); W().onward(); };
+  R.asPlanned = (s) => { const r = s.routine; if (!partly(r)) { r.roundsDone = r.rounds; if (r.after && r.holdSec == null) r.holdSec = r.after.sec; } r.done = true; r.skipped = false; r.at = r.at || new Date().toISOString(); };
+  App.actions['rt-done'] = () => over(() => R.asPlanned(S()));
+  App.actions['rt-skip'] = () => over((r) => { r.skipped = true; r.done = false; });
+  App.actions['rt-undo'] = () => update((r) => { r.done = false; r.skipped = false; }, true);
+  App.actions['rt-attach'] = (b) => { const s = S(), r = R.get(b.dataset.id); UI.closeSheet(); if (!s || !r) return; R.attach(s, r); App.live.now(); W().to('warm'); };
+
+  // ---------- the list under More, and the editor ----------
+  App.moreViews.push({
+    id: 'routines', title: 'Routines', desc: 'Your warm-up and other fixed sequences', icon: 'repeat',
+    render: () => { const list = R.list(); return `<p class="cap pad" style="padding-top:16px;padding-bottom:8px">Something you do the same way every time, like a warm-up. It gets its own page at the start of a workout, and a hold at the end is logged as an exercise.</p>${list.length ? `<div class="list">${list.map((r) => `<button class="li plain" data-action="rt-edit" data-id="${h(r.id)}"><span class="sp"><b>${h(r.name)}</b><span class="cap">${h(R.summary(r))}, ${r.steps.length} step${r.steps.length === 1 ? '' : 's'}${r.auto ? '. In every workout' : ''}</span></span>${UI.icon('chev')}</button>`).join('')}</div>` : '<div class="empty"><h2>No routines yet</h2><p>Add your warm-up once and tick it off in one tap.</p></div>'}<div class="pad" style="padding-top:12px"><button class="btn" data-action="rt-edit">${UI.icon('plus')} New routine</button></div>`; },
+  });
   App.actions['rt-edit'] = (b) => {
-    const r = (b.dataset.id && R.get(b.dataset.id)) || { id: '', name: '', rounds: 3, steps: [], after: null, auto: false };
-    const timed = App.allExercises().filter((e) => e.timed);
-    const a = r.after || {};
-    const sel = a.exId || (r.after ? 'other' : '');
+    const r = (b.dataset.id && R.get(b.dataset.id)) || { id: '', name: '', rounds: 3, steps: [], after: null, auto: !R.list().length }; const a = r.after || {}, pick = a.exId || (r.after ? 'other' : ''); const timed = App.allExercises().filter((e) => e.timed);
     UI.sheet(`<h2>${r.id ? 'Edit routine' : 'New routine'}</h2>
-      <div class="field"><label>Name</label><input class="input" id="rt-name" value="${h(r.name)}" placeholder="Warm-up"></div>
-      <div class="field"><label>Rounds</label><input class="input num" id="rt-rounds" inputmode="numeric" value="${r.rounds}"></div>
-      <div class="field"><label>Steps, one per line</label><textarea class="input" id="rt-steps" rows="8" placeholder="Push-up, touch shoulder">${h(r.steps.join('\n'))}</textarea></div>
-      <div class="field"><label>Hold at the end</label><select class="input" id="rt-hold-ex"><option value="" ${sel === '' ? 'selected' : ''}>No hold</option>${timed.map((e) => `<option value="${h(e.id)}" ${sel === e.id ? 'selected' : ''}>${h(e.name)}</option>`).join('')}<option value="other" ${sel === 'other' ? 'selected' : ''}>Other (not tracked as an exercise)</option></select></div>
-      <div class="grid2"><div class="field"><label>Hold name</label><input class="input" id="rt-hold-name" value="${h(a.name || '')}" placeholder="same as exercise"></div><div class="field"><label>Hold seconds</label><input class="input num" id="rt-hold-sec" inputmode="numeric" value="${a.sec || ''}"></div></div>
-      <div class="switch"><div><div class="t">Add to every gym session</div><div class="d">Shows at the top of the workout, including ones logged after the fact.</div></div><button class="toggle ${r.auto ? 'on' : ''}" id="rt-auto" data-action="rt-auto-toggle" aria-pressed="${!!r.auto}"></button></div>
-      <div class="grid2" style="margin-top:12px">${r.id ? `<button class="btn danger" data-action="rt-delete" data-id="${h(r.id)}">Delete</button>` : '<button class="btn ghost" data-action="sheet-close">Cancel</button>'}<button class="btn primary" data-action="rt-save" data-id="${h(r.id)}">Save</button></div>`);
+      <div class="rt-two"><div class="field"><label for="rt-name">Name</label><input class="input" id="rt-name" value="${h(r.name)}" placeholder="Warm-up" maxlength="40" autocomplete="off" enterkeyhint="done"></div><div class="field"><label for="rt-rounds">Rounds</label><input class="input n" id="rt-rounds" inputmode="numeric" value="${r.rounds}" maxlength="2" autocomplete="off"></div></div>
+      <div class="field"><label for="rt-steps">Steps, one on each line</label><textarea class="input" id="rt-steps" rows="6" placeholder="Push-up, touch shoulder">${h(r.steps.join('\n'))}</textarea></div>
+      <div class="rt-two"><div class="field"><label for="rt-ex">Hold at the end</label><select class="input" id="rt-ex"><option value="">No hold</option>${timed.map((e) => `<option value="${h(e.id)}" ${pick === e.id ? 'selected' : ''}>${h(e.name)}</option>`).join('')}<option value="other" ${pick === 'other' ? 'selected' : ''}>Something else, not logged</option></select></div><div class="field${pick ? '' : ' hidden'}" data-hold><label for="rt-sec">Seconds</label><input class="input n" id="rt-sec" inputmode="numeric" value="${a.sec || 60}" maxlength="4" autocomplete="off"></div></div>
+      <div class="field${pick ? '' : ' hidden'}" data-hold><label for="rt-hold-name">What you call the hold</label><input class="input" id="rt-hold-name" value="${h(a.name || '')}" placeholder="Same as the exercise" maxlength="40" autocomplete="off" enterkeyhint="done"></div>
+      <button class="switch" id="rt-auto" role="switch" aria-checked="${!!r.auto}" data-action="rt-auto"><span><b>In every workout</b><span class="cap">Opens first, one tap to tick it off</span></span><i class="toggle"></i></button>
+      <div class="help rt-err" id="rt-err" role="alert"></div><button class="btn" data-action="rt-save" data-id="${h(r.id)}" style="margin-top:8px">Save</button><button class="link center ${r.id ? 'wk-bad' : ''}" data-action="${r.id ? 'rt-delete' : 'sheet-close'}" data-id="${h(r.id)}" style="margin-top:6px">${r.id ? 'Delete routine' : 'Cancel'}</button>`);
+    const body = UI.el('sheet-body'); UI.el('rt-ex').addEventListener('change', (e) => UI.qa('[data-hold]', body).forEach((el) => el.classList.toggle('hidden', !e.target.value)));
+    body.addEventListener('input', () => { if (UI.el('rt-save') || UI.el('rt-name')) UI.el('sheet').dataset.locked = '1'; }, { once: true }); // from now on a stray tap outside does not throw the typing away
   };
-  App.actions['rt-auto-toggle'] = (b) => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
+  App.actions['rt-auto'] = (b) => { UI.haptic(); b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); UI.el('sheet').dataset.locked = '1'; };
   App.actions['rt-save'] = (b) => {
-    const name = UI.el('rt-name').value.trim();
-    const steps = UI.el('rt-steps').value.split('\n').map((t) => t.trim()).filter(Boolean);
-    const rounds = Math.max(1, Math.min(50, Math.round(+UI.el('rt-rounds').value) || 1));
-    if (!name) { UI.toast('Add a name'); return; }
-    if (!steps.length) { UI.toast('Add at least one step'); return; }
-    const exId = UI.el('rt-hold-ex').value; const sec = Math.round(+UI.el('rt-hold-sec').value) || 0;
-    const ex = exId && exId !== 'other' ? Engine.ex(exId) : null;
-    let after = null;
-    if (exId && sec > 0) after = { name: UI.el('rt-hold-name').value.trim() || (ex ? ex.name : 'Hold'), sec, exId: ex ? ex.id : null };
-    else if (exId) { UI.toast('Enter the hold seconds'); return; }
-    const auto = UI.el('rt-auto').classList.contains('on');
-    const list = clone(R.list());
-    const id = b.dataset.id || Store.newId();
-    const doc = { id, name, rounds, steps, after, auto };
-    const i = list.findIndex((x) => x.id === id);
-    if (i >= 0) list[i] = doc; else list.push(doc);
-    R.save(list); UI.closeSheet(); App.render(); UI.toast('Routine saved');
+    const val = (id) => UI.el(id).value.trim(), fail = (id, msg) => { UI.el('rt-err').textContent = msg; UI.el(id).focus({ preventScroll: true }); }; const name = val('rt-name'), steps = val('rt-steps').split('\n').map((t) => t.trim()).filter(Boolean), n = Math.round(UI.num(val('rt-rounds')) || 0), pick = val('rt-ex'), sec = Math.round(UI.num(val('rt-sec')) || 0);
+    if (!name) return fail('rt-name', 'Give it a name.'); if (n < 1 || n > 50) return fail('rt-rounds', 'Rounds must be between 1 and 50.'); if (!steps.length) return fail('rt-steps', 'Add at least one step.'); if (pick && !(sec > 0)) return fail('rt-sec', 'How many seconds is the hold?');
+    const ex = pick && pick !== 'other' ? Engine.ex(pick) : null, auto = UI.el('rt-auto').getAttribute('aria-checked') === 'true'; const doc = { id: b.dataset.id || Store.newId(), name, rounds: n, steps, after: pick ? { name: val('rt-hold-name') || (ex ? ex.name : 'Hold'), sec: Math.min(3600, sec), exId: ex ? ex.id : null } : null, auto };
+    const list = clone(R.list()), i = list.findIndex((x) => x.id === doc.id); if (auto) list.forEach((x) => { x.auto = false; }); if (i >= 0) list[i] = doc; else list.push(doc); R.save(list); UI.haptic(); UI.closeSheet(); App.render();
   };
-  App.actions['rt-delete'] = async (b) => {
-    const id = b.dataset.id; UI.closeSheet();
-    if (await UI.confirm('Delete routine?', 'Past sessions keep what you logged.', 'Delete', true)) { R.save(clone(R.list()).filter((x) => x.id !== id)); App.render(); }
-  };
+  App.actions['rt-delete'] = async (b) => { const id = b.dataset.id; UI.closeSheet(); if (await UI.confirm('Delete this routine?', 'Past workouts keep what you logged.', 'Delete', true)) { R.save(clone(R.list()).filter((x) => x.id !== id)); App.render(); } };
 })();

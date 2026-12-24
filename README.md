@@ -1,6 +1,6 @@
 # Fitness app
 
-Personal workout tracker: generates a program from your profile, recommends loads from your logged sets, logs lifting and cardio, and charts progress. Installable PWA, works offline, syncs through Firebase.
+Personal workout tracker: builds a program from your profile, plans every set from what you logged before, shows each exercise as an animated 3D figure, logs lifting, cardio and sports, and charts progress. Installable on the phone, works offline, syncs through Firebase.
 
 ## Layout
 
@@ -13,17 +13,23 @@ A backend, if one is ever needed, goes in `backend/` beside it.
 ## Frontend
 
 ```
-frontend/public/           what gets deployed
-  js/engine.js             recommendations, progression, program generation, cardio maths
-  js/store.js              auth + Firestore data layer
-  js/screens-*.js          Today, Workout, Progress/History, Library, More
-  js/activities.js         sport logging and the sport-fatigue adjuster for the next lift
-  js/routines.js           warm-up routines attached to gym sessions (round counter, timed hold)
-  js/data/exercises.js     generated exercise library (do not edit by hand)
-  js/data/evidence.js      sources shown under More → Evidence
-  js/data/activities.js    sports: Compendium METs, recovery hours, muscle load, sources
-frontend/tools/            exercise source JSON and the build/check scripts
-frontend/firestore.rules   only the verified owner account can read or write
+frontend/public/            what gets deployed
+  js/engine.js              progression, set planning, program generation, cardio maths
+  js/store.js               auth + Firestore data layer
+  js/session.js             starting, changing, finishing and reopening a workout
+  js/ui.js, css/app.css     sheets, pages, keyboard handling, countdown; design tokens and components
+  js/fig.js                 places the live 3D figure, list pictures, body coloured by muscle
+  js/figure/                the 3D figure: rig, motion, equipment, one file of movements per group
+  js/screens-*.js           Today, Workout, History, Progress, Exercises, More
+  js/onboarding.js          first run and profile editing
+  js/custom.js              your own exercises
+  js/activities.js          sport logging and the sport-fatigue adjuster for the next lift
+  js/routines.js            warm-up routines attached to gym sessions
+  js/data/exercises.js      generated exercise library (do not edit by hand)
+  js/data/evidence.js       sources behind the numbers
+  js/data/activities.js     sports: Compendium METs, recovery hours, muscle load, sources
+frontend/tools/             exercise source files, build and check scripts, 3D tools
+frontend/firestore.rules    only the verified owner account can read or write
 ```
 
 ### Run locally
@@ -43,7 +49,7 @@ cd frontend && firebase emulators:start --only hosting,auth,firestore --project 
 ### Deploy
 
 ```bash
-cd frontend && firebase deploy --only hosting,firestore:rules --project personal-fa1bb
+cd frontend && node tools/check.js && firebase deploy --only hosting,firestore:rules --project personal-fa1bb
 ```
 
 Bump `VERSION` in `public/sw.js` with each deploy so installed phones refresh.
@@ -56,8 +62,12 @@ Technique content lives in `tools/exercises*.source.json`; photo ids and app fla
 cd frontend && node tools/build-exercises.js && node tools/check.js
 ```
 
-Photos come from the public-domain free-exercise-db. See `public/CREDITS.md`.
+Every exercise also needs a 3D movement and a list picture. How to write a movement is in `tools/figure/MOVES.md`; then:
 
-### Adding a sport
+```bash
+cd frontend && node tools/figure/check-moves.mjs && node tools/build-figures.js <exercise-id>
+```
 
-Add a record to `public/js/data/activities.js`: `id`, `name`, `aliases`, one-line `summary`, `variants` (each with `mets` and `code` from the Compendium of Physical Activities, plus `recoveryHours`), `load` keyed by the muscle groups in `Engine.MUSCLE_GROUPS` (0 to 1, zeros omitted), a `loadNote` that says how solid the evidence is, and `sources`. Put the evidence in the "Sports and other activities" section of `evidence.js`. No other code changes are needed; the logging sheet, history and the fatigue adjuster read the data file.
+Pictures in `img/` are cached on phones for a year: raise `V` in `js/fig.js` when existing figure pictures change.
+
+Photos come from the public-domain free-exercise-db, the figure from the CC0 MakeHuman base mesh. See `public/CREDITS.md`.
