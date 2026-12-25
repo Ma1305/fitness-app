@@ -1,6 +1,6 @@
 // node tools/figure/check-moves.mjs [id ...] : automatic checks for every 3D movement (reach, floor, joint ranges, required fields)
-import fs from 'fs'; import path from 'path'; import os from 'os'; import { pathToFileURL } from 'url';
-const PUB = new URL('../../public/', import.meta.url).pathname; const only = process.argv.slice(2);
+import fs from 'fs'; import path from 'path'; import os from 'os'; import { fileURLToPath, pathToFileURL } from 'url';
+const PUB = fileURLToPath(new URL('../../public/', import.meta.url)); const only = process.argv.slice(2);
 // browser modules read by Node: copied to a folder marked as modules, movement files without their equipment, which needs WebGL
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'moves-')); fs.writeFileSync(path.join(TMP, 'package.json'), '{"type":"module"}'); const load = (f) => import(pathToFileURL(path.join(TMP, f)));
 for (const f of ['math.js', 'rig.js', 'motion.js']) fs.copyFileSync(path.join(PUB, 'js/figure', f), path.join(TMP, f));
