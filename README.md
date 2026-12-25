@@ -1,6 +1,6 @@
 # Fitness app
 
-Personal workout tracker: builds a program from your profile, plans every set from what you logged before, shows each exercise as an animated 3D figure, logs lifting, cardio and sports, and charts progress. Installable on the phone, works offline, syncs through Firebase.
+Personal workout tracker: builds a program from your profile, plans every set from what you logged before, fits each day to what you trained lately, shows each exercise as an animated 3D figure, logs lifting, cardio and sports, and charts progress. Installable on the phone, works offline, syncs through Firebase.
 
 ## Layout
 
@@ -17,6 +17,7 @@ frontend/public/            what gets deployed
   js/engine.js              progression, set planning, program generation, cardio maths
   js/store.js               auth + Firestore data layer
   js/session.js             starting, changing, finishing and reopening a workout
+  js/plan.js                a plan day as it is today, and a plan that learns from what you skip and swap
   js/ui.js, css/app.css     sheets, pages, keyboard handling, countdown; design tokens and components
   js/fig.js                 places the live 3D figure, list pictures, body coloured by muscle
   js/figure/                the 3D figure: rig, motion, equipment, one file of movements per group

@@ -39,7 +39,6 @@
     search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
     pencil: '<svg viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8.5 19z"/><path d="M14.5 6.5l3 3"/></svg>',
     note: '<svg viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8.5 9h7M8.5 12.5h4"/></svg>',
-    rotate: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/></svg>',
     trophy: '<svg viewBox="0 0 24 24"><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4.5a3.5 3.5 0 0 0 3.5 4M16 6h3.5A3.5 3.5 0 0 1 16 10M12 14v4M8.5 20h7"/></svg>',
     share: '<svg viewBox="0 0 24 24"><path d="M12 15V4M8 7.5l4-4 4 4M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/></svg>',
   }[name] || '');
@@ -54,11 +53,10 @@
   const topDialog = () => { const s = UI.el('sheet'), p = UI.el('page'); return s.open && (!p.open || s.dataset.overPage) ? s : p.open ? p : document.body; };
   const moveToast = () => { const t = UI.el('toast'), to = topDialog(); if (t.parentNode === to) return; const on = t.classList.contains('show'); popHide(t); to.appendChild(t); if (on) popShow(t); };
   UI.toast = (msg, cls, act) => {
-    const t = UI.el('toast'); t.textContent = msg; popHide(t); moveToast();
+    const t = UI.el('toast'), base = `toast ${cls || ''}${act ? ' act' : ''}`; t.textContent = msg; popHide(t); moveToast();
     if (act) { const b = document.createElement('button'); b.textContent = act.label; b.addEventListener('click', () => { hide(); act.run(); }); t.appendChild(b); }
-    const hide = () => { clearTimeout(toastT); t.className = 'toast'; setTimeout(() => { if (!t.classList.contains('show')) popHide(t); }, 260); };
-    popShow(t); void t.offsetWidth; t.className = 'toast show' + (cls ? ' ' + cls : '') + (act ? ' act' : '');
-    clearTimeout(toastT); toastT = setTimeout(hide, act ? 6000 : cls === 'pr' ? 3200 : 2400);
+    const hide = () => { clearTimeout(toastT); t.className = base; setTimeout(() => { if (!t.classList.contains('show')) popHide(t); }, 260); };
+    t.className = base; popShow(t); void t.offsetWidth; t.className = `${base} show`; clearTimeout(toastT); toastT = setTimeout(hide, act ? 6000 : 2400);
   };
 
   // ---------- sheet, page, question ----------
@@ -67,28 +65,34 @@
   const blurField = () => { const a = document.activeElement; if (a && a.matches && a.matches('input, textarea')) a.blur(); };
   const NO_KEYBOARD = /^(button|checkbox|color|date|datetime-local|file|month|radio|range|reset|submit|time|week)$/;
   UI.typing = (a = document.activeElement) => !!a && !a.readOnly && !a.disabled && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !NO_KEYBOARD.test(a.type)));
-  // The second half of a double tap lands on whatever the first half has just opened, closed or moved there. UI.changed() marks such a moment: for a third of a second a tap in the same spot is swallowed.
-  let changedAt = -1000, tapAt = { x: 0, y: 0 }, spot = tapAt; UI.changed = () => { changedAt = performance.now(); spot = tapAt; };
-  ['pointerdown', 'pointerup', 'click'].forEach((n) => document.addEventListener(n, (e) => {
-    if (e.isTrusted && e.timeStamp - changedAt < 350 && Math.hypot(e.clientX - spot.x, e.clientY - spot.y) < 40) { e.stopPropagation(); if (n === 'click') e.preventDefault(); } else if (n === 'pointerdown') tapAt = { x: e.clientX, y: e.clientY };
+  // The second half of a double tap lands on whatever the first half has just opened, closed or moved there. UI.changed() marks such a moment: a tap that begins in the same spot within a third of a second
+  // is swallowed to its end, however long the finger stays. more: milliseconds on top, for something that glides away.
+  let changedAt = -1000, tapAt = { x: 0, y: 0 }, spot = tapAt, dead = false; UI.changed = (more) => { changedAt = performance.now() + (more || 0); spot = tapAt; };
+  const again = (e) => e.timeStamp - changedAt < 350 && Math.hypot(e.clientX - spot.x, e.clientY - spot.y) < 40;
+  ['pointerdown', 'pointerup', 'mousedown', 'click'].forEach((n) => document.addEventListener(n, (e) => {
+    if (!e.isTrusted || (n === 'click' && !e.detail)) return; // a click without detail is the Enter key, not a finger
+    if (n === 'pointerdown') dead = again(e);
+    if (dead || again(e)) { e.stopPropagation(); if (n === 'click' || n === 'mousedown') e.preventDefault(); } else if (n === 'pointerdown') tapAt = { x: e.clientX, y: e.clientY };
   }, true));
+  // Pages stack in one dialog and there is one sheet, so the sheet lies above all of them or right under those opened from it (page.over). data-over-page tells fig.js and the messages which one is on top.
+  const order = () => { const s = UI.el('sheet'), p = pages[pages.length - 1]; s.dataset.overPage = s.open && p && !p.over ? '1' : ''; };
   let pageY = null; // iOS may scroll the screen behind to show a field in a dialog: put it back when the last one closes
   const lockScroll = () => { const on = UI.el('sheet').open || UI.el('page').open; document.body.style.overflow = on ? 'hidden' : ''; if (on) { if (pageY == null) pageY = window.scrollY; } else if (pageY != null) { if (Math.abs(window.scrollY - pageY) > 1) window.scrollTo(0, pageY); pageY = null; } moveToast(); if (window.Fig) Fig.sync(); };
 
   // Sheet from below. opts: tall = one fixed height while its content changes (search lists), cls = extra class, locked = no closing by tapping outside or dragging, keep = keep the scroll position
-  let sheetClearT = null;
+  let sheetClearT = null, falling = null; // falling: the sheet is sliding out after he let go of it
   UI.sheet = (html, onClose, opts) => {
-    const d = UI.el('sheet'), o = opts || {}; clearTimeout(sheetClearT); const old = UI._onClose; UI._onClose = null; if (d.open && old) old();
+    const d = UI.el('sheet'), o = opts || {}; clearTimeout(sheetClearT); if (falling) { falling.cancel(); falling = null; } const old = UI._onClose; UI._onClose = null; if (d.open && old) old();
     const at = o.keep && UI.q('.sheet-scroll, .body', d) ? UI.q('.sheet-scroll, .body', d).scrollTop : 0;
     UI.el('sheet-body').innerHTML = html; UI._onClose = onClose || null; d.className = 'sheet' + (o.tall ? ' tall' : '') + (o.cls ? ' ' + o.cls : ''); d.dataset.locked = o.locked ? '1' : '';
     const title = UI.q('h2', d); d.setAttribute('aria-label', o.label || (title ? title.textContent : 'Dialog'));
     if (d.open && pages.length && pages[pages.length - 1].over) hide(d); // it lies under that page: bring it to the front
     if (!d.open || !o.keep) UI.changed();
-    d.style.translate = ''; if (!d.open && UI.el('page').open) d.dataset.overPage = '1'; else if (!d.open) d.dataset.overPage = '';
-    show(d); (UI.q('.sheet-scroll', d) || UI.el('sheet-body')).scrollTop = at; lockScroll();
+    d.style.translate = ''; if (!d.open) pages.forEach((p) => { p.over = false; });
+    show(d); order(); (UI.q('.sheet-scroll', d) || UI.el('sheet-body')).scrollTop = at; lockScroll();
   };
   UI.closeSheet = () => {
-    const d = UI.el('sheet'); if (!d.open) return; blurField(); UI.changed(); hide(d);
+    const d = UI.el('sheet'); if (!d.open) return; blurField(); UI.changed(); hide(d); pages.forEach((p) => { p.over = false; }); order();
     // the content stays until the next task so a handler still running can read it, then goes: stale ids must not collide with the next sheet
     clearTimeout(sheetClearT); sheetClearT = setTimeout(() => { if (!d.open) UI.el('sheet-body').innerHTML = ''; }, 0); lockScroll();
     if (UI._onClose) { const f = UI._onClose; UI._onClose = null; f(); }
@@ -96,7 +100,7 @@
   UI.sheetOpen = () => UI.el('sheet').open;
 
   // Full-screen page over everything (exercise detail, one session, finish). Pages stack: closing one shows the one below, at the same scroll position.
-  // draw() returns the html and runs again on UI.repage(). opts: mount(root), onClose, up = slides up instead of in from the right, foot = has a .foot-bar
+  // The one below was only covered, so it does not slide in a second time. draw() returns the html and runs again on UI.repage(). opts: mount(root), onClose, up = slides up instead of in from the right, foot = has a .foot-bar
   const pages = [];
   const drawPage = (anim) => {
     const d = UI.el('page'), p = pages[pages.length - 1], o = p.opts; const body = UI.el('page-body'); d.className = 'page' + (o.up ? ' up' : '') + (o.foot ? ' has-foot' : '') + (o.cls ? ' ' + o.cls : '');
@@ -107,12 +111,12 @@
   UI.page = (draw, opts) => {
     const d = UI.el('page'), sheet = UI.el('sheet'); if (pages.length) pages[pages.length - 1].top = d.scrollTop; blurField();
     const over = sheet.open; if (over && d.open) hide(d); // reopen above the sheet
-    pages.push({ draw, opts: opts || {}, over, top: 0 }); const was = d.open; show(d); drawPage(was); UI.changed(); lockScroll();
+    pages.push({ draw, opts: opts || {}, over, top: 0 }); const was = d.open; show(d); order(); drawPage(was); UI.changed(); lockScroll();
   };
   UI.closePage = () => {
     const d = UI.el('page'), p = pages.pop(); if (!p) return; blurField(); UI.changed();
     const under = pages[pages.length - 1], swap = p.over && !(under && under.over); if (!under || swap) hide(d);
-    if (under) { if (swap) { show(d); const s = UI.el('sheet'); if (s.open) { hide(s); show(s); } } drawPage(); } else UI.el('page-body').innerHTML = '';
+    if (under) { if (swap) { const s = UI.el('sheet'); show(d); if (s.open) { hide(s); show(s); } [d, s].forEach((x) => x.getAnimations({ subtree: true }).forEach((a) => { if (a.effect.target === x) a.finish(); })); } order(); drawPage(); } else { order(); UI.el('page-body').innerHTML = ''; }
     lockScroll(); if (p.opts.onClose) p.opts.onClose();
   };
   UI.closeAll = () => { UI.closeSheet(); while (pages.length) UI.closePage(); };
@@ -147,7 +151,9 @@
     const drop = () => {
       if (!drag) return;
       const speed = drag.dy / Math.max(1, performance.now() - drag.t); const close = !d.dataset.locked && (drag.dy > 120 || (drag.dy > 40 && speed > 0.6));
-      drag = null; d.style.translate = ''; if (close) UI.closeSheet();
+      const y = drag.dy; drag = null; d.style.translate = ''; if (y < 3 || matchMedia('(prefers-reduced-motion: reduce)').matches) { if (close) UI.closeSheet(); return; }
+      if (!close) { d.animate([{ translate: `0 ${y}px` }, { translate: '0 0' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' }); return; }
+      blurField(); const a = (falling = d.animate([{ translate: `0 ${y}px` }, { translate: '0 100%' }], { duration: 180, easing: 'ease-in', fill: 'forwards' })); a.onfinish = () => { if (falling !== a) return; falling = null; UI.closeSheet(); a.cancel(); }; // on down from where his finger left it
     };
     grab.addEventListener('pointerup', drop); grab.addEventListener('pointercancel', drop);
     // pages close like iPhone screens: drag in from the left edge
@@ -165,6 +171,7 @@
     });
     document.addEventListener('touchstart', () => { touchAt = performance.now(); }, { passive: true }); // having a listener also lets :active styles fire on iOS
     document.addEventListener('error', (e) => { if (e.target.matches && e.target.matches('.tile img, .poster')) e.target.style.visibility = 'hidden'; }, true); // no broken-picture sign when a picture is not on the phone yet
+    document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && e.target.matches && e.target.matches('input[enterkeyhint="done"]')) e.target.blur(); }); // the blue key of the keyboard says Done
     const R = document.documentElement;
     window.addEventListener('scroll', () => R.classList.toggle('scrolled', window.scrollY > 8), { passive: true });
 
@@ -203,7 +210,7 @@
         else setTimeout(() => { if (box.open && document.activeElement === document.body) UI.q('[tabindex="-1"]', box).focus({ preventScroll: true }); }, 0); // so the next tap has something to blur
       }, true);
       // with the keyboard up iOS pans the page for any drag the dialog cannot use, overflow hidden or not
-      box.addEventListener('touchmove', (e) => { const s = e.target.closest('.sheet-scroll, .sheet .body, .page'); if (kbd.on && e.touches.length === 1 && e.cancelable && e.target !== document.activeElement && (!s || s.scrollHeight <= s.clientHeight)) e.preventDefault(); }, { passive: false });
+      box.addEventListener('touchmove', (e) => { const s = e.target.closest('.rail, .sheet-scroll, .sheet .body, .page'); if (kbd.on && e.touches.length === 1 && e.cancelable && e.target !== document.activeElement && (!s || (s.matches('.rail') ? s.scrollWidth <= s.clientWidth : s.scrollHeight <= s.clientHeight))) e.preventDefault(); }, { passive: false });
     });
   });
 
@@ -252,7 +259,7 @@
     if (late > 20) { UI.toast(`${T.label.split(' · ')[0]} ended ${late < 90 ? Math.round(late) + ' s' : Math.round(late / 60) + ' min'} ago`); return; } // iOS froze the page meanwhile
     T.beep(); UI.haptic(true); if (msg) UI.toast(msg);
   };
-  T.restore = () => { let v = null; try { v = JSON.parse(localStorage.getItem('rest') || 'null'); } catch (e) { /* ignore */ } if (!v || !v.end || Date.now() - v.end > 36e5) { keep(null); return; } Object.assign(T, v, { active: true, onEnd: null }); clearInterval(T.iv); T.iv = setInterval(T.tick, 250); T.tick(); };
+  T.restore = () => { let v = null; try { v = JSON.parse(localStorage.getItem('rest') || 'null'); } catch (e) { /* ignore */ } if (!v || !v.end || v.label === 'Get ready' || Date.now() - v.end > 36e5) { keep(null); return; } Object.assign(T, v, { active: true, onEnd: null }); clearInterval(T.iv); T.iv = setInterval(T.tick, 250); T.tick(); };
   T.beep = () => {
     try {
       const ctx = T.ctx || (T.ctx = new (window.AudioContext || window.webkitAudioContext)());
@@ -262,17 +269,8 @@
   };
   T.unlock = () => { try { const ctx = T.ctx || (T.ctx = new (window.AudioContext || window.webkitAudioContext)()); if (ctx.state !== 'running') ctx.resume(); } catch (e) { /* ignore */ } };
   // ---------- plates ----------
-  // short text for under a weight: "45 + 5 a side", "empty bar"
-  UI.plateShort = (p) => (!p ? '' : p.belowBar ? `below the ${p.bar} ${p.units} bar` : !p.perSide.length ? 'empty bar' : p.perSide.length > 3 ? `${+p.perSide.reduce((a, x) => a + x, 0).toFixed(2)} a side` : `${p.perSide.join(' + ')} a side`);
-  UI.plateText = (p) => {
-    if (!p) return '';
-    const n = (v) => +v.toFixed(2); const u = p.units;
-    if (p.belowBar) return `${n(p.total)} ${u} is below the ${p.bar} ${u} bar`;
-    if (!p.perSide.length) return `${n(p.total)} ${u} = empty ${p.bar} ${u} bar`;
-    const side = n(p.perSide.reduce((a, x) => a + x, 0));
-    const list = p.perSide.length > 1 ? ` (${p.perSide.join(p.perSide.length > 3 ? '+' : ' + ')})` : '';
-    return `${n(p.total)} ${u} total = ${p.bar} ${u} bar + ${side} ${u} per side${list}` + (p.short ? `, ${p.short} ${u} short` : '');
-  };
+  // short text for under a weight: "45 + 5 a side", "empty bar", and "25 a side, 5 lb short" when his plates cannot make it
+  UI.plateShort = (p) => (!p ? '' : p.belowBar ? `below the ${p.bar} ${p.units} bar` : (!p.perSide.length ? 'empty bar' : p.perSide.length > 3 ? `${+p.perSide.reduce((a, x) => a + x, 0).toFixed(2)} a side` : `${p.perSide.join(' + ')} a side`) + (p.short > 0.01 ? `, ${+(p.short * 2).toFixed(2)} ${p.units} short` : ''));
 
   // ---------- misc ----------
   UI.fmtDate = (ymd, opts) => { try { return Engine.parse(ymd).toLocaleDateString(undefined, opts || { weekday: 'short', month: 'short', day: 'numeric' }); } catch (e) { return ymd; } };
@@ -287,7 +285,5 @@
   UI.equip = (ex) => ({ barbell: ex.fixedBar ? 'Fixed or EZ bar' : 'Barbell', dumbbell: 'Dumbbell', machine: 'Machine', cable: 'Cable', bodyweight: 'Body weight', cardio: 'Cardio' }[ex.equipment] || ex.equipment);
   // reference photos of the start and end position, where the library has them
   UI.photos = (ex) => (ex && ex.img ? `<div class="photos"><img src="img/ex/${ex.img}/0.jpg" alt="${UI.h(ex.name)}, start" loading="lazy"><img src="img/ex/${ex.img}/1.jpg" alt="${UI.h(ex.name)}, end" loading="lazy"></div>` : '');
-  // the colour a token has right now, e.g. UI.color('--ink'); light-dark() only resolves on a real element
-  UI.color = (name) => { let p = UI.el('probe'); if (!p) { p = document.createElement('i'); p.id = 'probe'; p.hidden = true; document.body.appendChild(p); } p.style.color = `var(${name})`; return getComputedStyle(p).color; };
   UI.download = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type || 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000); };
 })();

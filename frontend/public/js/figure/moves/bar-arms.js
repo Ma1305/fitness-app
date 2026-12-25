@@ -63,7 +63,7 @@ export const MOVES = {
   'barbell-row': {
     view: [116, 17], tempo: [1.0, 0.4, 1.7, 0.3], guide: ['elbowL'], barFit: 0.85, fit: [[0.72, 0.10, 0.13]], gear: [{ type: 'barbell', plates: 'medium' }],
     base: { hips: [0, 0.85, -0.32], rot: [68, 0, 0], spine: [-9, 0, 0], neck: [-9, 0, 0], legs: { foot: [0.14, 0, 0], yaw: 10 }, arms: { bar: 0.30, elbow: [0.22, 1, -0.6] } },
-    keys: [{ bar: { p: [0, 0.412, 0.13] }, shrug: [0, 5] }, { bar: { p: [0, 0.81, -0.03] }, shrug: [-6, -16] }],
+    keys: [{ bar: { p: [0, 0.403, 0.13] }, shrug: [0, 5] }, { bar: { p: [0, 0.81, -0.03] }, shrug: [-6, -16] }],
     wrong: { text: 'Back rounds and the torso jerks up', guide: ['spine'], keys: [{ rot: [44, 0, 0], spine: [40, 0, 0], neck: [-22, 0, 0], bar: { p: [0, 0.30, 0.15] }, shrug: [4, 16] }, { hips: [0, 0.89, -0.24], rot: [24, 0, 0], spine: [34, 0, 0], neck: [-18, 0, 0], bar: { p: [0, 0.925, 0.0] }, shrug: [10, 6] }] },
   },
   't-bar-row': {

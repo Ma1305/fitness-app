@@ -64,12 +64,14 @@
     const hint = HINTS.find(([re]) => re.test(t)) || [null, []]; return { load, timed: has(/ (holds?|planks?|hangs?|carry|carries|wall sits?|l sits?) /), hint, primary: hint[1].slice() };
   };
   const pair = (lv, tall) => `<div class="cx-body" style="--h:${tall}px">${['front', 'back'].map((view) => Fig.body(lv, { view, h: tall })).join('')}</div>`;
-  const spoken = () => (N.primary.length ? `${h(UI.muscles(N.primary))}${N.set.muscles ? '' : '. Guessed from the name, tap to change.'}` : 'Tap the muscles. Without them it does not count in your week.');
+  const spoken = () => (N.primary.length ? `${h(UI.muscles(N.primary))}${N.set.muscles ? '' : '. Guessed from the name, tap to change.'}` : 'Tap the muscles it trains, so its sets count toward your week.');
   const twin = (name) => { const t = name.trim(); if (t.length < 3) return null; const e = App.exSearch(App.allExercises(), t)[0]; return e && App.exScore(e, t) >= 2.6 ? e : null; };
   const twinHtml = (name) => { const e = twin(name); return e ? `<button class="cx-twin" data-action="cx-twin" data-ex="${h(e.id)}">${Fig.thumb(e, 's44')}<span class="sp"><span class="cap">Already in the app</span><b class="clip">${h(e.name)}</b></span><span class="cap t-accent">Use it</span></button>` : ''; };
-  // o: { label for the button, onCancel when it is closed without saving, back: a form closed by mistake }
+  // The search field switches capitals off, so a name typed there gets them here, like the names around it: "ez bar press on bench" -> "EZ Bar Press on Bench"
+  const titled = (t) => (t !== t.toLowerCase() ? t : t.replace(/[\p{L}\p{N}'’]+/gu, (w, at) => (/^(ez|rdl|db|bb|kb|trx|ohp)$/.test(w) ? w.toUpperCase() : at && /^(a|and|at|for|in|of|on|or|the|to|with)$/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))));
+  // o: { label for the button, onOpen just before it takes the place of the sheet it came from, onCancel when it is closed without saving, back: a form closed by mistake }
   App.newExerciseSheet = (name, onSaved, o) => {
-    const start = (name || '').trim(), g = guess(start), b = (o || {}).back; N = Object.assign({ primary: g.primary, load: g.load || 'other', timed: g.timed, hint: g.hint, set: {}, note: '' }, b, { onSaved, o: o || {}, saved: false }); const me = N;
+    const b = (o || {}).back, start = b ? name : titled((name || '').trim()), g = guess(start); if (o && o.onOpen) o.onOpen(); N = Object.assign({ primary: g.primary, load: g.load || 'other', timed: g.timed, hint: g.hint, set: {}, note: '' }, b, { onSaved, o: o || {}, saved: false }); const me = N;
     UI.sheet(`<div class="top lb-head cx-head"><h2 class="sp">New exercise</h2><button class="ib" data-action="sheet-close" aria-label="Close">${UI.icon('x')}</button></div>
       <div class="sheet-scroll cx-new"><div class="field"><label for="cx-name">Name</label><input class="input" id="cx-name" maxlength="60" value="${h(start)}" placeholder="Landmine twist" enterkeyhint="done" autocomplete="off" autocapitalize="words"><div class="t-bad cx-err" id="cx-err" role="alert"></div><div id="cx-twin">${twinHtml(start)}</div></div>
         <div class="field"><span class="label">What does it train?</span><div class="cx-stage" id="cx-body">${pair(levels(N.primary), 236)}</div><div class="help" id="cx-say">${spoken()}</div></div>
@@ -77,8 +79,9 @@
         <div class="field"><span class="label">Count</span>${L.glide('cx-track', ['Reps', 'Seconds'], N.timed ? 1 : 0)}</div>
         <div class="field"><label for="cx-note">What is it? You can skip this</label><input class="input" id="cx-note" maxlength="200" value="${h(N.note)}" placeholder="Bar in a corner, turn side to side" enterkeyhint="done" autocomplete="off"></div></div>
       <div class="foot"><button class="btn" data-action="cx-save">${h(N.o.label || 'Save')}</button></div>`, () => {
-        if (N === me) N = null; if (me.saved) return; if (me.o.onCancel) { me.o.onCancel(); return; }
-        const typed = UI.el('cx-name').value.trim(); me.note = UI.el('cx-note').value; if (typed) UI.toast('Not saved', '', { label: 'Go back', run: () => App.newExerciseSheet(typed, onSaved, Object.assign({}, me.o, { back: me })) });
+        if (N === me) N = null; if (me.saved) return; const typed = UI.el('cx-name').value.trim(), from = me.o.onCancel; me.note = UI.el('cx-note').value; if (from) from();
+        // with a sheet to go back to, closing an untouched form is an answer, not a mistake
+        if (from ? b || typed !== start || me.note.trim() || Object.keys(me.set).length : typed) UI.toast('Not saved', '', { label: 'Go back', run: () => App.newExerciseSheet(typed, onSaved, Object.assign({}, me.o, { back: me })) });
       }, { tall: true, cls: 'lb-sheet', label: 'New exercise' });
     const el = UI.el('cx-name'); const done = (e) => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); }; el.addEventListener('keydown', done); UI.el('cx-note').addEventListener('keydown', done);
     el.addEventListener('input', () => { UI.el('cx-err').textContent = ''; UI.el('cx-twin').innerHTML = twinHtml(el.value); Fig.paint(UI.el('cx-twin')); adopt(guess(el.value)); });
@@ -166,7 +169,7 @@
   App.actions['cx-delete'] = async (b) => {
     const id = b.dataset.ex, ex = find(id), live = App.live.session || Store.activeSession(); if (!ex) return; if (live && live.exercises.some((x) => x.exId === id)) { UI.toast('It is in your open workout. Take it out there first.'); return; }
     const n = timesDone(id), prog = App.profile().program, days = ((prog || {}).days || []).filter((d) => d.exercises.some((x) => x.exId === id));
-    const text = [n ? `You did it in ${n} ${n === 1 ? 'workout' : 'workouts'}. Those sets stay in your history but no longer count for any muscle.` : 'You have not done it yet.', days.length ? `It also leaves your program (${h(days.map((d) => d.name).join(', '))}).` : ''].filter(Boolean).join(' ');
+    const text = [n ? `You did it in ${n} ${n === 1 ? 'workout' : 'workouts'}. Those sets stay in your history but no longer count for any muscle.` : 'You have not done it yet.', days.length ? `It also leaves your plan (${h(days.map((d) => d.name).join(', '))}).` : ''].filter(Boolean).join(' ');
     if (!(await UI.confirm(`Delete ${ex.name}?`, text, 'Delete', true))) return;
     const st = front(); if (st && st.id === id) { st.save.patch = {}; UI.closePage(); } if (L.pageOf() === id) UI.closePage();
     saveAll(own().filter((e) => e.id !== id), days.length ? { program: Object.assign({}, prog, { days: prog.days.map((d) => Object.assign({}, d, { exercises: d.exercises.filter((x) => x.exId !== id) })) }) } : null); UI.toast('Deleted');

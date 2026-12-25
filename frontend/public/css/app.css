@@ -23,6 +23,7 @@
   --ink: light-dark(#14161a, #f2efe8);
   --ink-2: light-dark(#4e555e, #adb3bb);
   --ink-3: light-dark(#5f666f, #8d949d);
+  --control: var(--surface-2); /* fields, chips and quiet buttons; in light they are white where they lie directly on the grey page, see .screen */
 
   /* one meaning each: accent = what to do next, heat = muscles worked, good = done, gold = record, bad = delete */
   --accent: #2771d2;
@@ -62,7 +63,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; -webkit-tap-highlight-color: transparent; }
-html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior-y: none; }
 body { min-height: 100dvh; background: var(--bg); color: var(--ink); font: var(--t-text); -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; -webkit-user-select: none; user-select: none; }
 input, textarea, [data-select] { -webkit-user-select: text; user-select: text; }
 h1, h2, h3, h4, b, strong { font-weight: inherit; }
@@ -94,7 +95,7 @@ details > summary { list-style: none; cursor: pointer; } details > summary::-web
 .cap { font: var(--t-cap); color: var(--ink-2); }
 .mini { font: var(--t-mini); letter-spacing: .02em; color: var(--ink-3); }
 .num { font: var(--t-num); font-variant-numeric: tabular-nums; }
-.num small, .u { font: var(--t-cap); color: var(--ink-3); }
+.num small { font: var(--t-cap); color: var(--ink-3); }
 .t-row { font: var(--t-row); }
 .t-good { color: var(--good-ink); } .t-bad { color: var(--bad); } .t-gold { color: var(--gold); } .t-accent { color: var(--accent-ink); }
 .clip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -103,12 +104,13 @@ details > summary { list-style: none; cursor: pointer; } details > summary::-web
 /* ---------- layout ---------- */
 .app { max-width: 640px; margin: 0 auto; min-height: 100dvh; }
 .screen { padding-bottom: calc(var(--under-bar) + 28px); }
+.screen, .page { --control: light-dark(#fff, var(--surface-2)); } .stage, .card, .banner, .sheet, .ask, .wk-dock { --control: var(--surface-2); }
 .has-resume .screen { padding-bottom: calc(var(--under-bar) + 96px); }
 .screen.anim { animation: rise .28s var(--out); } .screen-workout.anim { animation-name: fade; } /* moving it would drag the fixed dock along */
 @keyframes rise { from { opacity: 0; translate: 0 8px; } }
 /* headings between blocks: .sec for a section, .lab for a quiet label above a list */
 .sec { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 24px 16px 10px; }
-.sec > h2 { min-width: 0; overflow-wrap: anywhere; } .sec > button { font: var(--t-cap); color: var(--accent-ink); padding: 10px 0; margin: -10px 0; }
+.sec > h2 { min-width: 0; overflow-wrap: anywhere; } .sec > button { font: var(--t-cap); color: var(--accent-ink); min-height: 44px; margin: -14px 0; position: relative; z-index: 1; }
 .lab { font: 650 13px/17px var(--body); color: var(--ink-3); padding: 16px 16px 6px; }
 /* content that scrolls sideways edge to edge */
 .rail { display: flex; gap: 10px; overflow-x: auto; padding: 0 16px; scroll-padding: 0 16px; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; } .rail::-webkit-scrollbar { display: none; } .rail > * { flex: none; scroll-snap-align: start; }
@@ -124,7 +126,7 @@ details > summary { list-style: none; cursor: pointer; } details > summary::-web
 .hd h1 { flex: 1; min-width: 0; color: inherit; }
 .hd .back { margin-left: -4px; }
 .stage .shade { position: absolute; z-index: 1; inset: auto 0 0; height: 46%; background: linear-gradient(transparent, rgb(13 15 18 / .92)); pointer-events: none; }
-.ib { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; color: inherit; background: var(--surface-2); transition: scale .15s var(--out), background .15s; }
+.ib { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; color: inherit; background: var(--control); transition: scale .15s var(--out), background .15s; }
 .ib.bare { background: none; } .stage .ib { background: var(--glass); } .stage .ib.bare { background: none; }
 .ib:active { scale: .9; }
 
@@ -146,15 +148,16 @@ canvas.bm { display: block; }
 /* .btn is the one main action of a screen; .q quiet, .bad destructive, .sm 44px high and as wide as its text */
 .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; padding: 0 20px; border-radius: 18px; background: var(--accent); color: #fff; font: 650 17px/22px var(--body); text-align: center; transition: scale .15s var(--out), filter .15s; }
 .btn:active { scale: .975; filter: brightness(.94); }
-.btn.q { background: var(--surface-2); color: var(--ink); }
+.btn.q { background: var(--control); color: var(--ink); } .btn.q.t-accent { color: var(--accent-ink); }
 .btn.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
-.btn.good { background: var(--good); color: #fff; }
 .btn.sm { width: auto; min-height: 44px; padding: 0 16px; border-radius: 14px; font: 600 15px/20px var(--body); }
-.btn.split { justify-content: space-between; } .btn.split > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .btn.split > small { flex: none; } .btn.split small { font: var(--t-cap); color: rgb(255 255 255 / .86); }
+.btn.split { justify-content: space-between; } .btn.split > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .btn.split > small { flex: none; } .btn.split small { font: var(--t-cap); color: #fff; }
 .link { font: 600 15px/20px var(--body); color: var(--accent-ink); min-height: 44px; }
+/* everything else that can be tapped answers the finger too; the grey flash of iOS is off */
+:is(.link, .sec > button, .seg button, .switch, button.card, .td-week button, .td-skip, .hs-line, .wk-val, .wk-q button, .ev-head, .mo-ed-main, .pg-hero):active { opacity: .65; }
 /* a pill for a tool or a filter; .on = chosen, .due = the app suggests it */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; flex: none; position: relative; height: 36px; padding: 0 14px; border-radius: 18px; background: var(--surface-2); color: var(--ink-2); font: 600 14px/18px var(--body); white-space: nowrap; transition: scale .15s var(--out); }
+.chip { display: inline-flex; align-items: center; gap: 6px; flex: none; position: relative; height: 36px; padding: 0 14px; border-radius: 18px; background: var(--control); color: var(--ink-2); font: 600 14px/18px var(--body); white-space: nowrap; transition: scale .15s var(--out); }
 .chip::after { content: ""; position: absolute; inset: -4px 0; } .chip:active { scale: .95; } .chip svg { width: 16px; height: 16px; }
 .chip.on { background: var(--ink); color: var(--bg); }
 .chip.due { box-shadow: inset 0 0 0 1.5px var(--accent-ink); color: var(--ink); } .chip.due.on { box-shadow: none; color: var(--bg); }
@@ -178,10 +181,10 @@ canvas.bm { display: block; }
 .li.plain + .li.plain::before { left: 16px; }
 .pick { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--surface-3); display: grid; place-items: center; flex: none; color: transparent; transition: background .15s, scale .25s var(--spring); }
 .pick svg { width: 16px; height: 16px; stroke-width: 3; }
-.on > .pick, .pick.on { background: var(--accent); box-shadow: none; color: #fff; scale: 1.04; }
+.on > .pick { background: var(--accent); box-shadow: none; color: #fff; scale: 1.04; }
 .pill { display: inline-block; padding: 2px 8px; border-radius: 8px; background: var(--surface-2); color: var(--ink-2); font: 650 12px/16px var(--body); }
-.pill.gold { background: color-mix(in srgb, #f5c518 20%, transparent); color: var(--gold); } .pill.good { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good-ink); }
-.banner { display: flex; gap: 12px; align-items: flex-start; margin: 0 16px 12px; padding: 14px 16px; border-radius: 18px; background: var(--surface); } .banner > svg { margin-top: 1px; color: var(--accent-ink); } .banner.warn > svg { color: var(--gold); } .banner.err { background: color-mix(in srgb, var(--bad) 12%, var(--surface)); }
+.pill.gold { background: color-mix(in srgb, #f5c518 20%, transparent); color: var(--gold); }
+.banner { display: flex; gap: 12px; align-items: flex-start; margin: 0 16px 12px; padding: 14px 16px; border-radius: 18px; background: var(--surface); } .banner > svg { margin-top: 1px; color: var(--accent-ink); } .banner.warn > svg { color: var(--gold); }
 .empty { padding: 40px 28px; text-align: center; color: var(--ink-2); } .empty h2 { color: var(--ink); margin-bottom: 6px; }
 .stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; } .stats > * + * { border-left: 1px solid var(--line); padding-left: 14px; } .stats b { display: block; font: var(--t-num); font-variant-numeric: tabular-nums; } .stats span { font: var(--t-cap); color: var(--ink-2); }
 
@@ -189,7 +192,7 @@ canvas.bm { display: block; }
 .field { display: block; margin-bottom: 14px; } .field > label, .field > .label { display: block; font: 600 13px/17px var(--body); color: var(--ink-2); margin-bottom: 6px; }
 .help { font: var(--t-cap); color: var(--ink-3); margin-top: 6px; }
 /* 17px keeps iOS from zooming in when a field gets focus */
-.input { display: block; width: 100%; min-height: 50px; padding: 12px 14px; border: 0; border-radius: 14px; background: var(--surface-2); color: var(--ink); font: 400 17px/24px var(--body); appearance: none; -webkit-appearance: none; }
+.input { display: block; width: 100%; min-height: 50px; padding: 12px 14px; border: 0; border-radius: 14px; background: var(--control); color: var(--ink); font: 400 17px/24px var(--body); appearance: none; -webkit-appearance: none; }
 .input::placeholder { color: var(--ink-3); opacity: 1; } .input:focus { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
 .input.n { font: 700 24px/26px var(--display); text-align: center; font-variant-numeric: tabular-nums; }
 textarea.input { min-height: 96px; resize: none; }
@@ -200,7 +203,7 @@ input[type="date"].input, input[type="time"].input { min-width: 0; height: 50px;
 .stage .search .input { background: rgb(255 255 255 / .12); color: #fff; } .stage .search .input::placeholder, .stage .search > svg, .stage .search .clear { color: var(--on-stage-2); }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 60px; padding: 8px 0; text-align: left; } .switch b { display: block; font: var(--t-row); } .switch + .switch { border-top: 1px solid var(--line); }
 .toggle { flex: none; width: 52px; height: 32px; border-radius: 16px; background: var(--surface-3); position: relative; transition: background .2s; } .toggle::after { content: ""; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgb(0 0 0 / .25); transition: translate .25s var(--spring); }
-[aria-checked="true"] .toggle, .toggle.on { background: var(--good); } [aria-checked="true"] .toggle::after, .toggle.on::after { translate: 20px 0; }
+[aria-checked="true"] .toggle { background: var(--good); } [aria-checked="true"] .toggle::after { translate: 20px 0; }
 
 /* ---------- dialogs: sheet from below, full page, question ---------- */
 dialog { border: 0; padding: 0; color: var(--ink); max-width: none; max-height: none; }
@@ -209,13 +212,13 @@ dialog::backdrop { background: rgb(0 0 0 / .56); animation: fade .2s; } dialog.p
 /* A sheet never hides behind the keyboard: its frame stays still and --kb pads it from below, so its last line and its button are always above the keys.
    height: auto is needed because Safari's own dialog style (fit-content) would collapse the flexible body. */
 .sheet { position: fixed; inset: auto 0 0; width: 100%; max-width: 640px; margin: 0 auto; height: auto; max-height: calc(100% - var(--vvt) - var(--safe-t) - 8px); padding-bottom: var(--kb); border-radius: 28px 28px 0 0; background: var(--surface); overflow: hidden; flex-direction: column; transition: padding-bottom .25s var(--out); }
-.kb .sheet { transition: none; }
+.kb .sheet { transition: none; } .kb .sheet .rail { touch-action: pan-x; }
 .vv-probe { position: fixed; inset: 0; visibility: hidden; pointer-events: none; }
 .sheet[open] { display: flex; animation: sheet-in .34s var(--out); }
 @keyframes sheet-in { from { translate: 0 100%; } }
 .sheet.tall { height: 100%; }
 .sheet .grab-zone { flex: none; height: 26px; display: grid; place-items: center; touch-action: none; } .sheet .grab { width: 38px; height: 5px; border-radius: 3px; background: var(--surface-3); }
-.sheet .body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding: 2px 16px calc(16px + var(--safe-b)); }
+.sheet .body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden auto; /* Safari counts the side padding again behind a full-width list */ overscroll-behavior: contain; padding: 2px 16px calc(16px + var(--safe-b)); }
 .sheet .body > h2:first-child { padding: 2px 0 12px; }
 /* tall sheets: a fixed top part, one scrolling list, an optional fixed foot */
 .sheet.tall .body { padding: 0; overflow: hidden; } .sheet.tall .top { flex: none; padding: 2px 16px 10px; } .sheet-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(16px + var(--safe-b)); } .sheet.tall .foot { flex: none; padding: 10px 16px calc(12px + var(--safe-b)); background: var(--surface); box-shadow: 0 -1px 0 var(--line); }
@@ -236,18 +239,21 @@ dialog::backdrop { background: rgb(0 0 0 / .56); animation: fade .2s; } dialog.p
 .tabbar { position: fixed; z-index: 30; left: 12px; right: 12px; bottom: var(--bar-b); height: var(--bar-h); max-width: 420px; margin: 0 auto; padding: 5px; border-radius: 31px; display: grid; grid-template-columns: repeat(4, 1fr); background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); box-shadow: inset 0 0 0 1px light-dark(rgb(255 255 255 / .6), rgb(255 255 255 / .07)), 0 12px 34px -12px light-dark(rgb(0 0 0 / .28), rgb(0 0 0 / .9)); }
 .tab-pill { position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / 4); border-radius: 26px; background: var(--surface-2); translate: calc(var(--i, 0) * 100%) 0; transition: translate .38s var(--spring); }
 .tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 26px; color: var(--ink-3); font: var(--t-mini); transition: color .2s; } .tab svg { width: 23px; height: 23px; } .tab.active { color: var(--ink); } .tab:active svg { scale: .88; }
-.barfade { position: fixed; z-index: 28; inset: auto 0 0; height: calc(var(--under-bar) + 26px); background: linear-gradient(transparent, var(--bg) 82%); pointer-events: none; }
+.barfade { position: fixed; z-index: 28; inset: auto 0 0; height: calc(var(--under-bar) + 26px); background: linear-gradient(transparent, var(--bg) 82%); pointer-events: none; } .has-resume .barfade { height: calc(var(--under-bar) + 88px); background: linear-gradient(transparent, var(--bg) 46%); }
 .resume { position: fixed; z-index: 29; left: 12px; right: 12px; bottom: calc(var(--under-bar) + 8px); max-width: 420px; margin: 0 auto; min-height: 58px; padding: 7px 8px; border-radius: 29px; display: flex; align-items: center; gap: 12px; text-align: left; background: color-mix(in srgb, var(--surface-2) 90%, transparent); -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07), 0 12px 30px -12px light-dark(rgb(0 0 0 / .3), rgb(0 0 0 / .8)); animation: rise .3s var(--out); }
 .resume .tile { border-radius: 22px; } .resume b { font: var(--t-row); display: block; } .resume .go { height: 42px; padding: 0 18px; border-radius: 21px; background: var(--accent); color: #fff; font: 650 15px/42px var(--body); }
 /* keyboard open: nothing floats over it, and every screen and page can be scrolled until its last line is above it */
 .kb .tabbar, .kb .barfade, .kb .resume { display: none; } .kb .screen, .kb .page #page-body { padding-bottom: calc(var(--kb) + 28px); }
 .on-workout .tabbar, .on-workout .barfade, .on-workout .resume, .bare .tabbar, .bare .barfade, .bare .resume { display: none; }
 .toast { position: fixed; inset: calc(var(--vvt) + var(--safe-t) + 6px) 0 auto; margin: 0 auto; width: fit-content; max-width: min(420px, calc(100% - 32px)); padding: 13px 18px; border: 0; border-radius: 22px; background: light-dark(#14161a, #f2efe8); color: light-dark(#fff, #14161a); font: 600 15px/20px var(--body); box-shadow: 0 14px 40px -10px rgb(0 0 0 / .5); opacity: 0; translate: 0 -24px; scale: .94; transition: opacity .22s, translate .32s var(--spring), scale .32s var(--spring); pointer-events: none; }
-.toast.show { opacity: 1; translate: 0 0; scale: 1; } .toast.pr { background: #f5c518; color: #14161a; } .toast.act { pointer-events: auto; } .toast button { margin-left: 14px; font-weight: 700; color: light-dark(#7fb6ff, #1f66c4); padding: 12px 6px; margin-block: -12px; }
+.toast.show { opacity: 1; translate: 0 0; scale: 1; } .toast.act.show { pointer-events: auto; } .toast button { margin-left: 14px; font-weight: 700; color: light-dark(#7fb6ff, #1f66c4); padding: 12px 6px; margin-block: -12px; }
+/* A message with a button stays for six seconds, so it goes where nothing else can be tapped: above the tab bar, above the main button of a page, over the figure of a workout. Over a sheet it stays on top. */
+body > .toast.act { inset: auto 0 calc(var(--under-bar) + 10px); } .has-resume > .toast.act { bottom: calc(var(--under-bar) + 76px); } .page > .toast.act { inset: auto 0 calc(var(--safe-b) + 16px); } .page.has-foot > .toast.act { bottom: calc(max(var(--safe-b), 8px) + 84px); }
+body:not(.on-workout) > .toast.act:not(.show), .page > .toast.act:not(.show) { translate: 0 24px; } .kb body > .toast.act, .kb .page > .toast.act { bottom: calc(var(--kb) + 10px); } body.on-workout > .toast.act { inset: calc(var(--safe-t) + 146px) 0 auto; }
 
 /* ---------- sign-in and first run ---------- */
 .auth { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: calc(var(--safe-t) + 24px) 24px calc(24px + var(--safe-b)); background: var(--stage); color: var(--on-stage); } .auth .logo { width: 72px; height: 72px; border-radius: 18px; } .auth h1 { font: var(--t-hero); } .auth p, .auth label { color: var(--on-stage-2) !important; } .auth .input { background: rgb(255 255 255 / .12); color: #fff; } .auth .btn.q { background: var(--glass); color: #fff; } .auth .link { color: #8fc0ff; }
 .auth.wait { align-items: center; } .auth.wait .logo { animation: breathe 1.8s ease-in-out infinite; } @keyframes breathe { 50% { opacity: .55; scale: .96; } }
 .auth-err { padding: 12px 14px; border-radius: 14px; background: rgb(255 90 100 / .18); color: #ffd0d4; }
 
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after, dialog::backdrop { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after, dialog::backdrop { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; /* 0, or a size that is changed and measured at once still reads the old value */ } }

@@ -8,7 +8,7 @@
   const aim = () => Engine.DEFAULTS.weeklySetsTarget[pr().experience || 'beginner'] || Engine.DEFAULTS.weeklySetsTarget.beginner;
   const n1 = (v) => +(+v).toFixed(1);
   const DAY = { weekday: 'short', month: 'short', day: 'numeric' }, date = (ymd, o) => H.date(ymd, o || { month: 'short', day: 'numeric' });
-  const span = (days) => (days < 14 ? H.plural(Math.max(1, days), 'day') : days < 60 ? `${Math.round(days / 7)} weeks` : days < 700 ? `${Math.round(days / 30.4)} months` : `${Math.round(days / 365)} years`);
+  const span = (days) => (days < 11 ? H.plural(Math.max(1, days), 'day') : days < 60 ? `${Math.round(days / 7)} weeks` : days < 700 ? `${Math.round(days / 30.4)} months` : `${Math.round(days / 365)} years`);
 
   // ---------- frame ----------
   const view = { muscles: () => musclesTop(), lifts: () => liftsTop(), body: () => bodyTop() }, below = { muscles: () => muscles(), lifts: () => liftList(), body: () => bodyLog() };
@@ -43,7 +43,8 @@
     for (const m in v) o[m] = Fig.level(v[m]); return o;
   };
   const lastDirect = (g) => { let last = null; eachLift(Store.doneSessions(), (ex, n, s) => { if (Engine.groupsOf(ex).includes(g) && (!last || s.date > last)) last = s.date; }); return last; };
-  const eight = (fn) => Array.from({ length: 8 }, (_, i) => { const k = 7 - i; return Object.assign({ label: k ? date(to(k)) : 'Now', small: weekName(k) }, fn(k)); });
+  // eight weeks up to now, or up to `end` weeks ago
+  const eight = (fn, end = 0) => Array.from({ length: 8 }, (_, i) => { const k = end + 7 - i; return Object.assign({ label: k ? date(to(k)) : 'Now', small: weekName(k) }, fn(k)); });
 
   const musclesTop = () => `<div class="pg-figs" data-action="pg-body">${Fig.pair(levels(during(P.week)), { h: 236 })}</div><p class="cap pg-hint">Tap a muscle</p>`;
   const rows = () => {
@@ -71,10 +72,10 @@
     UI.haptic(); const [lo, hi] = aim(), most = Engine.DEFAULTS.weeklySetsCeiling, now = during(P.week), n = n1(volume(now)[g] || 0), last = lastDirect(g), aimed = Engine.MUSCLE_GROUPS.includes(g), name = UI.muscle(g), since = Engine.addDays(to(P.week), -55);
     const did = new Map(); eachLift(Store.doneSessions().filter((s) => s.date >= since && s.date <= to(P.week)), (ex, k, s) => { const one = {}; Engine.addVolume(one, ex, 1); if (!one[g]) return; const e = did.get(ex.id) || { ex, half: one[g] < 1, date: s.date, k: 0 }; if (s.date === e.date) e.k += k; did.set(ex.id, e); });
     const list = [...did.values()].sort((a, b) => a.half - b.half || (a.date < b.date ? 1 : a.date > b.date ? -1 : b.k - a.k)).slice(0, 6); const line = (ex, sub) => `<button class="li" data-action="open-ex" data-ex="${h(ex.id)}">${Fig.thumb(ex)}<span class="sp"><b>${h(ex.name)}</b><span class="cap">${h(sub)}</span></span>${UI.icon('chev')}</button>`;
-    const say = !aimed ? 'Rows and curls train them on the side, so there is no target.' : n > most ? `More than ${most} rarely adds anything.` : n >= lo ? (n > hi ? 'Plenty. No need for more.' : 'On target.') : n ? (P.week ? `${n1(lo - n)} short of ${lo}.` : `${n1(lo - n)} more to reach ${lo}.`) : ''; const lv = { [g]: Fig.level(n) || (aimed ? 'due' : 1) }; const weeks = eight((k) => ({ y: n1(volume(during(k))[g] || 0) }));
+    const say = !aimed ? 'Rows and curls train them on the side, so there is no target.' : n > most ? `More than ${most} rarely adds anything.` : n >= lo ? (n > hi ? 'Plenty. No need for more.' : 'On target.') : n ? (P.week ? `${n1(lo - n)} short of ${lo}.` : `${n1(lo - n)} more to reach ${lo}.`) : ''; const lv = { [g]: Fig.level(n) || (!aimed ? 1 : P.week ? 0 : 'due') }; const end = Math.max(0, P.week - 7), weeks = eight((k) => ({ y: n1(volume(during(k))[g] || 0) }), end);
     const ideas = list.some((x) => !x.half) ? [] : plan(g);
     UI.sheet(`<h2>${h(name)}</h2><div class="pg-m"><span class="pg-mfig">${Fig.body(lv, { h: 150, view: Fig.side({ [g]: 1 }) })}</span><div class="sp"><div class="num">${n}${aimed ? ` <small>of ${lo} sets</small>` : ' <small>sets</small>'}</div><p class="cap">${weekName(P.week)}${say ? `. ${say}` : ''}</p><p class="cap pg-last">${last ? `Last trained ${h(UI.ago(last))}` : 'Never trained directly'}</p></div></div>
-      ${weeks.some((p) => p.y) ? Charts.bars({ cls: 'pg-trend', h: 132, title: 'Sets per week', label: `${name}, sets per week for 8 weeks`, target: aimed ? { v: lo, text: String(lo) } : null, points: weeks, at: P.week < 8 ? 7 - P.week : 7, anim: true }) : ''}
+      ${weeks.some((p) => p.y) ? Charts.bars({ cls: 'pg-trend', h: 132, title: 'Sets per week', label: `${name}, sets per week for 8 weeks`, target: aimed ? { v: lo, text: String(lo) } : null, points: weeks, at: 7 - (P.week - end), anim: true }) : ''}
       ${ideas.length ? `<h3 class="lab pg-lab">Good ones to start with</h3><div class="list">${ideas.map((ex) => line(ex, `${UI.equip(ex)}, ${Engine.repRangeFor(ex, pr()).join(' to ')} ${ex.timed ? 'seconds' : 'reps'}`)).join('')}</div>` : ''}
       ${list.length ? `<h3 class="lab pg-lab">What trained ${/s$/.test(name) ? 'them' : 'it'}</h3><div class="list">${list.map((x) => line(x.ex, `${H.plural(x.k, 'set')} on ${date(x.date, DAY)}${x.half ? ', counts half' : ''}`)).join('')}</div>` : ''}`);
     Charts.mount(UI.el('sheet-body'));
@@ -113,10 +114,14 @@
     const max = (list) => Math.max(0, ...list), kg = App.bodyweightKg(), own = ex.inverted || Engine.loadType(ex) === 'bodyweight'; if (ex.timed) return { name: 'Longest hold', unit: 's', of: (p) => max(p.sets.map((t) => t.sec || 0)) };
     if (ex.inverted && kg) return { name: 'Weight you lift yourself', unit: u(), of: (p) => n1(Engine.toUser(max(p.sets.map((t) => kg - (t.w || 0))), u())) };
     if (own && (ex.inverted || !hist.some((p) => p.sets.some((t) => t.w)))) return { name: 'Most reps', unit: 'reps', of: (p) => max(p.sets.map((t) => t.reps || 0)) };
-    const body = own && kg ? kg : 0; return { name: body ? 'Estimated max on top of your weight' : 'Estimated max', unit: u(), max: true, of: (p) => { const v = Engine.toUser(max(p.sets.map((t) => Engine.e1rm((t.w || 0) + body, t.reps, 0) - body)), u()); return v >= 100 ? Math.round(v) : n1(v); } };
+    const body = Engine.effective(ex, 0, kg); return { name: body ? 'Estimated max on top of your weight' : 'Estimated max', unit: u(), max: true, of: (p) => { const v = Engine.toUser(max(p.sets.map((t) => Engine.e1rm((t.w || 0) + body, t.reps, 0) - body)), u()); return v >= 100 ? Math.round(v) : n1(v); } };
   };
+  // reps per set with the heaviest weight of a workout: what still moves when the best set stayed the same
+  const topReps = (ex, p) => { const top = H.best(ex, p.sets), r = p.sets.filter((t) => Math.abs((t.w || 0) - (top.w || 0)) < 0.2).map((t) => t.reps || 0); return r.reduce((x, y) => x + y, 0) / r.length; };
+  // How strong a workout was, his own weight included: otherwise one more rep on dips looks like a bigger step than 30 lb more on the leg press. Seconds of a hold cannot be compared with weights, so they come last.
+  const power = (ex, p) => Math.max(...p.sets.map((t) => (ex.timed ? t.sec || 0 : (Engine.effective(ex, t.w, App.bodyweightKg()) || 1) * Engine.repFactor(t.reps || 0)))), rise = (ex, a, b) => (ex.timed ? 1e-3 : 1) * (power(ex, b) / (power(ex, a) || 1) - 1);
   // an easy week is lighter on purpose, so it is no step back
-  const trend = ({ ex, hist }) => { const full = hist.filter((p) => !p.deload), w = (full.length ? full : hist).slice(-WINDOW), a = w[0], b = w[w.length - 1], m = measure(ex, hist), c = w.length > 1 ? H.change(ex, a.sets, b.sets) : null; const days = Engine.daysBetween(a.date, b.date); return { ex, hist, m, c, now: H.best(ex, b.sets), values: w.map(m.of), days, gain: c && c.dir > 0 ? (m.of(b) - m.of(a)) / (m.of(a) || 1) : 0 }; };
+  const trend = ({ ex, hist }) => { const full = hist.filter((p) => !p.deload), w = (full.length ? full : hist).slice(-WINDOW), a = w[0], b = w[w.length - 1], m = measure(ex, hist), c = w.length > 1 ? H.change(ex, a.sets, b.sets) : null; const days = Engine.daysBetween(a.date, b.date), line = w.map(m.of); return { ex, hist, m, c, now: H.best(ex, b.sets), values: c && c.dir && !ex.timed && line.every((v) => v === line[0]) ? w.map((p) => topReps(ex, p)) : line, days, gain: c && c.dir > 0 ? rise(ex, a, b) : 0 }; };
   const words = (t) => (!t.c ? `${t.hist.length > 1 ? 'Last done' : 'Once,'} ${H.when(t.hist[t.hist.length - 1].date)}` : t.c.dir ? `<span class="${t.c.dir > 0 ? 't-good' : ''}">${h(t.c.text)}</span> in ${span(t.days)}` : `Same for ${span(t.days)}`);
 
   // worked out once until his data changes: the stage, the list and the page of a lift all need it
@@ -142,14 +147,19 @@
     return `${Charts.line({ points, h: 200, label: `${ex.name}, ${m.name.toLowerCase()} over ${points.length} workouts`, tick: (v) => String(n1(v)), anim })}${key ? `<div class="ch-key cap">${key}</div>` : ''}`;
   };
   App.actions['pg-range'] = (b) => pickRange(b, () => { lift.range = +b.dataset.d; return liftPlot(lifts().find((x) => x.ex.id === b.dataset.id), true); });
+  // What the app will ask for, the same as on the exercise page: on the day he did it the target of the finish screen, later what a workout today would ask for. While the lift is in the open workout, that one tells him.
+  const nextUp = (ex, last) => {
+    const today = Engine.today(), open = App.live.session || Store.activeSession(); if (open && open.exercises.some((x) => x.exId === ex.id)) return ''; const r = App.recommendNext(ex, last.date < today ? { date: today, preview: false } : null); if (r.isNew || !r.plan.length) return '';
+    const why = App.reasons(r.rationale, r.plan).main; return `<div class="card pg-card pg-next"><h3>Next time</h3><div class="hs-sets num">${H.sets(ex, r.plan)}</div>${why ? `<p class="cap pg-under">${h(why)}</p>` : ''}</div>`;
+  };
   const liftPage = (id) => {
     const ex = Engine.ex(id), l = lifts().find((x) => x.ex.id === id), back = `<button class="ib back" data-action="page-close" aria-label="Back">${UI.icon('back')}</button>`;
     if (!ex || !l) return `<header class="stage"><div class="hd">${back}<h1>${h(ex ? ex.name : 'Not here')}</h1></div><div style="height:16px"></div></header><div class="empty"><h2>Nothing logged yet</h2><p>Do it once and your numbers show up here.</p></div>`;
     const { hist } = l, m = measure(ex, hist), best = H.best(ex, hist.flatMap((p) => p.sets)), gold = golden(id), won = hist.filter(gold).length, rows = hist.slice().reverse().slice(0, lift.all ? undefined : 12);
     return `<header class="stage hs-stage"><div class="hd">${back}<span class="sp"></span><button class="ib" data-action="open-ex" data-ex="${h(id)}" aria-label="How to do it">${UI.icon('info')}</button></div>${Fig.slot(ex, 'pg-live')}<div class="shade"></div><div class="hs-copy"><h1>${h(ex.name)}</h1><p>${words(l)}</p></div></header>
       <div class="stats hs-facts"><div><b>${H.sets(ex, [best])}</b><span>best set</span></div><div><b>${hist.length}</b><span>${hist.length === 1 ? 'workout' : 'workouts'}</span></div>${won ? `<div><b class="t-gold">${won}</b><span>${won === 1 ? 'record' : 'records'}</span></div>` : ''}</div>
-      <div class="card pg-card"><h3>${m.name}</h3>${hist.length < 2 ? `<div class="num">${m.of(hist[0])} <small>${m.unit}</small></div><p class="cap pg-under">${m.max ? 'What you could probably lift once, worked out from your best set. ' : ''}Do it again and a line starts here.</p>` : `<div class="pg-plot">${liftPlot(l, lift.fresh)}</div>${rangeBar(hist, ranged(hist, lift.range).days, 'pg-range', id)}${m.max ? '<p class="cap pg-under">Estimated max is what you could probably lift once, worked out from your best set.</p>' : ''}`}</div>
-      <div class="sec"><h2>Every workout</h2></div><div class="pg-past">${rows.map((p) => { const left = ex.timed ? '' : H.left(p.sets); return `<button class="hs-ex" data-action="open-session" data-id="${h(p.sessionId)}"><span class="sp"><span class="cap">${date(p.date, DAY)}${gold(p) ? `<span class="pill gold">${UI.icon('trophy')}Record</span>` : ''}${p.deload ? '<span class="pill">Easy week</span>' : ''}</span><span class="hs-sets num">${H.sets(ex, p.sets)}</span>${left ? `<span class="cap">${left}</span>` : ''}</span>${UI.icon('chev')}</button>`; }).join('')}</div>${rows.length < hist.length ? `<div class="pad"><button class="btn q" data-action="pg-older">Show ${hist.length - rows.length} older</button></div>` : ''}`;
+      ${nextUp(ex, hist[hist.length - 1])}<div class="card pg-card"><h3>${m.name}</h3>${hist.length < 2 ? `<div class="num">${m.of(hist[0])} <small>${m.unit}</small></div><p class="cap pg-under">${m.max ? 'What you could probably lift once, worked out from your best set. ' : ''}Do it again and a line starts here.</p>` : `<div class="pg-plot">${liftPlot(l, lift.fresh)}</div>${rangeBar(hist, ranged(hist, lift.range).days, 'pg-range', id)}${m.max ? '<p class="cap pg-under">Estimated max is what you could probably lift once, worked out from your best set.</p>' : ''}`}</div>
+      <div class="sec"><h2>Every workout</h2></div><div class="pg-past">${rows.map((p) => { const left = ex.timed ? '' : H.left(p.sets); return `<button class="hs-ex" data-action="open-session" data-id="${h(p.sessionId)}"><span class="sp"><span class="cap pg-when">${date(p.date, DAY)}${gold(p) ? `<span class="pill gold">${UI.icon('trophy')}Record</span>` : ''}${p.deload ? '<span class="pill">Easy week</span>' : ''}</span><span class="hs-sets num">${H.sets(ex, p.sets)}</span>${left ? `<span class="cap">${left}</span>` : ''}</span>${UI.icon('chev')}</button>`; }).join('')}</div>${rows.length < hist.length ? `<div class="pad"><button class="btn q" data-action="pg-older">Show ${hist.length - rows.length} older</button></div>` : ''}`;
   };
 
   // ---------- body ----------
@@ -157,13 +167,14 @@
   const byTime = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.createdAt || '') < (b.createdAt || '') ? -1 : 1);
   const entries = () => Store.body.slice().sort(byTime); // oldest first; two on one day keep their order
   const weights = () => entries().filter((e) => e.weightKg > 0);
-  const lbs = (kg) => n1(Engine.toUser(kg, u()));
+  // body weight is always in kg, the weights he lifts are not
+  const W = 'kg';
   // Average of the last seven weigh-ins, which hides the ups and downs of single days. None older than four weeks: when he weighs himself rarely, an old weight must not hold the line back.
   const smooth = (list) => list.map((e, i) => { const from = Engine.addDays(e.date, -28), w = list.slice(Math.max(0, i - 6), i + 1).filter((x) => x.date >= from); return w.reduce((a, x) => a + x.weightKg, 0) / w.length; });
   // Against the weigh-in closest to 30 days before the last one. Both ends are the mean of the days around them, so one salty dinner does not decide it, and rare weigh-ins still compare as they are.
   const change = (list) => {
     if (list.length < 2) return null; const last = list[list.length - 1], goal = Engine.addDays(last.date, -30), gap = (a, b) => Math.abs(Engine.daysBetween(a, b)); const ref = list.slice(0, -1).reduce((a, e) => (gap(e.date, goal) <= gap(a.date, goal) ? e : a));
-    const days = Engine.daysBetween(ref.date, last.date), near = (d) => { const w = list.filter((e) => gap(e.date, d) <= 3); return w.reduce((x, e) => x + e.weightKg, 0) / w.length; }; return days < 7 ? null : { days, by: n1(Engine.toUser(near(last.date) - near(ref.date), u())) };
+    const days = Engine.daysBetween(ref.date, last.date), near = (d) => { const w = list.filter((e) => gap(e.date, d) <= 3); return w.reduce((x, e) => x + e.weightKg, 0) / w.length; }; return days < 7 ? null : { days, by: n1(near(last.date) - near(ref.date)) };
   };
   const signed = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}`;
   // After a weigh-in the big number runs from the old weight to the new one; it goes on where it was when new data redraws the screen meanwhile.
@@ -173,12 +184,12 @@
   };
   const bodyTop = () => {
     const w = weights(), last = w[w.length - 1], c = change(w), all = entries(); const size = SIZES.map(([k, l]) => { const e = all.slice().reverse().find((x) => x[k] > 0); return e ? `<span class="bd-tag ${k}"><i></i><b>${h(n1(e[k]))}</b> ${l.toLowerCase()}</span>` : ''; }).join('');
-    const say = !last ? 'Step on the scale once a week, at the same time of day. The trend is what counts.' : `${c ? `${c.by ? `${signed(c.by)} ${u()}` : 'No change'} in ${c.days < 46 ? `${c.days} days` : span(c.days)}. ` : ''}Weighed ${UI.ago(last.date)}.`;
-    return `<div class="bd-fig">${Fig.body({}, { h: 236 })}${size}</div><div class="shade"></div><div class="pg-copy bd-copy">${last ? `<b class="bd-now"><span>${lbs(last.weightKg)}</span> <small>${u()}</small></b>` : '<b class="pg-name">No weight yet</b>'}<span class="pg-say">${h(say)}</span></div><div class="pg-cta"><button class="btn" data-action="log-body">Log weight</button></div>`;
+    const say = !last ? 'Step on the scale once a week, at the same time of day. The trend is what counts.' : `${c ? `${c.by ? `${signed(c.by)} ${W}` : 'No change'} in ${c.days < 46 ? `${c.days} days` : span(c.days)}. ` : ''}Weighed ${UI.ago(last.date)}.`;
+    return `<div class="bd-fig">${Fig.body({}, { h: 236 })}${size}</div><div class="shade"></div><div class="pg-copy bd-copy">${last ? `<b class="bd-now"><span>${n1(last.weightKg)}</span> <small>${W}</small></b>` : '<b class="pg-name">No weight yet</b>'}<span class="pg-say">${h(say)}</span></div><div class="pg-cta"><button class="btn" data-action="log-body">Log weight</button></div>`;
   };
   const weightPlot = (w, anim) => {
     const part = ranged(w, P.range), avg = smooth(w).slice(w.length - part.list.length); // the average still counts the entries before the range
-    const points = part.list.map((e, i) => { const a = lbs(avg[i]); return { x: e.date, y: a, y2: lbs(e.weightKg), big: lbs(e.weightKg), unit: u(), small: `${date(e.date, DAY)}, average ${a}` }; });
+    const points = part.list.map((e, i) => { const a = n1(avg[i]); return { x: e.date, y: a, y2: n1(e.weightKg), big: n1(e.weightKg), unit: W, small: `${date(e.date, DAY)}, average ${a}` }; });
     return `${Charts.line({ points, dots: 'y2', h: 200, cls: 'soft', label: `Body weight, ${points.length} weigh-ins`, tick: (v) => String(n1(v)), anim })}<div class="ch-key cap"><span><i class="k1"></i>Average</span><span><i class="k4"></i>Each weigh-in</span></div>`;
   };
   const bodyLog = () => {
@@ -186,7 +197,7 @@
     const chart = few ? '' : `<div class="card pg-card"><h3>Weight</h3><div class="pg-plot">${weightPlot(w, P.fresh)}</div>${rangeBar(w, ranged(w, P.range).days, 'bd-range')}</div>`;
     const sizes = SIZES.map(([k, l]) => { const e = all.filter((x) => x[k] > 0); if (!e.length) return ''; const a = e[0], b = e[e.length - 1], d = n1(b[k] - a[k]); return `<div class="hs-line"><span class="sp"><b>${l}</b><span class="cap">${e.length > 1 ? `${d ? `${signed(d)} cm` : 'Same'} since ${a.date.slice(0, 4) === Engine.today().slice(0, 4) ? date(a.date) : date(a.date, { month: 'short', year: 'numeric' })}` : H.when(a.date)}</span></span>${e.length > 1 ? Charts.spark(e.map((x) => x[k])) : ''}<span class="num">${h(n1(b[k]))} <small>cm</small></span></div>`; }).join('');
     const list = all.slice().reverse(), shown = list.slice(0, P.all ? undefined : 10);
-    return `${chart}${sizes ? `<div class="card pg-card"><h3>Measurements</h3><div class="bd-sizes">${sizes}</div></div>` : ''}<div class="sec"><h2>Weigh-ins</h2><span class="cap">${w.length < 3 ? 'A chart appears after three' : few ? 'A chart appears after a week' : 'Tap one to change it'}</span></div><div class="list">${shown.map((e) => { const m = SIZES.filter(([k]) => e[k] > 0).map(([k, l], i) => `${i ? l.toLowerCase() : l} ${n1(e[k])}`).join(', '); return `<button class="li plain" data-action="bd-edit" data-id="${h(e.id)}"><span class="sp"><b>${h(e.date.slice(0, 4) === Engine.today().slice(0, 4) ? date(e.date, DAY) : H.when(e.date))}</b>${m || !(e.weightKg > 0) ? `<span class="cap">${h(m || 'Nothing saved')}</span>` : ''}</span><span class="num">${e.weightKg > 0 ? `${lbs(e.weightKg)} <small>${u()}</small>` : ''}</span>${UI.icon('chev')}</button>`; }).join('')}</div>${shown.length < list.length ? `<div class="pad"><button class="btn q" data-action="pg-allbody">Show ${list.length - shown.length} older</button></div>` : ''}`;
+    return `${chart}${sizes ? `<div class="card pg-card"><h3>Measurements</h3><div class="bd-sizes">${sizes}</div></div>` : ''}<div class="sec"><h2>Weigh-ins</h2><span class="cap">${w.length < 3 ? 'A chart appears after three' : few ? 'A chart appears after a week' : 'Tap one to change it'}</span></div><div class="list">${shown.map((e) => { const m = SIZES.filter(([k]) => e[k] > 0).map(([k, l], i) => `${i ? l.toLowerCase() : l} ${n1(e[k])}`).join(', '); return `<button class="li plain" data-action="bd-edit" data-id="${h(e.id)}"><span class="sp"><b>${h(e.date.slice(0, 4) === Engine.today().slice(0, 4) ? date(e.date, DAY) : H.when(e.date))}</b>${m || !(e.weightKg > 0) ? `<span class="cap">${h(m || 'Nothing saved')}</span>` : ''}</span><span class="num">${e.weightKg > 0 ? `${n1(e.weightKg)} <small>${W}</small>` : ''}</span>${UI.icon('chev')}</button>`; }).join('')}</div>${shown.length < list.length ? `<div class="pad"><button class="btn q" data-action="pg-allbody">Show ${list.length - shown.length} older</button></div>` : ''}`;
   };
   App.actions['pg-allbody'] = () => { P.all = true; App.render(); };
   App.actions['bd-range'] = (b) => pickRange(b, () => { P.range = +b.dataset.d; return weightPlot(weights(), true); });
@@ -198,33 +209,37 @@
     const el = UI.el('bd-rule'); if (!el) return; const mid = Math.round(v); if (!ruler || Math.abs(v - ruler.mid) > REACH) { const lo = Math.max(0, mid - REACH); ruler = { mid, lo }; el.firstElementChild.innerHTML = Array.from({ length: mid + REACH - lo + 1 }, (_, i) => `<i style="left:${i * RULE * 10}px">${lo + i}</i>`).join(''); el.firstElementChild.style.width = `${(mid + REACH - lo) * RULE * 10}px`; }
     ruler.x = Math.round((v - ruler.lo) * 10) * RULE; el.scrollLeft = ruler.x; // x = where it was put by hand or keypad; until a finger moves it from there, the typed number stands
   };
+  const hush = () => { const e = UI.el('bd-err'); if (e) e.textContent = ''; }; // the ruler and the two buttons change the number without an input event
   const fit = (el) => { el.style.width = `${Math.max(1, (el.value || el.placeholder).replace(/[.,]/g, '').length) + (/[.,]/.test(el.value) ? 0.5 : 0)}ch`; };
   const bindRuler = (input) => {
     const el = UI.el('bd-rule'); let tick = 0;
-    el.addEventListener('scroll', () => { if (ruler.x != null && Math.abs(el.scrollLeft - ruler.x) < 2) return; ruler.x = null; const now = performance.now(), v = n1(ruler.lo + Math.round(el.scrollLeft / RULE) / 10); if (v === UI.num(input.value)) return; if (document.activeElement === input) input.blur(); input.value = v; fit(input); if (now - tick > 45) { tick = now; UI.haptic(); } }, { passive: true });
+    el.addEventListener('scroll', () => { if (ruler.x != null && Math.abs(el.scrollLeft - ruler.x) < 2) return; ruler.x = null; const now = performance.now(), v = n1(ruler.lo + Math.round(el.scrollLeft / RULE) / 10); if (v === UI.num(input.value)) return; if (document.activeElement === input) input.blur(); input.value = v; fit(input); hush(); if (now - tick > 45) { tick = now; UI.haptic(); } }, { passive: true });
     input.addEventListener('input', () => { fit(input); const v = UI.num(input.value); if (v > 0 && v < 1000) setRuler(v); });
   };
   App.bodySheet = (id) => {
-    const old = id ? Store.body.find((e) => e.id === id) : null, w = weights(), last = w[w.length - 1], start = old ? old.weightKg : last ? last.weightKg : pr().bodyweightKg, guess = u() === 'kg' ? 70 : 150, more = old && SIZES.some(([k]) => old[k] > 0); ruler = null;
-    H.form('bd', old ? 'Change this entry' : 'Log weight', `<div class="bd-big"><button class="ib" data-action="bd-step" data-d="-1" aria-label="Less">${UI.icon('minus')}</button><label class="bd-in"><input id="bd-w" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="6" aria-label="Weight in ${u()}" value="${start ? lbs(start) : ''}" placeholder="${guess}"><span>${u()}</span></label><button class="ib" data-action="bd-step" data-d="1" aria-label="More">${UI.icon('plus')}</button></div>
+    const old = id ? Store.body.find((e) => e.id === id) : null, w = weights(), last = w[w.length - 1], start = old ? old.weightKg : last ? last.weightKg : pr().bodyweightKg, guess = 70, more = old && SIZES.some(([k]) => old[k] > 0); ruler = null;
+    H.form('bd', old ? 'Change this entry' : 'Log weight', `<div class="bd-big"><button class="ib" data-action="bd-step" data-d="-1" aria-label="Less">${UI.icon('minus')}</button><label class="bd-in"><input id="bd-w" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="6" aria-label="Weight in ${W}" value="${start ? n1(start) : ''}" placeholder="${guess}"><span>${W}</span></label><button class="ib" data-action="bd-step" data-d="1" aria-label="More">${UI.icon('plus')}</button></div>
       <div class="bd-rulebox" aria-hidden="true"><div class="bd-rule" id="bd-rule"><div></div></div></div>
       <label class="bd-day"><b>Date</b><input class="input" type="date" id="bd-date" value="${h(old ? old.date : Engine.today())}" max="${Engine.today()}"></label>
       <details class="bd-more" ${more ? 'open' : ''}><summary><span class="sp"><b>Measurements</b><span class="cap">Optional, in cm</span></span>${UI.icon('chevd')}</summary><div class="g3">${SIZES.map(([k, l]) => `<div class="field"><label for="bd-${k}">${l}</label><input class="input" id="bd-${k}" inputmode="decimal" autocomplete="off" maxlength="6" value="${old && old[k] > 0 ? h(n1(old[k])) : ''}"></div>`).join('')}</div></details>`,
       `<button class="btn" data-action="bd-save" data-id="${h(old ? old.id : '')}">${old ? 'Save' : 'Log it'}</button>${old ? `<button class="btn q bd-del" data-action="bd-del" data-id="${h(old.id)}">Delete entry</button>` : ''}`);
-    const el = UI.el('bd-w'); el.addEventListener('focus', () => setTimeout(() => el.select(), 0)); el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } }); fit(el); setRuler(start ? lbs(start) : guess); bindRuler(el);
+    const el = UI.el('bd-w'); el.addEventListener('focus', () => setTimeout(() => el.select(), 0)); el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } }); fit(el); setRuler(start ? n1(start) : guess); bindRuler(el);
   };
   App.actions['bd-edit'] = (b) => App.bodySheet(b.dataset.id);
-  App.actions['bd-step'] = (b) => { const el = UI.el('bd-w'), step = u() === 'kg' ? 0.1 : 0.2, v = UI.num(el.value); const next = Math.max(0, n1((v == null ? +el.placeholder : v) + step * +b.dataset.d)); el.value = next; fit(el); if (next) setRuler(next); UI.haptic(); };
+  App.actions['bd-step'] = (b) => { const el = UI.el('bd-w'), v = UI.num(el.value); const next = Math.max(0, n1((v == null ? +el.placeholder : v) + 0.1 * +b.dataset.d)); el.value = next; fit(el); hush(); if (next) setRuler(next); UI.haptic(); };
   App.actions['bd-save'] = (b) => {
     const no = (t, id) => { UI.el('bd-err').textContent = t; UI.haptic(true); if (id) UI.el(id).focus({ preventScroll: true }); }; const old = b.dataset.id ? Store.body.find((e) => e.id === b.dataset.id) : null;
-    const raw = UI.el('bd-w').value.trim(), typed = UI.num(raw); if (raw && typed == null) return no('Type the weight as a number, like 114.6.', 'bd-w'); const kg = typed ? Engine.fromUser(typed, u()) : null; if (kg != null && (kg < 25 || kg > 350)) return no(`${typed} ${u()} does not look like a body weight.`, 'bd-w');
+    const raw = UI.el('bd-w').value.trim(), typed = UI.num(raw); if (raw && typed == null) return no('Type the weight as a number, like 52.4.', 'bd-w'); const kg = typed || null; if (kg != null && (kg < 25 || kg > 350)) return no(`${typed} ${W} does not look like a body weight.`, 'bd-w');
     const day = UI.el('bd-date').value || Engine.today(); if (day > Engine.today()) return no('That day is still to come. Pick today or earlier.'); const size = {};
     for (const [k, l] of SIZES) { const t = UI.el('bd-' + k).value.trim(), v = UI.num(t); if (t && !(v >= 10 && v <= 250)) return no(`${l} should be in cm, like 78.`, 'bd-' + k); if (v) size[k] = v; }
     if (kg == null && !Object.keys(size).length) return no('Type your weight first.', 'bd-w');
-    const next = Object.assign({}, old, { id: old ? old.id : Store.newId(), date: day, weightKg: old && old.weightKg && lbs(old.weightKg) === typed ? old.weightKg : kg, createdAt: (old && old.createdAt) || new Date().toISOString() }); SIZES.forEach(([k]) => { if (size[k]) next[k] = size[k]; else delete next[k]; }); // an untouched weight keeps its exact stored value
+    // a slip of the thumb or a number in pounds would bend every calculation with his weight: far from the entry next to it, it has to be confirmed. A weight that was only looked at does not
+    const kept = !!old && old.weightKg > 0 && n1(old.weightKg) === typed, gap = (e) => Math.abs(Engine.daysBetween(e.date, day)), beside = weights().filter((e) => !old || e.id !== old.id).reduce((a, e) => (!a || gap(e) <= gap(a) ? e : a), null);
+    if (kg && !kept && beside && Math.abs(kg / beside.weightKg - 1) > 0.15 && +b.dataset.sure !== kg) { b.dataset.sure = kg; UI.changed(); return no(`${n1(kg)} ${W}? It was ${n1(beside.weightKg)} ${W} ${UI.ago(beside.date)}. Tap ${old ? 'Save' : 'Log it'} once more if that is right.`); }
+    const next = Object.assign({}, old, { id: old ? old.id : Store.newId(), date: day, weightKg: kept ? old.weightKg : kg, createdAt: (old && old.createdAt) || new Date().toISOString() }); SIZES.forEach(([k]) => { if (size[k]) next[k] = size[k]; else delete next[k]; }); // an untouched weight keeps its exact stored value
     const all = weights(), shown = all[all.length - 1], rest = all.filter((e) => e.id !== next.id), newest = rest[rest.length - 1]; const now = next.weightKg && (!newest || newest.date <= next.date);
-    if (now && shown && lbs(shown.weightKg) !== lbs(next.weightKg)) run = { a: lbs(shown.weightKg), b: lbs(next.weightKg), at: performance.now() + 200 }; // the sheet is still closing
-    Store.saveBody(next); if (now) Store.saveProfile({ bodyweightKg: next.weightKg }); UI.haptic(true); UI.closeSheet(); UI.toast(old ? 'Saved' : next.weightKg ? `${lbs(next.weightKg)} ${u()} logged` : 'Logged');
+    if (now && shown && n1(shown.weightKg) !== n1(next.weightKg)) run = { a: n1(shown.weightKg), b: n1(next.weightKg), at: performance.now() + 200 }; // the sheet is still closing
+    Store.saveBody(next); if (now) Store.saveProfile({ bodyweightKg: next.weightKg }); UI.haptic(true); UI.closeSheet(); UI.toast(old ? 'Saved' : next.weightKg ? `${n1(next.weightKg)} ${W} logged` : 'Logged');
   };
   App.actions['bd-del'] = (b) => {
     const e = Store.body.find((x) => x.id === b.dataset.id); if (!e) return; const mine = pr().bodyweightKg || null, rest = weights().filter((x) => x.id !== e.id), newest = rest[rest.length - 1]; UI.closeSheet(); Store.deleteBody(e.id); if (newest && mine !== newest.weightKg) Store.saveProfile({ bodyweightKg: newest.weightKg });

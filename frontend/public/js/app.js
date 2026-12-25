@@ -12,7 +12,7 @@
   // ---------- search ----------
   // query and library are normalised the same way (hyphens, plurals, gym shorthand), then compared word by word.
   // Score: 10 = the exact name or an alias; otherwise the mean over the query words of the best place each word was found. 0 = no match.
-  const SHORT = { db: 'dumbbell', dumbell: 'dumbbell', bb: 'barbell', kb: 'kettlebell', rdl: 'romanian deadlift', dl: 'deadlift', ohp: 'overhead press', bss: 'bulgarian split squat', calve: 'calf', flye: 'fly', flie: 'fly', single: 'one', legged: 'leg', handed: 'arm' };
+  const SHORT = { db: 'dumbbell', dumbell: 'dumbbell', bb: 'barbell', kb: 'kettlebell', rdl: 'romanian deadlift', dl: 'deadlift', ohp: 'overhead press', bss: 'bulgarian split squat', calve: 'calf', flye: 'fly', flie: 'fly', butt: 'glute', bum: 'glute', single: 'one', legged: 'leg', handed: 'arm' };
   const PART_OF = { delt: 'shoulder', lat: 'back', chest: 'pec', quad: 'leg', hamstring: 'leg', calf: 'leg', bicep: 'arm', tricep: 'arm', forearm: 'arm', ab: 'core', oblique: 'core' };
   const SKIP = ['with', 'in', 'on', 'a', 'the', 'and', 'of', 'to'];
   const POINTS = [3, 2.5, 2, 2.2, 0.5]; // own name, equipment, alias, main muscle, other muscle or movement; 60% when the word is only started
@@ -45,7 +45,6 @@
   };
   let asked = null, meant = []; // the correction is worked out once per search, not once per exercise
   App.exScore = (e, q) => { if (q !== asked) { asked = q; meant = spell(words(q), window.EXERCISES); } const qw = meant; if (!qw.length) return 1; const [s, n] = grade(e, qw); return n === qw.length ? s : 0; };
-  App.exMatch = (e, q) => App.exScore(e, q) > 0;
   App.exSearch = (list, q) => {
     let qw = words(q); if (!qw.length) return list.slice(); qw = spell(qw, list);
     const rows = list.map((e) => [e, ...grade(e, qw)]).sort((a, b) => b[1] - a[1]);
@@ -73,11 +72,11 @@
         <div class="field" style="margin:0"><label>Start</label><input class="input" type="time" data-when="time" value="${time}"></div>
         ${ask ? `<div class="field" style="margin:0"><label>Minutes</label><input class="input num" type="number" min="1" inputmode="numeric" data-when="minutes" value="${o.minutes || ''}" placeholder="optional"></div>` : ''}
       </div>
-      <div class="help ${earlier ? '' : 'hidden'}" data-when-help>Logged later: details from memory count as approximate, so rough is fine.</div></div>`;
+      <div class="help ${earlier ? '' : 'hidden'}" data-when-help>From memory? Rough numbers are fine.</div></div>`;
   };
   App.bindWhen = (id, onChange) => {
     const root = UI.el(id); if (!root) return;
-    const seg = UI.q('[data-when-mode]', root);
+    const seg = UI.q('[data-when-mode]', root), min = UI.q('[data-when="minutes"]', root); if (min) min.addEventListener('focus', () => setTimeout(() => min.select(), 0)); // typing replaces the suggested length instead of adding digits to it
     seg.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       UI.qa('button', seg).forEach((x) => x.classList.toggle('on', x === b));
@@ -94,7 +93,7 @@
     const date = /^\d{4}-\d{2}-\d{2}$/.test(val('date')) ? val('date') : Engine.today();
     const [hh, mm] = (val('time') || '12:00').split(':').map(Number);
     const d = Engine.parse(date); d.setHours(hh || 0, mm || 0, 0, 0);
-    const minutes = root.dataset.askDuration === '1' && +val('minutes') > 0 ? Math.round(+val('minutes')) : null;
+    const minutes = root.dataset.askDuration === '1' && +val('minutes') > 0 ? Math.min(600, Math.round(+val('minutes'))) : null; // ten hours at most: more is a slip of the finger and would move the start to another day
     const start = Math.min(d.getTime(), now.getTime() - (minutes || 0) * 60000); // it cannot end in the future
     const startDate = new Date(start);
     return { backdated: true, date: Engine.ymd(startDate), startedAt: startDate.toISOString(), endedAt: minutes ? new Date(start + minutes * 60000).toISOString() : null, minutes };
@@ -112,7 +111,7 @@
     const old = App.screens[App.tab]; if (old && App.tab !== tab && old.leave) old.leave();
     App.tab = tab; App.params = params || {}; const shown = TABS.includes(tab) ? tab : 'today';
     UI.qa('.tab').forEach((b, i) => { const on = b.dataset.tab === shown; b.classList.toggle('active', on); if (on) { b.setAttribute('aria-current', 'page'); UI.el('tabbar').style.setProperty('--i', i); } else b.removeAttribute('aria-current'); });
-    App.render(true); window.scrollTo(0, 0); if (reload) maybeReload();
+    App.render(true); window.scrollTo(0, 0); UI.changed(); if (reload) maybeReload(); // changed: the second half of a double tap must not hit what has just come to that place
   };
   App.render = (anim) => {
     const sc = App.screens[App.tab]; if (!sc) return; const root = UI.el('root'); const rails = UI.qa('.rail[id]', root).map((el) => [el.id, el.scrollLeft]);
@@ -123,7 +122,7 @@
   // data changed underneath: draw again without losing anything typed and not saved yet
   App.refresh = () => {
     if (!Store.ready || !Store.profile || document.body.classList.contains('bare')) return;
-    if (App.tab === 'workout') { if (App.live.sync()) { if (App.live.session) App.render(); else App.go('history'); } } else { const back = UI.keepTyped(UI.el('root')); App.render(); back(); }
+    const moved = App.live.sync(); if (App.tab === 'workout') { if (moved) { if (App.live.session) App.render(); else App.go('history'); } } else { const back = UI.keepTyped(UI.el('root')); App.render(); back(); }
     UI.repage();
   };
 
@@ -136,7 +135,7 @@
     b.innerHTML = `${Fig.thumb(ex, 's44')}<span class="sp"><b class="clip">${h(Engine.sessionName(s))}</b><span class="cap" id="resume-line">${line()}</span></span><span class="go">Resume</span>`;
     barT = setInterval(() => { const el = UI.el('resume-line'); if (el) el.innerHTML = line(); }, 1000);
   };
-  App.actions['resume-workout'] = () => { UI.timer.unlock(); App.go('workout'); };
+  App.actions['resume-workout'] = () => { UI.timer.unlock(); App.live.sync(); App.go('workout'); };
 
   // ---------- screens: loading / auth / verify ----------
   App.showLoading = (msg) => { App.chrome(false); UI.el('root').innerHTML = `<div class="auth wait"><img class="logo" src="icons/icon-192.png" alt="Loading">${msg ? `<p class="center">${h(msg)}</p>` : ''}</div>`; };
@@ -200,7 +199,7 @@
   };
   App.actions['verify-check'] = async () => { try { const u = await Store.reloadUser(); if (u.emailVerified) { await u.getIdToken(true); App.onUser(u); } else UI.toast('Not verified yet. Open the link in the email first.'); } catch (e) { UI.toast(authError(e)); } };
   App.actions['verify-resend'] = async () => { try { await Store.sendVerification(); UI.toast('Verification email sent'); } catch (e) { UI.toast(authError(e)); } };
-  App.actions['sign-out'] = async () => { if (await UI.confirm('Sign out?', 'Your data stays in the cloud. You will need your password to sign back in.', 'Sign out')) Store.signOut(); };
+  App.actions['sign-out'] = async () => { if (await UI.confirm('Sign out?', 'Your data stays in the cloud. You will need your password to sign back in.', 'Sign out')) { App.live.flush(); UI.timer.stop(); App.live.session = null; Store.signOut(); } };
 
   // ---------- start-up ----------
   App.onUser = (user) => {
@@ -211,7 +210,7 @@
   };
   // A new version takes over in the background. The page picks it up when nothing is in progress, or the next time the app is put away.
   let reload = false;
-  const maybeReload = () => { if (document.hidden || (App.tab !== 'workout' && !UI.sheetOpen() && !UI.pageOpen() && !document.activeElement.matches('input, textarea'))) { reload = false; App.live.flush(); location.reload(); } };
+  const maybeReload = () => { if (!UI.sheetOpen() && !document.activeElement.matches('input, textarea') && (document.hidden || (App.tab !== 'workout' && !UI.pageOpen()))) { reload = false; App.live.flush(); location.reload(); } }; // an open sheet may hold typing that is not saved yet
   const startWorker = () => {
     if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return; const sw = navigator.serviceWorker;
     if (Store.emulated) { sw.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())); return; } // no offline cache while developing
@@ -225,14 +224,14 @@
     Store.on('ready', () => {
       if (!Store.profile || !Store.profile.program) { App.showOnboarding(null); return; }
       if (App.settings().theme) App.applyTheme(App.settings().theme);
-      App.live.recover(); App.chrome(true); UI.timer.restore(); const open = Store.activeSession(); if (open) App.live.load(open);
+      App.live.recover(); if (!Store.listed) { let once = true; Store.on('sessions', () => { if (once) { once = false; App.live.recover(); } }); } App.chrome(true); UI.timer.restore(); const open = Store.activeSession(); if (open) App.live.load(open);
       App.go(open && !App.isStale(open) ? 'workout' : 'today'); setTimeout(Fig.preload, 1200);
     });
     ['profile', 'sessions', 'body', 'net'].forEach((n) => Store.on(n, App.refresh));
-    Store.on('error', (e) => UI.toast(e && e.code === 'permission-denied' ? 'The database refused that. Sign out and in again.' : 'Not saved. Close the app and open it again; your sets are kept on this phone.'));
+    Store.on('error', (e) => UI.toast(e && e.code === 'permission-denied' ? 'The database refused that. Sign out and in again.' : e && e.what === 'entry' ? 'Not saved. Close the app, open it again and enter it once more.' : App.live.kept ? 'Not saved. Close the app and open it again; your sets are kept on this phone.' : 'Not saved: this phone is out of space. Keep the app open and free some.'));
     Store.on('unreachable', () => { if (!Store.ready) App.showLoading('No connection. Your data loads as soon as you are back online.'); });
-    // the app can stay open for days: a new day changes what is due
-    let day = Engine.today(); document.addEventListener('visibilitychange', () => { if (document.hidden || day === Engine.today()) return; day = Engine.today(); if (!UI.sheetOpen() && !UI.pageOpen()) App.refresh(); });
+    // the app can stay open for days: a new day changes what is due, also on the screen under an open page or sheet
+    let day = Engine.today(); document.addEventListener('visibilitychange', () => { if (document.hidden || day === Engine.today()) return; day = Engine.today(); App.screens.today.reset(); App.refresh(); });
     Store.onAuth(App.onUser);
   });
 })();

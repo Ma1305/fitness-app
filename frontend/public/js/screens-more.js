@@ -17,6 +17,7 @@
   const set = () => me().settings || {};
   const send = () => { clearTimeout(timer); if (!waiting) return; const out = waiting; waiting = null; Store.profile = merge(Store.profile, out); Store.saveProfile(wire(out)); };
   const put = (patch) => { waiting = merge(waiting || {}, patch, true); Store.profile = merge(Store.profile, patch); clearTimeout(timer); timer = setTimeout(send, 350); };
+  App.sendEdits = send;
   const away = () => { const a = document.activeElement; if (a && /^(mo-step-|mo-bar|pg-name)/.test(a.id)) a.blur(); send(); }; // leaving a field saves what was typed in it
   document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); window.addEventListener('pagehide', away);
 
@@ -50,16 +51,16 @@
     const x = extra(); if (x) { if (x.mount) x.mount(root); return; } if (node.view !== own()) { node = { view: own(), el: document.createElement('div') }; M.q = ''; M.open.clear(); }
     UI.el('mo').replaceWith(node.el); draw(node.el, VIEWS[own()]()); // put back first, then changed: the page never gets short in between, which would lose the scroll position
   };
-  M.leave = () => { from = null; node = { view: '', el: null }; };
+  M.leave = () => { trail = []; node = { view: '', el: null }; };
   const redraw = () => { if (App.tab === 'more' && node.el && node.el.isConnected) draw(node.el, VIEWS[own()]()); };
 
   // ---------- going back ----------
-  // A link on another tab opens a view directly, and back returns to where that link was. Everything else came through the menu.
-  let from = null, menuTop = 0;
+  // A link on another tab or in another view opens a view directly, and back returns to where that link was. Everything else came through the menu.
+  let trail = [], menuTop = 0;
   // Deeper comes in from the right, back from the left. The dark stage itself stands still, or a light page would flash up behind the white clock.
   const slide = (x) => { const s = UI.q('#root .screen'); if (!s || still.matches) return; s.classList.remove('anim'); UI.qa('.stage > :not(.hd, .shade), .stage > .hd > h1, .stage ~ *', s).forEach((el) => el.animate([{ opacity: 0, transform: `translateX(${x}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' })); };
-  App.actions['more-view'] = (b) => { const v = b.dataset.v || 'menu'; if (App.tab === 'more' && view() === 'menu') menuTop = window.scrollY; from = App.tab !== 'more' && v !== 'menu' ? { tab: App.tab, params: App.params, top: window.scrollY } : null; App.go('more', { view: v }); slide(28); UI.changed(); };
-  App.actions['more-back'] = () => { if (view() === 'menu') { App.go('today'); slide(-28); return; } const to = from || { tab: 'more', params: { view: 'menu' }, top: menuTop }; App.go(to.tab, to.params); window.scrollTo(0, to.top); slide(-28); UI.changed(); };
+  App.actions['more-view'] = (b) => { const v = b.dataset.v || 'menu'; const menu = App.tab === 'more' && view() === 'menu'; if (menu) menuTop = window.scrollY; trail = menu || v === 'menu' ? [] : trail.concat({ tab: App.tab, params: App.params, top: window.scrollY }); App.go('more', { view: v }); slide(28); UI.changed(); };
+  App.actions['more-back'] = () => { if (view() === 'menu') { App.go('today'); slide(-28); return; } const to = trail.pop() || { tab: 'more', params: { view: 'menu' }, top: menuTop }; App.go(to.tab, to.params); window.scrollTo(0, to.top); slide(-28); UI.changed(); };
   App.swipeBack(() => App.tab === 'more' && !document.body.classList.contains('bare'), () => App.actions['more-back']());
 
   // ---------- words ----------
@@ -78,7 +79,7 @@
     const p = me(), plan = p.program, w = Store.body.find((b) => b.weightKg), since = Engine.addDays(Engine.today(), -6); const lv = Fig.levels(Store.sessions.filter((s) => s.status === 'done' && s.kind !== 'activity' && s.date >= since));
     const go = (v, icon, t, sub) => row(`data-action="more-view" data-v="${h(v)}"`, icon, t, sub);
     return `${head('<span class="sr">More</span>', `<button class="mo-me" data-action="edit-profile"><span class="mo-me-text"><b class="${(p.name || '').length > 9 ? 'long' : ''}">${h(p.name || 'You')}</b><span>${App.GOAL_LABEL[p.goal] || 'No goal yet'}</span><span class="cap">${plan ? `${plan.daysPerWeek} days a week, up to ${+p.sessionMinutes || 60} min` : 'No plan yet'}</span><span class="chip">Edit profile</span></span>${Fig.body(lv, { h: 278, view: Fig.side(lv) })}</button>`, 'mo-top')}
-      <div class="list">${go('program', 'plan', 'Program', plan ? h(plan.days.map((d) => d.name).join(', ')) : 'Build your first plan')}${row('data-action="more-body"', 'body', 'Body weight', w ? `${App.fmtBody(w.weightKg)}, ${UI.ago(w.date)}` : 'Weigh in to see a trend')}${App.moreViews.map((x) => go(x.id, x.icon || { routines: 'repeat', setup: 'wrench' }[x.id] || 'note', h(x.title), h(x.desc || ''))).join('')}${go('evidence', 'book', 'Why these numbers', 'The studies behind the app')}${go('settings', 'gear', 'Settings', 'Theme, rest timer, weight steps, plates')}</div>
+      <div class="list">${go('program', 'plan', 'Your plan', plan ? h(plan.days.map((d) => d.name).join(', ')) : 'Build your first plan')}${row('data-action="more-body"', 'body', 'Body weight', w ? `${App.fmtBody(w.weightKg)}, ${UI.ago(w.date)}` : 'Weigh in to see a trend')}${App.moreViews.map((x) => go(x.id, x.icon || { routines: 'repeat', setup: 'wrench' }[x.id] || 'note', h(x.title), h(x.desc || ''))).join('')}${go('evidence', 'book', 'Why these numbers', 'The studies behind the app')}${go('settings', 'gear', 'Settings', 'Theme, rest timer, weight steps, plates')}</div>
       <div class="lab">Your data</div><div class="list">${row('data-action="export-json"', 'download', 'Backup', 'Everything in one file (JSON)')}${row('data-action="export-csv"', 'download', 'Sets as spreadsheet', 'One line for every set (CSV)')}${row('data-action="more-out"', 'exit', 'Sign out', h(Store.user ? Store.user.email : ''))}</div>
       <p class="mo-foot">Mani Gym${M.version ? ` ${M.version}` : ''}, ${Store.online ? 'online' : 'offline, changes sync later'}<button class="link" data-action="more-credits">Credits</button></p>`;
   };
@@ -99,9 +100,11 @@
   App.planLevels = (plan, exp) => { const [lo, hi] = goal(exp), o = {}; Engine.programWeeklySets(plan).forEach((v) => { o[v.group] = v.sets <= 0 ? 0 : v.sets < lo ? 1 : v.sets <= hi ? 3 : 4; }); return o; };
   // A new plan has to fit the time he gave. The generator counts textbook rests, so for a slower lifter it gets less time to fill until the days fit his own pace.
   App.buildPlan = (p) => {
-    const pace = Engine.pace(Store.sessions), want = +p.sessionMinutes || 60, over = (plan) => plan.days.some((d) => Engine.estimateMinutes(d.exercises, p.settings, p, pace) > want + 2); let plan = Engine.generateProgram(p);
-    for (let m = want - 5; pace && m >= 30 && over(plan); m -= 5) plan = Engine.generateProgram(Object.assign({}, p, { sessionMinutes: m }));
+    const pace = Engine.pace(Store.sessions), want = +p.sessionMinutes || 60, over = (plan) => plan.days.some((d) => Engine.estimateMinutes(d.exercises, p.settings, p, pace) > want + 2); const book = Object.assign({}, p, { avoid: [] }); let plan = Engine.generateProgram(book); // by the book first; what he takes out is replaced below
+    for (let m = want - 5; pace && m >= 30 && over(plan); m -= 5) plan = Engine.generateProgram(Object.assign({}, book, { sessionMinutes: m }));
     // it never goes under four exercises, so a short workout is cut down like a short day on Today, but not below three lifts of two sets
+    // his usual exercises take the place of new ones with the same job, before the days are cut to his time
+    plan.days = Engine.fitPlan(plan, p, Store.sessions, null, { fresh: true }).days; plan.news = [];
     if (pace && over(plan)) plan.days.forEach((d) => { d.exercises = Engine.adaptDay(d.exercises, p, { minutes: Math.max(want, Math.ceil(pace.start + 6 * pace.perSet)), pace }).exercises; d.exercises.forEach((x) => { x.startSets = Math.min(x.startSets, x.sets); }); });
     return plan;
   };
@@ -111,6 +114,8 @@
   // the four muscles with the most sets, always in the same order from top to bottom of the body
   const muscles = (d) => { const v = {}; lifts(d).forEach((x) => { const g = Engine.groupsOf(Engine.ex(x.exId))[0]; if (g) v[g] = (v[g] || 0) + x.sets; }); const top = Object.keys(v).sort((a, b) => v[b] - v[a]).slice(0, 4); return cap(Engine.MUSCLE_GROUPS.filter((g) => top.includes(g)).map(area).join(', ')) || 'No exercises yet'; };
   const dayLevels = (d) => Fig.levels([{ exercises: lifts(d).map((x) => ({ exId: x.exId, sets: Array.from({ length: x.sets }, () => ({ done: true })) })) }]);
+  // a rate in words: 2.3 is "2 or 3 times"
+  App.often = (r) => { const n = +r.toFixed(1), lo = Math.floor(n); return n === 1 ? 'once' : n === lo ? `${n} times` : lo ? `${lo} or ${lo + 1} times` : 'less than once'; };
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   // what the plan does well and where it is off, against the goal of the weekly sets
   const verdict = (plan) => { const [lo] = goal(), v = Engine.programWeeklySets(plan); const few = v.filter((x) => x.sets < lo).map((x) => x.group), lots = v.filter((x) => x.sets > D.weeklySetsCeiling).map((x) => x.group); return `${few.length ? `${cap(and(few.map(area)))} ${gets(few)} fewer than ${lo} sets.` : `Every muscle gets ${lo} sets or more.`}${lots.length ? ` ${cap(and(lots.map(area)))} ${gets(lots)} more than ${D.weeklySetsCeiling}, which is more than you need.` : ''}`; };
@@ -120,22 +125,24 @@
 
   // ---------- program: the week ----------
   M.program = () => {
-    const p = me(), plan = p.program; if (!plan) return `${head('Program')}<div class="empty"><h2>No plan yet</h2>Answer a few questions and the app builds one.<button class="btn" style="margin-top:18px" data-action="edit-profile">Build my program</button></div>`;
+    const p = me(), plan = p.program; if (!plan) return `${head('Your plan')}<div class="empty"><h2>No plan yet</h2>Answer a few questions and the app builds one.<button class="btn" style="margin-top:18px" data-action="edit-profile">Build my plan</button></div>`;
     const off = Engine.planMismatch(p, Store.sessions), rate = Engine.weeklyRate(Store.sessions), rank = Engine.rankDays(plan, Store.sessions, p)[0], easy = App.deloadActive();
-    const hint = off ? `You train about ${off.rate} times a week, so ${off.better} days would fit you better.` : rate == null ? 'Pick what you can really keep up.' : `You train about ${+rate.toFixed(1)} times a week${rate >= plan.daysPerWeek + 1 ? ', more than this plan is made for' : '. That fits'}.`;
-    return `${head('Program', `<button class="mo-figs" data-action="pg-sets" aria-label="Planned sets for each muscle">${Fig.pair(App.planLevels(plan), { h: 206 })}${legend(null, true)}</button>
+    const hint = off ? `You train ${App.often(off.rate)} a week, so ${off.better} days would fit you better.` : rate == null || plan.daysPerWeek - rate >= D.misfit.days ? 'Pick what you can really keep up.' : `You train ${App.often(rate)} a week${rate >= plan.daysPerWeek + 1 ? ', more than this plan is made for' : '. That fits'}.`;
+    return `${head('Your plan', `<button class="mo-figs" data-action="pg-sets" aria-label="Planned sets for each muscle">${Fig.pair(App.planLevels(plan), { h: 206 })}${legend(null, true)}</button>
       <div class="mo-copy"><h2>${SPLIT[plan.split] || 'Your plan'}</h2><div class="label">Days a week</div>${seg('pg-days', [2, 3, 4, 5, 6].map((n) => [n, n]), plan.daysPerWeek, off ? off.better : null)}<p class="cap">${hint}</p></div>`, 'mo-plan')}
       <div class="sec"><h2>Your days</h2><span class="cap">${plan.daysPerWeek > plan.days.length ? 'in turns' : ''}</span></div>${plan.days.map((d, i) => dayCard(d, i, rank && rank.index === i)).join('')}
       <div class="card mo-set"><button class="switch" role="switch" aria-checked="${easy}" data-action="pg-easy"><span class="sp"><b>Easy week${saved('easy')}</b><span class="cap">${easy ? `On until ${UI.fmtDate(plan.deloadUntil, { weekday: 'long' })}. ` : ''}Half the sets, ${Math.round((1 - D.deloadLoadFactor) * 100)}% lighter, same exercises</span></span><i class="toggle"></i></button></div>
-      <div class="list">${row('data-action="edit-profile"', 'body', 'Goal, time and equipment', `${App.GOAL_LABEL[p.goal] || ''}, up to ${+p.sessionMinutes || 60} min`)}${row(`data-action="pg-days" data-v="${plan.daysPerWeek}" data-again="1"`, 'repeat', 'Build the plan again', 'Replaces your changes to the days')}</div>`;
+      <div class="list">${row('data-action="edit-profile"', 'body', 'Goal, time and equipment', `${App.GOAL_LABEL[p.goal] || ''}, up to ${+p.sessionMinutes || 60} min`)}${changedRow(p)}${row(`data-action="pg-days" data-v="${plan.daysPerWeek}" data-again="1"`, 'repeat', 'Build the plan again', 'Replaces your changes to the days')}</div>`;
   };
+  // what the app changed by itself, with a way back
+  const changedRow = (p) => { const n = App.planNews().length, k = App.avoided().length; return n || k ? row('data-action="plan-changed"', 'swap', 'What the app changed', [n ? plural(n, 'exercise') : '', k ? `${k} not suggested any more` : ''].filter(Boolean).join(', ')) : ''; };
   const dayCard = (d, i, next) => { const list = known(d), n = lifts(d).length; return `<button class="card mo-dc" data-action="pg-day" data-i="${i}"><span class="row"><b class="t-row clip">${h(d.name)}</b>${next ? '<span class="pill mo-next">Next</span>' : ''}<span class="sp"></span><span class="cap">${n ? `${minutes(d)} min` : ''}</span>${UI.icon('chev')}</span><span class="cap clip">${h(muscles(d))}</span><span class="mo-tiles">${list.slice(0, 7).map((x) => Fig.thumb(Engine.ex(x.exId), 's44')).join('')}${list.length > 7 ? `<span class="tile s44">+${list.length - 7}</span>` : ''}</span></button>`; };
 
   App.actions['pg-sets'] = (b, e) => {
     const plan = me().program, hit = e && Fig.muscleAt(e), [lo, hi] = goal(), v = Engine.programWeeklySets(plan).sort((a, b2) => a.sets - b2.sets), top = Math.max(30, ...v.map((x) => x.sets)), pct = (x) => `${((x / top) * 100).toFixed(1)}%`; const lv = App.planLevels(plan);
     pinned(`<h2>Planned sets a week</h2><p class="cap">If you do all ${plan.daysPerWeek} days. The band is your goal, ${lo} to ${hi}.</p><div class="mo-vol" style="--lo:${pct(lo)};--hi:${pct(hi)}">${v.map((x) => `<div class="${x.group === hit ? 'hit' : ''}"><b>${cap(area(x.group))}</b><span class="bar"><i style="width:${pct(x.sets)};background:var(--heat-${lv[x.group] || 1})"></i></span><span class="num">${x.sets}</span></div>`).join('')}</div><p class="cap">${verdict(plan)}</p>`, '<button class="btn q" data-action="sheet-close">Done</button>');
   };
-  App.actions['pg-easy'] = () => { const wk = Engine.weekStart(new Date()), on = App.deloadActive(); put({ program: on ? { deloadUntil: null } : { deloadUntil: Engine.addDays(wk, 6), lastDeloadWeek: wk } }); UI.haptic(); redraw(); flash('easy'); };
+  App.actions['pg-easy'] = () => { put({ program: App.easyWeek(!App.deloadActive()) }); UI.haptic(); redraw(); flash('easy'); };
 
   // Another number of days, or the same plan from scratch: shown first, with one tap to take it and one to undo it.
   let offer = null;
@@ -154,24 +161,30 @@
   const dayNow = () => { const plan = me().program; return M.day && plan ? plan.days[M.day.i] : null; };
   const drawDay = () => { if (M.day && sheetOf) draw(sheetOf, dayHtml()); };
   App.actions['pg-day'] = (b) => {
-    const plan = me().program, d = plan && plan.days[+b.dataset.i]; if (!d) return; M.day = { i: +b.dataset.i, edit: false, at: null }; sheetOf = document.createElement('div'); sheetOf.className = 'mo-page'; bindDrag(sheetOf);
+    const plan = me().program, d = plan && plan.days[+b.dataset.i]; if (!d) return; M.day = { i: +b.dataset.i, edit: false, at: null, keep: false }; sheetOf = document.createElement('div'); sheetOf.className = 'mo-page'; bindDrag(sheetOf);
     UI.page(() => '<div id="mo-day"></div>', { foot: true, label: d.name, mount: () => { UI.el('mo-day').replaceWith(sheetOf); drawDay(); }, onClose: () => { rename(); M.day = null; sheetOf = null; redraw(); } }); UI.changed();
   };
-  const amount = (x, ex) => { if (ex.equipment === 'cardio') return `${x.minutes || 15} min${x.optional ? ', if you like' : ''}`; const r = Engine.repRangeFor(ex, me()); return `${plural(x.sets, 'set')} × ${r[0]}–${r[1]} ${ex.timed ? 's' : 'reps'}`; };
+  const amount = (x, ex) => { if (ex.equipment === 'cardio') return `${x.minutes || 15} min${x.optional ? ', if you like' : ''}`; const r = Engine.repRangeFor(ex, me()); return `${plural(x.sets, 'set')} × ${r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`} ${ex.timed ? 's' : 'reps'}`; };
+  // what he chose on Today (time, place, exercises he put back) holds here too when it is the same day
+  const dayOpts = () => { const T = App.screens.today, mine = T.due().index === M.day.i; return Object.assign({}, mine ? T.options() : {}, M.day.keep ? { keep: true } : {}); };
+  const here = () => { const o = M.day.edit || Store.activeSession() ? {} : dayOpts(); return o.minutes || o.equipment ? ` Today: ${[o.minutes ? `${o.minutes} minutes` : '', o.equipment ? (App.screens.today.plan.place === 'home' ? 'at home' : 'only some equipment') : ''].filter(Boolean).join(', ')}.` : ''; };
   const dayHtml = () => {
     const d = dayNow(), back = `<button class="ib back" data-action="page-close" aria-label="Back">${UI.icon('back')}</button>`; if (!d) return `<header class="stage mo-head"><div class="hd">${back}<h1>Not here</h1></div></header><div class="empty"><h2>This day is no longer in your plan</h2></div>`;
-    const { edit, at } = M.day, n = lifts(d).length, info = `${muscles(d)}. ${plural(n, 'exercise')}, ${minutes(d)} min`, busy = Store.activeSession(); const seen = {}; const keyed = d.exercises.map((x) => { seen[x.exId] = (seen[x.exId] || 0) + 1; return `${x.exId}~${seen[x.exId]}`; });
+    const { edit, at } = M.day, n = lifts(d).length, info = `${muscles(d)}. ${plural(n, 'exercise')}, ${minutes(d)} min.${here()}`, busy = Store.activeSession(); const plan = edit || busy ? null : App.dayPlan(M.day.i, dayOpts()), now = plan ? plan.rows.filter((c) => !c.kept || !c.on) : [], easy = !!plan && App.deloadActive(), recent = plan ? App.lately(plan).filter((c) => !c.kept) : [], today = (id) => { const c = now.find((q) => q.from === id); return c ? `<span class="cap mo-today">${h(App.skipSay(c, plan))}</span>` : ''; }; const seen = {}; const keyed = d.exercises.map((x) => { seen[x.exId] = (seen[x.exId] || 0) + 1; return `${x.exId}~${seen[x.exId]}`; });
     const rows = d.exercises.map((x, j) => {
       const ex = Engine.ex(x.exId), name = ex ? h(ex.name) : 'Deleted exercise', sub = ex ? amount(x, ex) : 'No longer in your library';
-      if (!edit) return ex ? `<button class="li" data-key="${h(keyed[j])}" data-action="open-ex" data-ex="${h(ex.id)}">${Fig.thumb(ex, 's56')}<span class="sp"><b>${name}</b><span class="cap">${sub}</span></span>${UI.icon('chev')}</button>` : '';
+      if (!edit) return ex ? `<button class="li" data-key="${h(keyed[j])}" data-action="open-ex" data-ex="${h(ex.id)}">${Fig.thumb(ex, 's56')}<span class="sp"><b>${name}</b><span class="cap">${sub}</span>${today(x.exId)}</span>${UI.icon('chev')}</button>` : '';
       return `<div class="mo-ed ${at === j ? 'open' : ''}" data-key="${h(keyed[j])}"><div class="mo-ed-top"><button class="mo-ed-main" data-action="pg-open" data-j="${j}" aria-expanded="${at === j}">${Fig.thumb(ex)}<span class="sp"><b class="t-row">${name}</b><span class="cap">${sub}</span></span></button><span class="mo-grip" data-grip aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span></div>${at === j ? tools(x, ex, j, d) : ''}</div>`;
     });
     const gone = M.day.gone; if (edit && gone) rows.splice(Math.min(gone.j, rows.length), 0, `<div class="mo-gone" data-key="~gone"><span class="cap clip">${h(gone.name)} removed</span><button class="link" data-action="pg-undo">Undo</button></div>`);
     return `<header class="stage mo-day ${edit ? 'edit' : ''}"><div class="hd">${back}<span class="sp"></span>${edit ? '' : '<button class="mo-pill" data-action="pg-edit">Edit</button>'}</div>${edit ? '' : `<div class="mo-figs">${Fig.pair(dayLevels(d), { h: 200 })}</div><div class="shade"></div>`}
-      <div class="mo-copy">${edit ? `<label class="cap" for="pg-name">Name of this day</label><input id="pg-name" class="ob-text" value="${h(d.name)}" maxlength="24" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">` : `<h1>${h(d.name)}</h1>`}<p>${h(info)}</p></div></header>
-      <div class="list mo-exs" data-list>${rows.join('')}</div>${edit ? `<button class="li mo-add" data-action="pg-add"><span class="tile">${UI.icon('plus')}</span><b>Add exercises</b></button>` : ''}
-      <div class="foot-bar">${edit ? '<button class="btn" data-action="pg-edit">Done</button>' : busy ? `<button class="btn" data-action="pg-start">${UI.icon('play')}<span class="clip">Resume ${h(Engine.sessionName(busy))}</span></button>` : `<button class="btn" data-action="pg-start">${UI.icon('play')}<span class="clip">Start ${h(d.name)}</span></button>`}</div>`;
+      <div class="mo-copy">${edit ? `<label class="cap" for="pg-name">Name of this day</label><input id="pg-name" class="ob-text" value="${h(d.name)}" maxlength="24" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">` : `<h1>${h(d.name)}</h1>`}<p>${h(info)}${easy ? ' Easy week: half of these sets.' : ''}</p></div></header>
+      ${recent.length || (plan && (M.day.keep || plan.early.length)) ? skipped(plan) : ''}<div class="list mo-exs" data-list>${rows.join('')}</div>${edit ? `<button class="li mo-add" data-action="pg-add"><span class="tile">${UI.icon('plus')}</span><b>Add exercises</b></button>` : ''}
+      <div class="foot-bar">${edit ? '<button class="btn" data-action="pg-edit">Done</button>' : busy ? `<button class="btn" data-action="pg-start">${UI.icon('play')}<span class="clip">Resume ${h(Engine.sessionName(busy))}</span></button>` : now.length || easy ? `<button class="btn split" data-action="pg-start"><span>Start ${h(d.name)}</span><small>${plural(plan.list.filter((x) => Engine.ex(x.exId).equipment !== 'cardio').length, 'exercise')} · ${Math.min(dayOpts().minutes || 999, minutes({ exercises: easy ? plan.list.map((x) => Object.assign({}, x, { sets: Math.max(1, Math.ceil(x.sets * D.deloadSetFactor)) })) : plan.list }))} min</small></button>` : `<button class="btn" data-action="pg-start">${UI.icon('play')}<span class="clip">Start ${h(d.name)}</span></button>`}</div>`;
   };
+  // what he did lately is left out here as it is on Today, and one tap takes the whole day after all
+  const skipped = (plan) => { const best = plan.early.length && Engine.rankDays(me().program, Store.sessions, me())[0], to = best && best.index !== M.day.i && !App.dayPlan(best.index, {}).early.length ? ` ${me().program.days[best.index].name} fits better today.` : '', rest = [...new Set(plan.early.map(area))]; if (!M.day.keep && !App.lately(plan).some((c) => !c.kept)) return `<div class="mo-skip"><span class="sp">${h(`${cap(and(rest))} ${rest.length > 1 || /s$/.test(rest[0]) ? 'need' : 'needs'} rest.${to}`)}</span></div>`; return `<button class="mo-skip" data-action="pg-keep"><span class="sp">${M.day.keep ? 'Includes what you did lately.' : h(App.skipText(plan) + to)}</span><b>${M.day.keep ? 'Skip it' : 'Keep them all'}</b></button>`; };
+  App.actions['pg-keep'] = () => { UI.haptic(); M.day.keep = !M.day.keep; drawDay(); UI.changed(); };
   const tools = (x, ex, j, d) => {
     const cardio = ex && ex.equipment === 'cardio', val = cardio ? x.minutes || 15 : x.sets, lo = cardio ? 5 : 1, hi = cardio ? 120 : 6; const g = ex && !cardio ? Engine.groupsOf(ex)[0] : null, v = g && Engine.programWeeklySets(me().program).find((q) => q.group === g), [from1, to1] = goal();
     return `<div class="mo-tools">${ex ? `<div class="mo-step"><button data-action="pg-sets-by" data-j="${j}" data-n="-1" aria-label="Less" ${val <= lo ? 'disabled' : ''}>${UI.icon('minus')}</button><span><b>${val}</b>${cardio ? 'min' : val === 1 ? 'set' : 'sets'}</span><button data-action="pg-sets-by" data-j="${j}" data-n="1" aria-label="More" ${val >= hi ? 'disabled' : ''}>${UI.icon('plus')}</button></div>` : '<span></span>'}
@@ -199,29 +212,31 @@
     glide(() => { move(j, to); UI.el('page').scrollTop += off(); }); if (Math.abs(off()) > 8) UI.changed();
   };
   // the undo stands where the exercise was: near the thumb, and a toast cannot be tapped while a page is open
+  // what he put in on this visit and takes out again was only tried
+  const tried = () => (M.day.tried = M.day.tried || []), teach = (id) => { if (!tried().includes(id)) App.unwants(id); };
   let goneT = 0; const forget = () => { clearTimeout(goneT); if (M.day) M.day.gone = null; };
   App.actions['pg-remove'] = (b) => {
     const j = +b.dataset.j, d = dayNow(), x = d && d.exercises[j]; if (!x) return; if (d.exercises.length < 2) { UI.toast('A day needs one exercise. Swap it instead.'); return; } const ex = Engine.ex(x.exId); UI.haptic();
-    forget(); glide(() => { Object.assign(M.day, { at: null, gone: { j, x, name: ex ? ex.name : 'Exercise' } }); change((q) => { q.exercises.splice(j, 1); }); }); UI.changed(); goneT = setTimeout(() => { if (M.day && M.day.gone) glide(() => { forget(); drawDay(); }); }, 7000);
+    forget(); glide(() => { Object.assign(M.day, { at: null, gone: { j, x, name: ex ? ex.name : 'Exercise' } }); change((q) => { q.exercises.splice(j, 1); }); }); teach(x.exId); UI.changed(); goneT = setTimeout(() => { if (M.day && M.day.gone) glide(() => { forget(); drawDay(); }); }, 7000);
   };
-  App.actions['pg-undo'] = () => { const g = M.day && M.day.gone; if (!g) return; UI.haptic(); glide(() => { forget(); change((q) => { q.exercises.splice(Math.min(g.j, q.exercises.length), 0, g.x); }); }); };
+  App.actions['pg-undo'] = () => { const g = M.day && M.day.gone; if (!g) return; UI.haptic(); App.wants([g.x.exId]); glide(() => { forget(); change((q) => { q.exercises.splice(Math.min(g.j, q.exercises.length), 0, g.x); }); }); };
   App.actions['pg-swap'] = (b) => {
     const j = +b.dataset.j, x = dayNow().exercises[j];
-    App.swapSheet(x.exId, (id) => { const to = Engine.ex(id); if (!to) return; UI.closeSheet(); change((d) => { const at = d.exercises[j] && d.exercises[j].exId === x.exId ? j : d.exercises.findIndex((q) => q.exId === x.exId); if (at < 0) return; d.exercises[at] = entry(to, d.exercises[at]); }); UI.toast(`${to.name} is in`); }, { exclude: dayNow().exercises.map((q) => q.exId) }); UI.changed();
+    App.swapSheet(x.exId, (id) => { const to = Engine.ex(id); if (!to) return; UI.closeSheet(); change((d) => { const at = d.exercises[j] && d.exercises[j].exId === x.exId ? j : d.exercises.findIndex((q) => q.exId === x.exId); if (at < 0) return; d.exercises[at] = entry(to, d.exercises[at]); }); App.wants([id]); teach(x.exId); tried().push(id); UI.toast(`${to.name} is in`); }, { exclude: dayNow().exercises.map((q) => q.exId) }); UI.changed();
   };
-  // a program entry for an exercise; one that replaces another keeps its sets and its place in the plan
+  // a program entry for an exercise he picked himself; one that replaces another keeps its sets and its place in the plan
   const entry = (ex, old) => {
     const n = D.sets[me().experience || 'beginner'] || D.sets.adaptive; if (ex.equipment === 'cardio') return { exId: ex.id, slot: 'cardio', sets: 1, startSets: 1, minutes: (old && old.minutes) || (ex.cardio && ex.cardio.defaults && ex.cardio.defaults.minutes) || 20, optional: true };
-    return old && !old.minutes ? Object.assign({}, old, { exId: ex.id }) : { exId: ex.id, slot: 'custom', sets: n.normal, startSets: n.start };
+    return old && !old.minutes ? Object.assign({}, old, { exId: ex.id, own: true }) : { exId: ex.id, slot: 'custom', sets: n.normal, startSets: n.start, own: true };
   };
   App.actions['pg-add'] = () => {
     rename(); const d = dayNow(), have = d.exercises.map((x) => x.exId), last = lifts(d).pop();
     App.addSheet({ title: `Add to ${d.name}`, button: (n) => (n ? `Add ${plural(n, 'exercise')}` : 'Add exercises'), exclude: have, near: last ? last.exId : null, onPick: (ids) => {
       const add = ids.map((id) => Engine.ex(id)).filter(Boolean).map((ex) => entry(ex)); UI.closeSheet(); if (!add.length || !M.day) return; const at = d.exercises.findIndex((x) => { const ex = Engine.ex(x.exId); return ex && ex.equipment === 'cardio'; }), to = at < 0 ? d.exercises.length : at; // new lifts go before the walk at the end
-      forget(); glide(() => { M.day.at = to; change((q) => { q.exercises.splice(to, 0, ...add); }); }); const el = UI.q('.mo-ed.open', sheetOf); if (el) el.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' });
+      forget(); App.wants(ids); tried().push(...ids); glide(() => { M.day.at = to; change((q) => { q.exercises.splice(to, 0, ...add); }); }); const el = UI.q('.mo-ed.open', sheetOf); if (el) el.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' });
     } }); UI.changed();
   };
-  App.actions['pg-start'] = () => { if (Store.activeSession()) { UI.closeAll(); App.go('workout'); return; } const i = M.day.i; UI.timer.unlock(); send(); App.createSession(i, null, {}); };
+  App.actions['pg-start'] = () => { if (Store.activeSession()) { UI.closeAll(); App.go('workout'); return; } const { i, keep: whole } = M.day, T = App.screens.today, same = T.due().index === i; UI.timer.unlock(); send(); if (whole) T.plan.keep = true; if (same) { App.actions['today-start'](); return; } App.createSession(i, null, { keep: whole }); };
 
   // drag a row by its grip; the page scrolls along near the top and bottom
   const bindDrag = (host) => {
@@ -253,17 +268,27 @@
   M.settings = () => {
     const p = me(), s = set(), u = Engine.units(p), auto = Engine.weeklyGoal(Object.assign({}, p, { weeklyGoal: null }), Store.sessions), home = s.homeEquipment || ['dumbbell'], steps = Engine.STEP_TYPES.filter(([k]) => Engine.settingsStepUser(k, p)).length; const rest = (k) => (s[k] ? UI.clock(s[k]) : 'Auto');
     return `${head('Settings')}
-      ${group('Look', block('theme', 'Theme', seg('set-theme', [['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], s.theme || 'system'), 'Auto follows your iPhone') + block('units', 'Units', seg('set-units', [['lb', 'Pounds'], ['kg', 'Kilograms']], u), s.plates || s.barWeight ? 'Your numbers are converted, bar and plates go back to the usual ones' : 'Your numbers are converted, nothing gets lost'))}
-      ${group('Goal', block('goal', 'Workouts a week', seg('set-goal', [['', 'Auto']].concat([2, 3, 4, 5, 6].map((n) => [n, n])), p.weeklyGoal || ''), `Auto follows how often you train, now ${auto}`))}
-      ${group('During a workout', toggle('restTimer', 'Rest timer', 'Counts down after every set and beeps') + value('set-rest', 'restCompound', 'Rest after big lifts', 'Squat, press, row', rest('restCompound')) + value('set-rest', 'restIsolation', 'Rest after small lifts', 'Curls, raises, extensions', rest('restIsolation')) + toggle('warmups', 'Warm-up sets', 'Lighter sets before your first big lift'))}
+      ${group('Look', block('theme', 'Theme', seg('set-theme', [['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], s.theme || 'system'), 'Auto follows your iPhone') + block('units', 'Units', seg('set-units', [['lb', 'Pounds'], ['kg', 'Kilograms']], u), `For the weights you lift, body weight is always in kg. Your numbers are converted, ${s.plates || s.barWeight ? 'bar and plates go back to the usual ones' : 'nothing gets lost'}`))}
+      ${group('Your week', block('goal', 'Weekly goal', seg('set-goal', [['', 'Auto']].concat([2, 3, 4, 5, 6].map((n) => [n, n])), p.weeklyGoal || ''), `Only for the workout count on Today. Auto follows how often you train, now ${auto}`) + `<button class="switch" data-action="more-view" data-v="program"><span class="sp"><b>Days in your plan</b><span class="cap">Opens your plan, where you change them</span></span><span class="mo-val">${p.program ? p.program.daysPerWeek : 'None'}</span>${UI.icon('chev')}</button>`)}
+      ${group('During a workout', toggle('restTimer', 'Rest timer', 'Counts down after every set and beeps') + value('set-rest', 'restCompound', 'Rest after big lifts', 'Squat, press, row', rest('restCompound')) + value('set-rest', 'restIsolation', 'Rest after small lifts', 'Curls, raises, extensions', rest('restIsolation')) + toggle('warmups', 'Warm-up sets', 'Lighter sets before your big lifts'))}
       ${group('Your gym', value('set-steps', 'steps', 'Weight steps', 'How much heavier the next weight is', steps ? 'Yours' : 'Usual') + value('set-bar', 'bar', 'Bar and plates', 'For the plates shown under a weight', `${barNow()} ${u}`))}
       ${group('At home', block('home', 'What do you have?', `<div class="chips">${HOME.map(([k, t]) => `<button class="chip ${home.includes(k) ? 'on' : ''}" data-action="set-home" data-v="${k}" aria-pressed="${home.includes(k)}">${t}</button>`).join('')}</div>`, 'Used when you pick At home on Today. Floor exercises always count.'))}
-      ${UI.standalone() ? '' : `<div class="banner">${UI.icon('share')}<div><b>Put it on your Home Screen</b> <span class="cap">Tap Share in Safari, then Add to Home Screen. It opens full screen and works offline.</span></div></div>`}`;
+      ${UI.standalone() ? '' : `<div class="banner">${UI.icon('share')}<div><b>Put it on your Home Screen.</b> <span class="cap">Tap Share in Safari, then Add to Home Screen. It opens full screen and works offline.</span></div></div>`}`;
   };
   const save = (k, patch) => { put(patch); redraw(); flash(k); UI.haptic(); };
   App.actions['set-switch'] = (b) => { const k = b.dataset.k; save(k, { settings: { [k]: !set()[k] } }); };
   App.actions['set-theme'] = (b) => { App.applyTheme(b.dataset.v); save('theme', { settings: { theme: b.dataset.v } }); };
-  App.actions['set-units'] = (b) => { if (b.dataset.v !== App.units()) save('units', { units: b.dataset.v, settings: { plates: null, barWeight: null } }); }; // plates and bar are kept in the unit they were picked in
+  // Plates and bar are kept in the unit they were picked in and start again as usual. His own weight steps, here and on single exercises, become the closest size that exists in the new unit, not 4.54 kg.
+  // Going back before he changed a size brings everything back exactly, so one wrong tap loses nothing.
+  let unitsBack = null;
+  App.actions['set-units'] = (b) => {
+    const to = b.dataset.v, s = set(); if (to === App.units()) return;
+    const closest = (kg) => { const v = Engine.toUser(kg, to); return kg > 0 && kg <= Engine.STEP_MAX_KG ? Engine.fromUser(STEPS[to].reduce((a, x) => (Math.abs(x - v) < Math.abs(a - v) ? x : a)), to) : kg; };
+    const steps = Object.entries(s.steps || {}), own = Object.entries(me().exPrefs || {}).filter(([, q]) => q && q.incrementKg).map(([id, q]) => [id, q.incrementKg]);
+    // an empty map would wipe the stored one, so it stays out of the patch
+    const patch = (units, size, extra) => Object.assign({ units, settings: Object.assign({}, extra, steps.length ? { steps: Object.fromEntries(steps.map(([k, kg]) => [k, size(kg)])) } : {}) }, own.length ? { exPrefs: Object.fromEntries(own.map(([id, kg]) => [id, { incrementKg: size(kg) }])) } : {});
+    const back = unitsBack && unitsBack.units === to ? unitsBack : null; unitsBack = patch(App.units(), (kg) => kg, { plates: s.plates || null, barWeight: s.barWeight || null }); save('units', back || patch(to, closest, { plates: null, barWeight: null }));
+  };
   App.actions['set-goal'] = (b) => save('goal', { weeklyGoal: +b.dataset.v || null });
   App.actions['set-home'] = (b) => { const e = (set().homeEquipment || ['dumbbell']).slice(), i = e.indexOf(b.dataset.v); if (i >= 0) e.splice(i, 1); else e.push(b.dataset.v); save('home', { settings: { homeEquipment: e } }); };
 
@@ -271,7 +296,7 @@
   // a sheet is not touched by data updates, so nothing typed in it can get lost
   let sheet = null; // draws the open sheet again
   const numbers = (title, html) => { sheet = () => { const el = UI.el('mo-sheet'); if (el) draw(el, html()); }; pinned('<div id="mo-sheet"></div>', '<button class="btn" data-action="num-done">Done</button>', () => { sheet = null; }, title); sheet(); };
-  const keep = (k, patch) => { put(patch); if (sheet) sheet(); redraw(); flash(k); UI.haptic(); };
+  const keep = (k, patch) => { if (k === 'steps' || k === 'bar') unitsBack = null; put(patch); if (sheet) sheet(); redraw(); flash(k); UI.haptic(); };
   const key = (act, n, attrs, off, name) => `<button data-action="${act}" data-n="${n}" data-mo-hold ${attrs} ${off ? 'disabled' : ''} aria-label="${name}">${UI.icon(n < 0 ? 'minus' : 'plus')}</button>`;
   let wrongAt = 0; App.actions['num-done'] = () => { if (performance.now() - wrongAt > 500) UI.closeSheet(); }; // the tap that leaves a field with a number that cannot be right does not close the sheet too: he sees why first
   const complain = (el, msg) => { wrongAt = performance.now(); const t = UI.el('mo-say'); if (t) { t.textContent = msg; t.classList.add('t-bad'); } UI.haptic(true); if (!still.matches) el.animate([0, -6, 5, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })), 240); };
@@ -287,15 +312,16 @@
 
   // the sizes a − or + goes through; any other number can be typed
   const STEPS = { lb: [1, 2, 2.5, 5, 7.5, 10, 12.5, 15, 20, 25, 30, 35, 45, 55], kg: [0.5, 1, 1.25, 2, 2.5, 4, 5, 7.5, 10, 12.5, 15, 20, 25] }, BARS = { lb: [10, 15, 20, 25, 30, 35, 45, 50, 55, 60, 65], kg: [5, 7.5, 10, 15, 20, 25, 30] };
+  const usualStep = (k) => Engine.incrementUser({ equipment: k }, { units: Engine.units(me()), settings: { plates: set().plates } }); // for a bar it follows from the plates he has
   const near = (list, v, n) => (n > 0 ? list.find((x) => x > v + 1e-6) : [...list].reverse().find((x) => x < v - 1e-6)) || v;
   const TYPES = { barbell: 'Barbell', dumbbell: 'Dumbbells', machine: 'Machines', cable: 'Cables', fixedBar: 'Fixed or EZ bar' };
   const field = (id, v, def, attrs, name) => `<input class="input n" id="${id}" ${attrs} inputmode="decimal" enterkeyhint="done" autocomplete="off" maxlength="6" value="${v || ''}" placeholder="${def}" aria-label="${name}">`;
   App.actions['set-steps'] = () => numbers('Weight steps', () => {
     const p = me(), u = Engine.units(p);
-    return `<h2>Weight steps${saved('steps')}</h2><p class="cap">How much heavier the next weight is in your gym, in ${u === 'lb' ? 'pounds' : 'kilograms'}.</p>${Engine.STEP_TYPES.map(([k]) => { const mine = Engine.settingsStepUser(k, p), def = D.increments[k][u], v = mine || def; return `<div class="mo-line"><span class="sp"><b class="t-row">${TYPES[k]}</b>${mine ? `<button class="mo-usual" data-action="step-usual" data-k="${k}">Use the usual ${def}</button>` : '<span class="cap">Usual</span>'}</span><div class="mo-step">${key('step-by', -1, `data-k="${k}"`, near(STEPS[u], v, -1) === v, `${TYPES[k]}, smaller step`)}${field(`mo-step-${k}`, mine, def, `data-step="${k}"`, `${TYPES[k]} step in ${u}`)}${key('step-by', 1, `data-k="${k}"`, near(STEPS[u], v, 1) === v, `${TYPES[k]}, bigger step`)}</div></div>`; }).join('')}
-      <p class="help" id="mo-say" role="status">An empty field means the usual step. A step set on one exercise wins.</p>`;
+    return `<h2>Weight steps${saved('steps')}</h2><p class="cap">How much heavier the next weight is in your gym, in ${u === 'lb' ? 'pounds' : 'kilograms'}.</p>${Engine.STEP_TYPES.map(([k]) => { const mine = Engine.settingsStepUser(k, p), def = usualStep(k), v = mine || def; return `<div class="mo-line"><span class="sp"><b class="t-row">${TYPES[k]}</b>${mine ? `<button class="mo-usual" data-action="step-usual" data-k="${k}">Use the usual ${def}</button>` : '<span class="cap">Usual</span>'}</span><div class="mo-step">${key('step-by', -1, `data-k="${k}"`, near(STEPS[u], v, -1) === v, `${TYPES[k]}, smaller step`)}${field(`mo-step-${k}`, mine, def, `data-step="${k}"`, `${TYPES[k]} step in ${u}`)}${key('step-by', 1, `data-k="${k}"`, near(STEPS[u], v, 1) === v, `${TYPES[k]}, bigger step`)}</div></div>`; }).join('')}
+      <p class="help" id="mo-say" role="status">Leave a field empty for the usual step. A step you set for one exercise comes first.</p>`;
   });
-  App.actions['step-by'] = (b) => { const k = b.dataset.k, p = me(), u = Engine.units(p), v = near(STEPS[u], Engine.settingsStepUser(k, p) || D.increments[k][u], +b.dataset.n); keep('steps', { settings: { steps: { [k]: Engine.fromUser(v, u) } } }); };
+  App.actions['step-by'] = (b) => { const k = b.dataset.k, p = me(), u = Engine.units(p), v = near(STEPS[u], Engine.settingsStepUser(k, p) || usualStep(k), +b.dataset.n); keep('steps', { settings: { steps: { [k]: Engine.fromUser(v, u) } } }); };
   App.actions['step-usual'] = (b) => keep('steps', { settings: { steps: { [b.dataset.k]: null } } });
   // blank removes the setting so the usual step counts again; an untouched number is not written, so its exact kg never drifts
   const typedStep = (el) => {
@@ -309,7 +335,7 @@
     const u = Engine.units(me()), all = D.plates[u], on = platesNow(), v = barNow(), room = Math.min(640, innerWidth) - 32 - all.length * 52 + 8, size = (i) => 44 + Math.floor((Math.max(0, room) * 2 * (all.length - 1 - i)) / (all.length * (all.length - 1))), total = Engine.fromUser(v + 2 * (on[0] || 0) + 2 * (on[on.length - 1] || 0) * (on.length > 1 ? 1 : 0), u);
     return `<h2>Bar and plates${saved('bar')}</h2><div class="mo-line"><span class="sp"><b class="t-row">Empty bar</b><span class="cap">In ${u}, usual is ${D.bar[u]}</span></span><div class="mo-step">${key('bar-by', -1, '', near(BARS[u], v, -1) === v, 'Lighter bar')}${field('mo-bar', set().barWeight, D.bar[u], '', `Weight of the empty bar in ${u}`)}${key('bar-by', 1, '', near(BARS[u], v, 1) === v, 'Heavier bar')}</div></div>
       <b class="t-row">Plates you have</b><div class="mo-plates">${all.map((n, i) => `<button class="${on.includes(n) ? 'on' : ''}" style="--d:${size(i)}px" data-action="set-plate" data-v="${n}" aria-pressed="${on.includes(n)}" aria-label="${n} ${u} plate">${n}</button>`).join('')}</div>
-      <p class="help" id="mo-say" role="status">Example: ${App.fmtW(total)} is ${UI.plateShort(Engine.plates(total, me()))}.</p>`;
+      <p class="help" id="mo-say" role="status">Example: ${App.fmtW(total)} is ${UI.plateShort(Engine.plates(total, me()))}. Bars go up by ${Engine.settingsStepUser('barbell', me()) || usualStep('barbell')} ${u}.</p>`;
   });
   App.actions['bar-by'] = (b) => keep('bar', { settings: { barWeight: near(BARS[Engine.units(me())], barNow(), +b.dataset.n) } });
   App.actions['set-plate'] = (b) => { const cur = platesNow().slice(), v = +b.dataset.v, i = cur.indexOf(v); if (i >= 0 && cur.length === 1) { complain(b, 'Keep at least one plate.'); return; } if (i >= 0) cur.splice(i, 1); else cur.push(v); keep('bar', { settings: { plates: cur.sort((a, c) => c - a) } }); };

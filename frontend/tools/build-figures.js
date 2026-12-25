@@ -1,4 +1,4 @@
-/* Renders the still pictures of the 3D figure into public/img/fig: one per exercise for lists, the body from the front and the back, and a mask per muscle.
+/* Renders the still pictures of the 3D figure into public/img/fig: one per exercise for lists (192 px) and one for large tiles (big/, 384 px), the body from the front and the back, and a mask per muscle.
    Usage: node tools/build-figures.js [body] [thumbs] [exercise-id ...]   (needs Playwright; set NODE_PATH if it is installed globally)
    Raise V in public/js/fig.js after changing pictures that are already live. */
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -10,7 +10,7 @@ const args = process.argv.slice(2); const parts = args.filter((a) => ['body', 't
 const POSE = { 'sit-up': 0.3, 'hanging-knee-raise': 0.36, 'hanging-leg-raise': 0.36, 'box-jump': 0.3, burpee: 0.3, 'push-press': 0.3, 'barbell-lunge': 0.3, 'lateral-lunge': 0.3, 'power-clean': 0.39 };
 const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.bin': 'application/octet-stream' };
 const server = http.createServer((q, r) => { const p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') { r.setHeader('content-type', 'text/html'); r.end('<!doctype html><body></body>'); return; } const f = path.join(PUB, p); if (!f.startsWith(PUB) || !fs.existsSync(f)) { r.statusCode = 404; r.end(); return; } r.setHeader('content-type', TYPES[path.extname(f)] || 'application/octet-stream'); fs.createReadStream(f).pipe(r); });
-const save = (name, dataUrl) => { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, name + '.webp'), Buffer.from(dataUrl.split(',')[1], 'base64')); };
+const save = (name, dataUrl) => { fs.mkdirSync(path.join(OUT, 'big'), { recursive: true }); fs.writeFileSync(path.join(OUT, name + '.webp'), Buffer.from(dataUrl.split(',')[1], 'base64')); };
 
 (async () => {
   await new Promise((ok) => server.listen(0, ok)); const base = `http://localhost:${server.address().port}/`;
@@ -43,10 +43,10 @@ const save = (name, dataUrl) => { fs.mkdirSync(OUT, { recursive: true }); fs.wri
     global.window = {}; require(path.join(PUB, 'js/data/exercises.js')); const lib = new Map(global.window.EXERCISES.map((e) => [e.id, { primary: e.primary, secondary: e.secondary }]));
     const have = await page.evaluate(() => Object.keys(window.MOVES)); const todo = (ids.length ? ids : have).filter((id) => have.includes(id) && lib.has(id)); let bytes = 0;
     for (const id of todo) {
-      const url = await page.evaluate(({ id, ex, pose }) => { const st = window.st, mv = window.MOVES[id]; st.show(mv, ex); const [go] = mv.tempo || [1.6]; const at = mv.thumb != null ? mv.thumb : pose != null ? pose : mv.cycle === 'loop' ? 0.12 : 0.62; window.at = mv.cycle === 'loop' ? at * st.motion.length : mv.path ? at * mv.path[0][1] : at * go; const now = st.state(window.at); st.gear.forEach((g) => g.update && g.update(now)); st.pts = st.points(now); return shot(192, 192).toDataURL('image/webp', 0.82); }, { id, ex: lib.get(id), pose: POSE[id] });
-      save(id, url); bytes += url.length * 0.75;
+      const urls = await page.evaluate(({ id, ex, pose }) => { const st = window.st, mv = window.MOVES[id]; st.show(mv, ex); const [go] = mv.tempo || [1.6]; const at = mv.thumb != null ? mv.thumb : pose != null ? pose : mv.cycle === 'loop' ? 0.12 : 0.62; window.at = mv.cycle === 'loop' ? at * st.motion.length : mv.path ? at * mv.path[0][1] : at * go; const now = st.state(window.at); st.gear.forEach((g) => g.update && g.update(now)); st.pts = st.points(now); return [192, 384].map((px) => shot(px, px).toDataURL('image/webp', 0.82)); }, { id, ex: lib.get(id), pose: POSE[id] });
+      save(id, urls[0]); save(`big/${id}`, urls[1]); bytes += (urls[0].length + urls[1].length) * 0.75;
     }
-    console.log(todo.length, 'pictures,', Math.round(bytes / 1024), 'KB'); const missing = [...lib.keys()].filter((id) => !have.includes(id)); if (missing.length) console.log('no movement yet for', missing.length, 'exercises:', missing.join(' '));
+    console.log(todo.length, 'exercises in two sizes,', Math.round(bytes / 1024), 'KB'); const missing = [...lib.keys()].filter((id) => !have.includes(id)); if (missing.length) console.log('no movement yet for', missing.length, 'exercises:', missing.join(' '));
   }
   await browser.close(); server.close();
 })().catch((e) => { console.error(e); process.exit(1); });

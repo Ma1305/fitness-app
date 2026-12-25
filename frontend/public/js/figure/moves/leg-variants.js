@@ -115,7 +115,7 @@ export const MOVES = {
     wrong: { text: 'Step too wide: the knee falls inside the foot', keys: side(WIDE, true) },
   },
   'smith-machine-bulgarian-split-squat': {
-    view: [48, 7], barFit: 0.8, tempo: [1.9, 0.2, 1.3, 0.45], guide: ['kneeL'], primary: ['quads', 'glutes'], secondary: ['hamstrings', 'hip-adductors'], gear: [{ type: 'barbell', plates: 'medium' }, { type: 'leg-variants-smith', posts: -0.25, open: true, stop: 0.86 }, { type: 'bench', back: 0, p: [-0.05, 0, -0.88] }],
+    view: [48, 7], barFit: 0.8, tempo: [1.9, 0.2, 1.3, 0.45], side: { legs: 'L' }, guide: ['kneeL'], primary: ['quads', 'glutes'], secondary: ['hamstrings', 'hip-adductors'], gear: [{ type: 'barbell', plates: 'medium' }, { type: 'leg-variants-smith', posts: -0.25, open: true, stop: 0.86 }, { type: 'bench', back: 0, p: [-0.05, 0, -0.88] }],
     base: { bar: { in: 'back', p: [0, 0.085, 0.031] }, arms: { bar: 0.37, elbow: [0.35, -1, 0] }, legL: { foot: [0.09, 0, 0.35], yaw: 5, knee: [0.02, 0, 1] }, legR: { foot: [-0.10, 0.472, -0.45], at: 'ankle', pitch: 155, yaw: 0, knee: [0, -1, 0.5] } },
     keys: [{ hips: [0, 0.91, 0.051], rot: [4, 0, 0], neck: [-2, 0, 0] }, { hips: [0, 0.495, -0.034], rot: [14, 0, 0], neck: [-8, 0, 0] }],
     wrong: { text: 'Front foot too close: heel lifts, knee shoots forward', base: { legL: { at: 'ball', foot: [0.09, 0, 0.18], pitch: 0 } }, keys: [{ hips: [0, 0.945, 0.06], rot: [3, 0, 0], neck: [-2, 0, 0] }, { hips: [0, 0.53, -0.08], rot: [17, 0, 0], spine: [4, 0, 0], neck: [-10, 0, 0], legL: { foot: [0.09, 0.003, 0.167], pitch: 26 } }] },

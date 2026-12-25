@@ -1,4 +1,4 @@
-/* Move definitions -> pose at a moment in time. See tools/MOVES.md for the format. */
+/* Move definitions -> pose at a moment in time. See tools/figure/MOVES.md for the format. */
 import { mix, norm, slerpDir } from './math.js';
 
 const DIRS = new Set(['dir', 'fore', 'elbow', 'knee', 'thumb', 'fingers', 'palm', 'look']);

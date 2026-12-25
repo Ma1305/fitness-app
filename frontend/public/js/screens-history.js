@@ -41,12 +41,14 @@
     const at = (list, top) => list.filter((t) => Math.abs((t.w || 0) - (top.w || 0)) < 0.2).map((t) => t.reps || 0); const x = at(before, a), y = at(now, b); const d = x.length === y.length ? sum(y) - sum(x) : more; // the whole exercise when he did as many sets, otherwise his best one
     return { text: d ? `${sign(d)} ${Math.abs(d) === 1 ? 'rep' : 'reps'}` : 'same', dir: Math.sign(d) };
   };
-  // "45 lb × 9, 9, 7" in big figures, every weight said once; gold = the record set
+  // Is this set in seconds? An own exercise can be switched between reps and seconds, and a deleted one no longer says which it was: older sets keep the number they have.
+  const inSec = (ex, t) => (ex.timed ? !!t.sec || t.reps == null : !!t.sec && t.reps == null);
+  // "45 lb × 9, 9, 7" or "12, 11, 10 reps" in big figures, every weight said once; gold = the record set
   H.sets = (ex, list, gold) => {
-    const runs = []; for (const t of list) { const last = runs[runs.length - 1]; if (last && Math.abs((last.w || 0) - (t.w || 0)) < 1e-3) last.list.push(t); else runs.push({ w: t.w, list: [t] }); }
+    const runs = []; for (const t of list) { const last = runs[runs.length - 1], sec = inSec(ex, t); if (last && last.sec === sec && Math.abs((last.w || 0) - (t.w || 0)) < 1e-3) last.list.push(t); else runs.push({ w: t.w, sec, list: [t] }); }
     return runs.map((r) => {
-      const load = App.fmtLoad(ex, r.w), m = /^(\+?[\d.,]+) (.+)$/.exec(load), bare = ex.timed && load === 'BW'; const nums = r.list.map((t) => { const v = ex.timed ? t.sec : t.reps, n = v == null ? '?' : h(v); return t === gold ? `<span class="t-gold">${n}</span>` : n; });
-      const head = bare || !load ? '' : m ? `${h(m[1])} <small>${h(m[2])} ${ex.timed ? '·' : '×'}</small> ` : `${h(load)} <small>${ex.timed ? '·' : '×'}</small> `, tail = ex.timed ? ' <small>s</small>' : load ? '' : ' <small>reps</small>', last = nums.length - 1;
+      const load = App.fmtLoad(ex, r.w), m = /^(\+?[\d.,]+) (.+)$/.exec(load), bare = !load || load === 'BW', by = r.sec ? '·' : '×'; const nums = r.list.map((t) => { const v = r.sec ? t.sec : t.reps, n = v == null ? '?' : h(v); return t === gold ? `<span class="t-gold">${n}</span>` : n; });
+      const head = bare ? '' : m ? `${h(m[1])} <small>${h(m[2])} ${by}</small> ` : `${h(load)} <small>${by}</small> `, last = nums.length - 1, tail = r.sec ? ' <small>s</small>' : bare ? ` <small>${!last && r.list[0].reps === 1 ? 'rep' : 'reps'}</small>` : '';
       return `<span class="hs-run">${nums.map((n, i) => `<span>${i ? '' : head}${n}${i < last ? ',' : tail}</span>`).join(' ')}</span>`;
     }).join('');
   };
@@ -70,7 +72,7 @@
       return `<button class="${cls}" data-action="hs-day" data-d="${d}" aria-label="${h(`${date(d, DAY)}, ${on.map(Engine.sessionName).join(', ') || (open && open.date === d ? 'workout in progress' : 'nothing logged')}${n ? `, ${plural(n, 'set')}` : ''}`)}">${num}</button>`;
     }).join('');
   };
-  const range = (page) => { const from = firstDay(page), to = Engine.addDays(from, 7 * WEEKS - 1); return `${date(from, { month: 'short', day: 'numeric' })} to ${H.when(to)}`; };
+  const range = (page) => { const from = firstDay(page), to = Engine.addDays(from, 7 * WEEKS - 1); return `${date(from, { month: 'short', day: 'numeric' })} to ${date(to, Engine.daysBetween(to, Engine.today()) < 300 ? { month: 'short', day: 'numeric' } : YEAR)}`; }; // in January the weeks of December need no year
   const calendar = () => {
     const n = pagesNeeded(), days = byDay(); H.back = Math.min(H.back, n - 1); const st = Engine.streaks(Store.sessions.filter((s) => setCount(s) > 0), (App.profile() || {}).program);
     const monday = firstDay(0), head = Array.from({ length: 7 }, (_, i) => `<span class="mini">${date(Engine.addDays(monday, i), { weekday: 'narrow' })}</span>`).join('');
@@ -105,15 +107,17 @@
   App.actions['hs-past'] = (b) => { App.actions['log-past'](); const f = UI.q('#lp-when [data-when="date"]'); if (f) f.value = b.dataset.d; };
 
   // ---------- list ----------
-  // the figure turns around only when the muscle with the most sets is one you see from behind
+  const LEGS = ['quads', 'hamstrings', 'glutes', 'calves'];
+  // the figure turns around only when the muscle with the most sets is one you see from behind, and shows its lower half when at least half of the sets were for the legs
+  const legDay = (s) => sum((s.exercises || []).map((x) => { const ex = Engine.ex(x.exId); return ex && Engine.groupsOf(ex).some((g) => LEGS.includes(g)) ? work(x).length : 0; })) * 2 >= setCount(s);
   const seenFrom = (s) => { const g = Object.entries(Engine.sessionGroups(s)).sort((a, b) => b[1] - a[1])[0]; return g && ['back', 'hamstrings', 'glutes', 'triceps'].includes(g[0]) ? 'back' : 'front'; };
   const sportIcon = (s) => Activities.icon((s.activity || {}).id);
   const icon = (s) => `<span class="tile s44">${isSport(s) ? sportIcon(s) : UI.icon(moved(s) ? 'heart' : warmed(s) ? 'repeat' : 'blank')}</span>`;
   const row = (s, inSheet) => {
     const n = setCount(s), m = minutes(s), rec = records(s).length, open = `data-action="open-session" data-id="${h(s.id)}"`; const head = `<span class="hs-h"><b class="clip">${h(Engine.sessionName(s))}</b>${inSheet ? '' : `<span class="cap">${date(s.date, { weekday: 'short' })} ${Engine.parse(s.date).getDate()}</span>`}</span>`;
     if (!n) { const k = kcal(s); return `<button class="hs-row light ${isNew(s) ? 'new' : ''}" ${open}>${icon(s)}<span class="sp">${head}<span class="cap clip">${(moved(s) && [m ? dur(m) : '', k ? `${k} kcal` : ''].filter(Boolean).join(' · ')) || (warmed(s) ? 'Warm-up only' : 'Nothing logged')}</span></span></button>`; }
-    const did = (s.exercises || []).filter((x) => !isHold(x) && (work(x).length || (x.cardio && x.cardio.done))).map((x) => H.short((Engine.ex(x.exId) || x).name)).join(', ');
-    return `<button class="hs-row ${isNew(s) ? 'new' : ''}" ${open}><span class="hs-fig">${Fig.body(Fig.levels([s]), { h: 118, view: seenFrom(s) })}</span><span class="sp">${head}<span class="cap clip">${h(did)}</span><span class="cap clip hs-n">${plural(n, 'set')}${m ? ` · ${dur(m)}` : ''}${rec ? ` · <span class="t-gold">${plural(rec, 'record')}</span>` : ''}${s.deload ? ' · easy week' : ''}</span></span></button>`;
+    const did = [...new Set((s.exercises || []).filter((x) => !isHold(x) && (work(x).length || (x.cardio && x.cardio.done))).map((x) => H.short((Engine.ex(x.exId) || x).name)))].join(', '); // two kinds of the same lift can have one short name
+    return `<button class="hs-row ${isNew(s) ? 'new' : ''}" ${open}><span class="hs-fig ${legDay(s) ? 'low' : ''}">${Fig.body(Fig.levels([s]), { h: 118, view: seenFrom(s) })}</span><span class="sp">${head}<span class="cap clip">${h(did)}</span><span class="cap clip hs-n">${plural(n, 'set')}${m ? ` · ${dur(m)}` : ''}${rec ? ` · <span class="t-gold">${plural(rec, 'record')}</span>` : ''}${s.deload ? ' · easy week' : ''}</span></span></button>`;
   };
   const monthOf = (s) => s.date.slice(0, 7);
   // rows from..to as [month key, heading, html]; a month that goes on from the rows before gets no new heading
@@ -132,8 +136,8 @@
     return `<header class="stage hs-none"><div class="hd"><h1>History</h1></div><div class="hs-figs">${Fig.pair({}, { h: Math.max(190, Math.min(360, window.innerHeight - 500)) })}</div><div class="shade"></div><div class="hs-copy"><h1>${open ? 'Almost there' : 'Day one'}</h1><p>${open ? 'Finish the workout you started and it shows up here.' : 'Every workout you finish lands here, with the muscles it worked and what you lifted.'}</p></div>
       <div class="hs-cta">${H.begin()}${open ? '' : '<button class="btn q" data-action="log-past">Add one from the past</button>'}</div></header>`;
   };
-  // The list stays the same piece of page while nothing in it changed, so a redraw costs nothing however far he has scrolled.
-  let kept = null, sig = ''; const signature = (list) => Engine.today() + list.map((s) => { const t = s.totals || {}; return [s.id, s.savedAt, s.date, s.startedAt, s.dayName, t.sets, t.durationMin, (t.prs || []).length].join('~'); }).join('|');
+  // The list stays the same piece of page while nothing in it changed, so a redraw costs nothing however far he has scrolled. The names and muscles of his own exercises are in it too.
+  let kept = null, sig = ''; const signature = (list) => Engine.today() + JSON.stringify((App.profile().custom || []).map((e) => [e.name, e.primary, e.secondary])) + list.map((s) => { const t = s.totals || {}; return [s.id, s.savedAt, s.date, s.startedAt, s.dayName, t.sets, t.durationMin, (t.prs || []).length].join('~'); }).join('|');
   H.render = () => {
     const list = Store.doneSessions(); if (!list.length) { kept = null; return empty(); } sig = signature(list); if (kept && kept.sig === sig) return `${calendar()}<div id="hs-body"></div>`;
     kept = null; H.shown = Math.min(list.length, Math.max(H.shown, CHUNK)); const count = tally(list);
@@ -161,7 +165,9 @@
   // what was special about the day, as one plain sentence each
   const remarks = (s) => {
     const out = [], r = s.readiness; if (s.deload) out.push('Easy week: half the sets, lighter weights'); if (s.setup && s.setup.minutes) out.push(`Cut to ${s.setup.minutes} minutes`);
-    if (r) { const said = ['sleep', 'soreness', 'energy'].map((k) => SAID[k][r[k]]).filter(Boolean); if (said.length) out.push(`You said: ${said.join(', ')}${Engine.readinessAdjust(r).loadFactor < 1 ? '. Weights were 5% lighter' : ''}`); }
+    if (r) { // "Run down" on Today is stored as poor sleep and low energy, older workouts have answers of their own; an easy week does not get lighter by it
+      const said = ['sleep', 'soreness', 'energy'].map((k) => SAID[k][r[k]]).filter(Boolean), less = s.deload ? 0 : Math.round((1 - Engine.readinessAdjust(r).loadFactor) * 100); const felt = r.sleep === 'poor' && r.energy === 'low' && r.soreness === 'none' ? 'You felt run down' : said.length ? `You said: ${said.join(', ')}` : ''; if (felt) out.push(`${felt}${less ? `. Weights were ${less}% lighter` : ''}`);
+    }
     if (s.backdated && !isSport(s)) out.push(s.approx ? 'Added later, from memory' : 'Added later'); return out.map((t) => `${t}.`).join(' ');
   };
   const time = (s) => (s.startedAt ? new Date(s.startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
@@ -171,25 +177,27 @@
   const clock = (m) => (m < 60 ? stat(m, 'min', 'time') : stat(m % 60 ? `${Math.floor(m / 60)} <small>h</small> ${m % 60}` : m / 60, m % 60 ? 'min' : 'h', 'time'));
   // tap to edit; the workout in progress keeps its own copy, which would overwrite a note changed here
   const note = (s) => (s.notes && s.notes.trim() ? `<button class="banner hs-note" ${s.status === 'active' ? 'disabled' : `data-action="hs-note" data-id="${h(s.id)}"`}>${UI.icon('note')}<p>${h(s.notes.trim())}</p></button>` : '');
+  // the days before this workout with one exercise, without the hold that belongs to the warm-up
+  const before = (s, id) => Engine.history(Store.sessions, id, s.id, s.date).filter((p) => p.date < s.date || p.at < (s.startedAt || '')).map((p) => { const own = find(p.sessionId).exercises.filter((y) => y.exId === id && !isHold(y)).flatMap(work); return Object.assign({}, p, { sets: p.sets.filter((t) => own.includes(t)) }); }).filter((p) => p.sets.length);
   const exercise = (s, x, alone) => {
     const ex = Engine.ex(x.exId), name = (ex || x).name || 'Exercise'; const open = ex ? `data-action="open-ex" data-ex="${h(ex.id)}"` : 'disabled'; const words = x.note && !isHold(x) ? `<span class="hs-said">${h(x.note)}</span>` : '';
     if (x.cardio && !x.cardio.done) return ''; if (x.cardio) { const c = x.cardio; const more = [c.speedKmh ? `${c.speedKmh} km/h` : '', c.incline ? `${c.incline}% incline` : '', c.distanceKm ? `${c.distanceKm} km` : '', c.avgHr ? `${c.avgHr} bpm` : '', alone ? '' : c.kcal ? `${c.kcal} kcal` : ''].filter(Boolean).join(' · ') || (alone ? { vigorous: 'Hard pace', light: 'Easy pace' }[c.intensity] || 'Moderate pace' : ''); return `<button class="hs-ex" ${open}>${Fig.thumb(ex, 's56')}<span class="sp"><b>${h(name)}</b>${alone ? '' : `<span class="hs-sets num"><span class="hs-run">${h(c.minutes || '?')} <small>min</small></span></span>`}${more ? `<span class="cap">${h(more)}</span>` : ''}${words}</span></button>`; }
-    const sets = work(x); if (!sets.length && !words) return ''; const e = ex || { id: x.exId, equipment: 'machine' }, left = e.timed ? '' : H.left(sets);
-    // the record belongs to one entry only: an exercise can be in a workout twice, and its numbers may have been changed since
-    const won = records(s).find((r) => r.exId === x.exId), isIt = (t) => Math.abs((t.w || 0) - (won.w || 0)) < 0.01 && (won.reps == null || t.reps === won.reps), same = s.exercises.filter((y) => y.exId === x.exId); const mine = won && (same.find((y) => work(y).some(isIt)) || same[0]) === x;
-    const past = sets.length ? Engine.history(Store.sessions, x.exId, s.id, s.date).filter((p) => p.date < s.date || p.at < (s.startedAt || '')) : [], last = past.filter((p) => !p.deload).pop(), c = last ? H.change(e, last.sets, sets) : null; // an easy week says nothing about strength
-    const than = !sets.length ? '' : !past.length ? 'First time' : !c || !c.dir || (c.dir < 0 && s.deload) ? '' : `<span class="${c.dir > 0 ? 't-good' : ''}">${h(c.text)}</span> since last time`;
+    const sets = work(x); if (!sets.length && !words) return ''; const e = ex || { id: x.exId, equipment: 'machine', equipmentNote: 'other' }, left = H.left(sets);
+    // an exercise can be in a workout twice: the record belongs to one entry (its numbers may have been changed since), and the first entry is compared with last time for both
+    const same = s.exercises.filter((y) => y === x || (y.exId === x.exId && !isHold(y))), like = same[0] === x ? same.flatMap(work).filter((t) => inSec(e, t) === !!e.timed) : []; // only sets in the unit it counts now
+    const won = records(s).find((r) => r.exId === x.exId), isIt = (t) => Math.abs((t.w || 0) - (won.w || 0)) < 0.01 && (won.reps == null || t.reps === won.reps), mine = won && (same.find((y) => work(y).some(isIt)) || same[0]) === x;
+    const past = like.length ? before(s, x.exId) : [], last = past.filter((p) => !p.deload).pop(), c = last ? H.change(e, last.sets, like) : null; // an easy week says nothing about strength
+    const than = !like.length ? '' : !past.length ? 'First time' : !c || !c.dir || (c.dir < 0 && s.deload) ? '' : `<span class="${c.dir > 0 ? 't-good' : ''}">${h(c.text)}</span> since last time`;
     return `<button class="hs-ex" ${open}>${Fig.thumb(ex, 's56')}<span class="sp"><b><span>${h(name)}</span>${mine ? `<span class="pill gold">${UI.icon('trophy')}Record</span>` : ''}</b>${sets.length ? `<span class="hs-sets num">${H.sets(e, sets, mine ? sets.find(isIt) : null)}</span>` : ''}<span class="cap">${[left, than].filter(Boolean).join(' · ')}</span>${words}</span></button>`;
   };
   const warmup = (s) => { const r = s.routine; if (!r || r.skipped || !(r.done || r.roundsDone)) return ''; const hold = r.holdSec ? ` · ${h(r.after && r.after.name ? r.after.name.replace(/ \(.*\)$/, '') : 'Hold')} ${UI.clock(r.holdSec)}` : ''; return `<div class="hs-ex quiet"><span class="tile s56">${UI.icon('repeat')}</span><span class="sp"><b>${h(r.name || 'Warm-up')}</b><span class="cap">Warm-up · ${plural(r.roundsDone || r.rounds || 0, 'round')}${hold}</span></span></div>`; };
 
   const workoutPage = (s) => {
-    const n = setCount(s), m = minutes(s), rec = records(s).length, list = (s.exercises || []).filter((x) => !(isHold(x) && s.routine)), lifts = list.filter((x) => work(x).length).length, k = n ? null : kcal(s), about = remarks(s), rows = list.map((x) => exercise(s, x, list.length === 1)).join('') + warmup(s), solo = list.length === 1 && list[0].cardio ? Engine.ex(list[0].exId) : null;
+    const n = setCount(s), m = minutes(s), rec = records(s).length, list = (s.exercises || []).filter((x) => !(isHold(x) && s.routine)), lifts = new Set(list.filter((x) => work(x).length).map((x) => x.exId)).size, k = n ? null : kcal(s), about = remarks(s), rows = list.map((x) => exercise(s, x, list.length === 1)).join('') + warmup(s), solo = list.length === 1 && list[0].cardio ? Engine.ex(list[0].exId) : null;
     const facts = [n ? stat(n, '', n === 1 ? 'set' : 'sets') : '', m ? clock(m) : '', k ? stat(k, '', 'kcal') : '', rec ? stat(rec, '', rec === 1 ? 'record' : 'records', 't-gold') : lifts ? stat(lifts, '', lifts === 1 ? 'exercise' : 'exercises') : ''].join('');
     const main = s.status === 'active' ? `<button class="btn" data-action="resume-workout">${UI.icon('play')} Resume</button>` : rows ? `<button class="btn" data-action="hs-again" data-id="${h(s.id)}">${UI.icon('repeat')} Do it again</button>` : `<button class="btn" data-action="hs-reopen" data-id="${h(s.id)}">Add what you did</button>`;
     return `${stage(s, Fig.levels([s]), solo)}${facts && rows ? `<div class="stats hs-facts">${facts}</div>` : ''}${about ? `<p class="cap hs-about">${h(about)}</p>` : ''}${note(s)}${rows ? `<div>${rows}</div>` : s.status === 'active' ? '<div class="empty"><h2>Nothing logged yet</h2></div>' : `<div class="empty hs-empty"><h2>Nothing was logged</h2><p>Open it again and add your sets, or remove it.</p><button class="link" data-action="hs-delete" data-id="${h(s.id)}">Delete it</button></div>`}<div class="foot-bar">${main}</div>`;
   };
-  const LEGS = ['quads', 'hamstrings', 'glutes', 'calves'];
   const sportPage = (s) => {
     const a = s.activity || {}, act = window.Activities && Activities.find(a.id), load = Object.entries((act && act.load) || {}), kind = act && act.id !== 'other' && act.variants.length > 1 ? Activities.variant(act, a.variantId) : null;
     const m = minutes(s), k = kcal(s), effort = a.rpe && Activities.effortWord ? Activities.effortWord(a.rpe) : '', pace = a.intensity || (((s.exercises || [])[0] || {}).cardio || {}).intensity, hard = pace === 'vigorous';
@@ -221,10 +229,11 @@
   App.actions['hs-reopen'] = (b) => App.reopenSession(b.dataset.id);
   App.actions['hs-delete'] = (b) => { UI.closeSheet(); UI.closePage(); App.deleteSession(b.dataset.id); };
 
-  // no save button: whatever was typed is kept when the sheet goes away, by its button, a tap outside or a swipe
+  // no save button: whatever was typed is kept when the sheet goes away, by its button, a tap outside or a swipe, and when the phone is put away, because iOS may end the app then
   App.actions['hs-note'] = (b) => {
-    const { id } = b.dataset, s = find(id); if (!s) return; let text = s.notes || ''; if (UI.sheetOpen()) UI.closeSheet();
-    H.form('hs', 'Note', `<div class="field"><textarea class="input" id="hs-text" rows="3" maxlength="1000" placeholder="How did it go?" aria-label="Note">${h(text)}</textarea></div>`, '<button class="btn" data-action="sheet-close">Done</button>', () => { const now = find(id); text = text.trim(); if (now && text !== (now.notes || '').trim()) { Store.saveSession(Object.assign(copy(now), { notes: text })); UI.toast(text ? 'Note saved' : 'Note removed'); } });
+    const { id } = b.dataset, s = find(id); if (!s) return; const was = (s.notes || '').trim(); let text = s.notes || ''; if (UI.sheetOpen()) UI.closeSheet();
+    const save = () => { const now = find(id), t = text.trim(); if (now && t !== (now.notes || '').trim()) Store.saveSession(Object.assign(copy(now), { notes: t })); return now ? t : was; }, away = () => { if (document.hidden) save(); }; document.addEventListener('visibilitychange', away, true); // before app.js, which may load a new version at this moment
+    H.form('hs', 'Note', `<div class="field"><textarea class="input" id="hs-text" rows="3" maxlength="1000" placeholder="How did it go?" aria-label="Note">${h(text)}</textarea></div>`, '<button class="btn" data-action="sheet-close">Done</button>', () => { document.removeEventListener('visibilitychange', away, true); const t = save(); if (t !== was) UI.toast(t ? 'Note saved' : 'Note removed'); });
     const el = UI.el('hs-text'), grow = () => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; }; el.addEventListener('input', () => { text = el.value; grow(); }); grow(); el.focus({ preventScroll: true }); el.setSelectionRange(text.length, text.length);
   };
 
@@ -239,19 +248,21 @@
   };
 
   const two = (n) => String(n).padStart(2, '0');
+  // A sport, or a workout that was one cardio exercise and nothing else, is its minutes: they are shown and changed together with it. With several cardio exercises each has its own, so there is nothing to ask here.
+  const moves = (s) => (setCount(s) ? [] : (s.exercises || []).filter((x) => x.cardio && x.cardio.done)), isOne = (s) => isSport(s) || moves(s).length === 1;
   App.actions['hs-when'] = (b) => {
-    const s = find(b.dataset.id); if (!s) return; const st = new Date(s.startedAt || Engine.parse(s.date)), m = isSport(s) ? minutes(s) : totals(s).durationMin;
+    const s = find(b.dataset.id); if (!s) return; const st = new Date(s.startedAt || Engine.parse(s.date)), one = isOne(s), m = one ? minutes(s) : totals(s).durationMin;
     H.form('hw', 'Date and time', `<div class="g2 hs-dt"><div class="field"><label for="hw-date">Date</label><input class="input" type="date" id="hw-date" value="${h(s.date)}" max="${Engine.today()}"></div><div class="field"><label for="hw-time">Start</label><input class="input" type="time" id="hw-time" value="${two(st.getHours())}:${two(st.getMinutes())}"></div></div>
-      <div class="field"><label for="hw-min">Minutes</label><input class="input" id="hw-min" inputmode="numeric" autocomplete="off" value="${m == null ? '' : h(m)}" placeholder="${isSport(s) ? 'How long was it?' : 'Leave empty if you do not know'}"></div>`, `<button class="btn" data-action="hs-when-save" data-id="${h(s.id)}">Save</button>`);
+      ${moves(s).length > 1 ? '' : `<div class="field"><label for="hw-min">Minutes</label><input class="input" id="hw-min" inputmode="numeric" autocomplete="off" value="${m > 0 ? h(m) : ''}" placeholder="${one ? 'How long was it?' : 'Leave empty if you do not know'}"></div>`}`, `<button class="btn" data-action="hs-when-save" data-id="${h(s.id)}">Save</button>`);
   };
   App.actions['hs-when-save'] = (b) => {
     const s = find(b.dataset.id); if (!s) return; const no = (t, id) => { UI.el('hw-err').textContent = t; UI.haptic(true); if (id) UI.el(id).focus({ preventScroll: true }); };
     const day = UI.el('hw-date').value; if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return no('Pick a date.'); if (day > Engine.today()) return no('That day is still to come. Pick today or earlier.');
     const [hh, mm] = (UI.el('hw-time').value || '12:00').split(':').map(Number), start = Engine.parse(day); start.setHours(hh || 0, mm || 0, 0, 0); if (start.getTime() > Date.now() + 6e4) return no('That time is still to come.');
-    const raw = UI.el('hw-min').value.trim(), typed = UI.num(raw), min = typed == null ? null : Math.round(typed); if (raw && !(min > 0)) return no('Minutes should be a number, like 45.', 'hw-min'); if (min > 1440) return no('That is more than a whole day.', 'hw-min'); if (!min && isSport(s)) return no('How many minutes was it?', 'hw-min');
+    const el = UI.el('hw-min'), one = isOne(s), raw = el ? el.value.trim() : '', typed = UI.num(raw), min = el ? (typed == null ? null : Math.round(typed)) : totals(s).durationMin || null; if (raw && !(min > 0)) return no('Minutes should be a number, like 45.', 'hw-min'); if (el && min > 1440) return no('That is more than a whole day.', 'hw-min'); if (!min && one) return no('How many minutes was it?', 'hw-min');
     const next = copy(s); Object.assign(next, { date: day, startedAt: start.toISOString(), endedAt: min ? new Date(start.getTime() + min * 6e4).toISOString() : null }); next.totals = Object.assign({}, totals(s), { durationMin: min });
-    if (isSport(next) && next.activity) { // a sport is its minutes: calories and cardio minutes follow
-      const old = next.activity.minutes || min, scale = (k) => (k == null ? null : Math.round((k * min) / old)); next.activity.minutes = min; next.activity.kcal = scale(next.activity.kcal);
+    if (one) { // calories and cardio minutes follow
+      const old = minutes(s) || min, scale = (k) => (k == null ? null : Math.round((k * min) / old)); if (next.activity) { next.activity.minutes = min; next.activity.kcal = scale(next.activity.kcal); }
       (next.exercises || []).forEach((x) => { if (x.cardio) { x.cardio.minutes = min; x.cardio.kcal = scale(x.cardio.kcal); } }); next.totals.cardioMin = min;
     }
     Store.saveSession(next); UI.closeSheet(); UI.toast('Saved');

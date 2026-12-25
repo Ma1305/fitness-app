@@ -52,7 +52,7 @@ export class Stage {
     this.renderer = new T.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true, powerPreference: 'low-power', preserveDrawingBuffer: !!o.keep });
     const r = this.renderer; r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 0.94; r.shadowMap.enabled = true; r.shadowMap.type = T.VSMShadowMap; r.setClearColor(0, 0);
     this.scene = new T.Scene(); this.camera = new T.PerspectiveCamera(27, 1, 0.1, 40); this.az = 35; this.el = 8; this.spin = 0; this.tilt = 0;
-    this.lights(); this.floor(); this.clock = 0; this.speed = 1; this.playing = false; this.gear = []; this.gearRoot = new T.Group(); this.scene.add(this.gearRoot);
+    this.lights(); this.floor(); this.gear = []; this.gearRoot = new T.Group(); this.scene.add(this.gearRoot);
     this.uniforms = null; this.move = null; this.ready = loadBody().then((b) => this.body(b));
   }
 
@@ -93,7 +93,7 @@ export class Stage {
   show(move, ex) {
     // frees graphics memory of the last equipment; materials are shared and stay
     this.gearRoot.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.gearRoot.clear(); this.gear = (move.gear || []).map(build); this.gear.forEach((g) => this.gearRoot.add(g.obj));
-    this.move = move; this.wrong = false; this.motion = new Motion(move); this.setGuides(move.guide); this.clock = 0; this.highlight(move.primary || (ex && ex.primary), move.secondary || (ex && ex.secondary), move.side); [this.az, this.el] = move.view || [35, 8]; this.spin = 0; this.tilt = 0; this.frameUp();
+    this.move = move; this.wrong = false; this.motion = new Motion(move); this.setGuides(move.guide); this.highlight(move.primary || (ex && ex.primary), move.secondary || (ex && ex.secondary), move.side); [this.az, this.el] = move.view || [35, 8]; this.spin = 0; this.tilt = 0; this.frameUp();
   }
   // swap between the correct movement and its common mistake; the camera framing covers both
   variant(on) { const w = this.move.wrong; return on && w ? { ...this.move, base: w.base ? mergePose(this.move.base, w.base) : this.move.base, keys: w.keys || this.move.keys, tempo: w.tempo || this.move.tempo, seconds: w.seconds || this.move.seconds } : this.move; }

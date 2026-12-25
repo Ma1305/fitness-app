@@ -15,13 +15,21 @@
   <link rel="icon" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
-  <!-- ?v=14: phones still running the service worker of v12 answer known addresses from their old copy; a new address makes sure old and new files never mix -->
-  <link rel="stylesheet" href="css/app.css?v=14">
-  <link rel="stylesheet" href="css/today.css?v=14">
-  <link rel="stylesheet" href="css/workout.css?v=14">
-  <link rel="stylesheet" href="css/library.css?v=14">
-  <link rel="stylesheet" href="css/progress.css?v=14">
-  <link rel="stylesheet" href="css/more.css?v=14">
+  <script>
+    // an update that stopped half way on a phone still running v12: this page is there but its files are not
+    addEventListener('error', function (e) {
+      var t = e.target; if (window.stuck || !t || !(t.tagName === 'SCRIPT' || t.rel === 'stylesheet')) return; window.stuck = true; document.documentElement.style.cssText = 'background:#0d0f12;color:#f2efe8;font:17px/1.5 -apple-system,sans-serif';
+      var say = function () { document.body.innerHTML = '<div style="padding:120px 28px"><b style="font-size:24px">The new version is not complete yet</b><p>Your workouts are safe. Connect to the internet and try again.</p><button style="padding:16px 28px;border-radius:18px;background:#2771d2;color:#fff;font:600 17px/22px -apple-system,sans-serif">Try again</button></div>'; document.querySelector('button').addEventListener('click', function () { location.reload(); }); }; if (document.body) say(); else addEventListener('DOMContentLoaded', say);
+      addEventListener('online', function () { location.reload(); });
+    }, true);
+  </script>
+  <!-- ?v=15: phones still running the service worker of v12 answer known addresses from their old copy; a new address makes sure old and new files never mix -->
+  <link rel="stylesheet" href="css/app.css?v=15">
+  <link rel="stylesheet" href="css/today.css?v=15">
+  <link rel="stylesheet" href="css/workout.css?v=15">
+  <link rel="stylesheet" href="css/library.css?v=15">
+  <link rel="stylesheet" href="css/progress.css?v=15">
+  <link rel="stylesheet" href="css/more.css?v=15">
 </head>
 <body class="bare">
   <main id="root" class="app"><div class="auth wait"><img class="logo" src="icons/icon-192.png" alt="Loading"></div></main>
@@ -43,29 +51,30 @@
   <dialog class="ask" id="ask"></dialog>
   <div class="toast" id="toast" role="status" popover="manual"></div>
 
-  <script src="vendor/firebase-app-compat.js?v=14"></script>
-  <script src="vendor/firebase-auth-compat.js?v=14"></script>
-  <script src="vendor/firebase-firestore-compat.js?v=14"></script>
-  <script src="js/config.js?v=14"></script>
-  <script src="js/data/exercises.js?v=14"></script>
-  <script src="js/data/evidence.js?v=14"></script>
-  <script src="js/data/activities.js?v=14"></script>
-  <script src="js/engine.js?v=14"></script>
-  <script src="js/store.js?v=14"></script>
-  <script src="js/ui.js?v=14"></script>
-  <script src="js/fig.js?v=14"></script>
-  <script src="js/charts.js?v=14"></script>
-  <script src="js/app.js?v=14"></script>
-  <script src="js/session.js?v=14"></script>
-  <script src="js/onboarding.js?v=14"></script>
-  <script src="js/screens-today.js?v=14"></script>
-  <script src="js/screens-workout.js?v=14"></script>
-  <script src="js/screens-library.js?v=14"></script>
-  <script src="js/custom.js?v=14"></script>
-  <script src="js/screens-history.js?v=14"></script>
-  <script src="js/screens-progress.js?v=14"></script>
-  <script src="js/screens-more.js?v=14"></script>
-  <script src="js/activities.js?v=14"></script>
-  <script src="js/routines.js?v=14"></script>
+  <script src="vendor/firebase-app-compat.js?v=15"></script>
+  <script src="vendor/firebase-auth-compat.js?v=15"></script>
+  <script src="vendor/firebase-firestore-compat.js?v=15"></script>
+  <script src="js/config.js?v=15"></script>
+  <script src="js/data/exercises.js?v=15"></script>
+  <script src="js/data/evidence.js?v=15"></script>
+  <script src="js/data/activities.js?v=15"></script>
+  <script src="js/engine.js?v=15"></script>
+  <script src="js/store.js?v=15"></script>
+  <script src="js/ui.js?v=15"></script>
+  <script src="js/fig.js?v=15"></script>
+  <script src="js/charts.js?v=15"></script>
+  <script src="js/app.js?v=15"></script>
+  <script src="js/session.js?v=15"></script>
+  <script src="js/plan.js?v=15"></script>
+  <script src="js/onboarding.js?v=15"></script>
+  <script src="js/screens-today.js?v=15"></script>
+  <script src="js/screens-workout.js?v=15"></script>
+  <script src="js/screens-library.js?v=15"></script>
+  <script src="js/custom.js?v=15"></script>
+  <script src="js/screens-history.js?v=15"></script>
+  <script src="js/screens-progress.js?v=15"></script>
+  <script src="js/screens-more.js?v=15"></script>
+  <script src="js/activities.js?v=15"></script>
+  <script src="js/routines.js?v=15"></script>
 </body>
 </html>

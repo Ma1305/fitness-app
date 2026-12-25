@@ -11,7 +11,7 @@
   };
 
   const S = (window.Store = {
-    user: null, profile: null, sessions: [], body: [], ready: false,
+    user: null, profile: null, sessions: [], body: [], ready: false, fresh: false, // fresh: the server has confirmed the profile since the app started
     _subs: [], _handlers: {}, online: navigator.onLine,
   });
   firebase.initializeApp(window.FIREBASE_CONFIG);
@@ -48,12 +48,13 @@
   S.newId = () => db.collection('_').doc().id;
 
   S.start = (user) => {
-    S.stop(); S.user = user; S.ready = false;
+    S.stop(); S.user = user; S.ready = false; S.listed = false; // listed: the workouts have really been read
     let gotProfile = false, gotSessions = false, gotBody = false;
     const check = () => { if (gotProfile && gotSessions && gotBody && !S.ready) { S.ready = true; S.emit('ready'); } };
-    let last = null;
+    let last = null, mine = false, list0 = false; const sure = () => { const now = mine && list0; if (S.fresh !== now) { S.fresh = now; if (now) setTimeout(() => S.emit('fresh'), 0); } }; // both the profile and the list of workouts come from the server; false again while the line is gone
     // with metadata changes, so the server's own "no such document" is still reported after the cached guess
     S._subs.push(S.userRef().onSnapshot({ includeMetadataChanges: true }, (snap) => {
+      mine = !snap.metadata.fromCache; sure();
       if (!snap.exists && snap.metadata.fromCache) { S.emit('unreachable'); return; } // empty cache and no answer yet: unknown, not a new user
       const data = snap.exists ? snap.data() : null; const json = JSON.stringify(data);
       if (gotProfile && json === last) return; last = json;
@@ -64,24 +65,28 @@
     const list = (query, name, take, got) => {
       let have = false; const done = () => { if (have) return; have = true; got(); check(); };
       S._subs.push(query.onSnapshot({ includeMetadataChanges: true }, (snap) => {
+        if (name === 'sessions') { list0 = !snap.metadata.fromCache; sure(); }
         if (have && !snap.docChanges().length) return;
         if (!have && snap.empty && snap.metadata.fromCache) return;
         take(snap.docs.map((d) => d.data())); done(); S.emit(name, S[name]);
       }, (err) => { console.error(name, err); S.emit('error', err); }));
     };
-    list(S.userRef().collection('sessions').orderBy('date', 'desc').limit(1000), 'sessions', (d) => { S.sessions = d.sort(newestFirst); }, () => { gotSessions = true; });
+    list(S.userRef().collection('sessions').orderBy('date', 'desc').limit(1000), 'sessions', (d) => { // one snapshot arrives for every write, the older ones too: a copy saved here later than that stays
+      const mine = new Map(S.sessions.map((s) => [s.id, s])); S.sessions = d.map((s) => { const m = mine.get(s.id); return m && (m.savedAt || 0) > (s.savedAt || 0) ? m : s; }).sort(newestFirst); S.listed = true;
+    }, () => { gotSessions = true; });
     list(S.userRef().collection('body').orderBy('date', 'desc').limit(1000), 'body', (d) => { S.body = d.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (a.createdAt || '') < (b.createdAt || '') ? 1 : -1)); }, () => { gotBody = true; });
   };
-  S.stop = () => { S._subs.forEach((u) => u()); S._subs = []; S.user = null; S.profile = null; S.sessions = []; S.body = []; S.ready = false; };
+  S.stop = () => { S._subs.forEach((u) => u()); S._subs = []; S.user = null; S.profile = null; S.sessions = []; S.body = []; S.ready = S.fresh = false; };
 
   // ---- writes (never awaited by UI: offline writes resolve only once synced) ----
   // a write rejects when the phone's database refuses it and throws once Firestore has given up; both must reach the user
-  const write = (fn) => { try { return fn().catch((e) => S.emit('error', e)); } catch (e) { S.emit('error', e); return Promise.resolve(); } };
+  // Resolves true once the server has it, false when it was refused. what: 'workout' has a second copy on the phone (session.js), the rest does not.
+  const write = (fn, what) => { const no = (e) => { S.emit('error', Object.assign({}, { code: e && e.code, message: e && e.message, what })); return false; }; try { return fn().then(() => true, no); } catch (e) { return Promise.resolve(no(e)); } };
   S.saveProfile = (patch) => write(() => S.userRef().set(patch, { merge: true }));
   S.setProfile = (doc) => write(() => S.userRef().set(doc));
-  S.saveSession = (session) => write(() => S.userRef().collection('sessions').doc(session.id).set(session));
+  S.saveSession = (session) => write(() => S.userRef().collection('sessions').doc(session.id).set(session), session.kind === 'activity' ? 'entry' : 'workout');
   S.deleteSession = (id) => write(() => S.userRef().collection('sessions').doc(id).delete());
-  S.saveBody = (entry) => write(() => S.userRef().collection('body').doc(entry.id).set(entry));
+  S.saveBody = (entry) => write(() => S.userRef().collection('body').doc(entry.id).set(entry), 'entry');
   S.deleteBody = (id) => write(() => S.userRef().collection('body').doc(id).delete());
 
   // ---- helpers ----

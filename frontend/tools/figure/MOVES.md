@@ -38,7 +38,7 @@ Leg, one of:
 1. Planted: `{ foot: [x,y,z], yaw: 10 }` = point on the floor under the ankle, toes turned out. `at: 'ball'` + `pitch: 40` = on the ball of the foot with the heel up, `foot` is then the ball's contact point; `at: 'heel'`; `at: 'ankle'` = the point is the ankle joint itself; `pitch` + = toes down. `knee: [x,y,z]` = where the knee points (default: over the toes).
 2. By angles: `{ dir: [x,y,z], bend: 90, knee: [0,0,1], ankle: 20 }` = thigh direction, knee bend, which way the kneecap faces, + ankle = toes pointed. Use this for kneeling, hanging, lying and machine leg moves.
 
-Lessons from the first authors:
+Good to know:
 - `turn: degrees` with `hand: 'bar'` in arm form 3 fixes the hand to the forearm (about -90 palms up, 0 facing each other, 88 palms down) and keeps wrists straight; prefer it to `thumb` for curls and raises. When two keys use opposite `thumb` directions add a small third component so the blend does not pass through zero.
 - Never write `arms: {}`; leave it out for relaxed arms.
 - Three or more keys in a `tempo` move now run through the middle keys at full speed (smooth curve), so curved paths are fine. `path` moves still ease every step; for lunges and steps `cycle: 'loop'` looks better.

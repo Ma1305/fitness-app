@@ -17,7 +17,8 @@
 - Exercise content is edited in `frontend/tools/*.source.json`, then rebuilt with `node tools/build-exercises.js && node tools/check.js`. Never hand-edit `js/data/exercises.js`.
 - Every library exercise has a 3D movement in `public/js/figure/moves/` (format: `tools/figure/MOVES.md`) and a list picture from `tools/build-figures.js`.
 - Styles come from the tokens and components in `css/app.css`; a screen's own file only holds its layout. New files the app loads go into `PRECACHE` in `public/sw.js`.
-- Weights are stored in kg and shown in the owner's unit. Firestore rejects `undefined` and nested arrays.
+- Weights are stored in kg. Lifts are shown in the owner's unit, body weight always in kg. Firestore rejects `undefined` and nested arrays.
+- Today, the plan page and the workout that starts all take a day from `App.dayPlan` in `js/plan.js`, so what is shown is what starts.
 - `node tools/check.js` must pass before a deploy.
 - Bump `VERSION` in `public/sw.js` whenever deploying.
 

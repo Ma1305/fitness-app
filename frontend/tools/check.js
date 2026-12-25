@@ -28,7 +28,7 @@ const hold = all.find((e) => e.id === 'hollow-hold'); if (!hold || !hold.timed) 
 if (ids.size !== all.length) { console.log('duplicate ids'); bad++; }
 // 3D: a movement and a list picture for every exercise
 const PUB = path.join(__dirname, '..', 'public'); const moveIds = new Set(fs.readdirSync(path.join(PUB, 'js/figure/moves')).flatMap((f) => [...fs.readFileSync(path.join(PUB, 'js/figure/moves', f), 'utf8').matchAll(/^  '?([a-z0-9-]+)'?: \{/gm)].map((m) => m[1])));
-for (const e of all) { if (!moveIds.has(e.id)) { console.log('no 3D movement', e.id); bad++; } if (!fs.existsSync(path.join(PUB, 'img/fig', e.id + '.webp'))) { console.log('no list picture (tools/build-figures.js)', e.id); bad++; } }
+for (const e of all) { if (!moveIds.has(e.id)) { console.log('no 3D movement', e.id); bad++; } for (const f of [e.id, 'big/' + e.id]) if (!fs.existsSync(path.join(PUB, 'img/fig', f + '.webp'))) { console.log('no picture (tools/build-figures.js)', f); bad++; } }
 // offline: everything the app loads is in the service worker's list, and nothing in the list is missing
 const sw = fs.readFileSync(path.join(PUB, 'sw.js'), 'utf8'); const kept = new Set([...sw.slice(sw.indexOf('PRECACHE'), sw.indexOf('];')).matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]));
 const walk = (d) => fs.readdirSync(path.join(PUB, d), { withFileTypes: true }).flatMap((f) => { const q = d ? d + '/' + f.name : f.name; return f.isDirectory() ? walk(q) : [q]; });

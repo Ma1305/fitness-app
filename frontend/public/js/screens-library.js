@@ -35,10 +35,10 @@
   // ---------- lists ----------
   const block = (title, items, draw, note) => (items.length ? `<section>${title ? `<div class="lb-lab"><h2 class="clip">${h(title)}</h2>${note ? `<span>${h(note)}</span>` : ''}</div>` : ''}<div class="list">${items.map(draw).join('')}</div></section>` : '');
   const byPart = (list, draw) => Object.keys(PARTS).map((p) => { const items = yoursFirst(list.filter((e) => mainPart(e) === p)); return block(p === 'glutes' ? 'Glutes and hips' : PARTS[p], items, draw, items.length); }).join('');
-  // one body part: the exercises that train it directly, his own first, then the ones where it only helps
+  // one body part: the exercises that train it directly, his own first and of those the ones made for it, then the ones where it only helps. A press only steadies the back: like in the weekly sets it does not count there.
   const onePart = (list, p, draw) => {
-    const name = low(PARTS[p]), at = (e) => partsOf(e).indexOf(p), k = known(); const direct = yoursFirst(list.filter((e) => at(e) >= 0).sort((a, b) => at(a) - at(b))), mine = direct.filter((e) => k.has(e.id) || e.custom), rest = direct.filter((e) => !mine.includes(e));
-    return block('Yours', mine, draw) + block(mine.length ? `More for ${name}` : PARTS[p], rest, draw, rest.length) + block(`Also works ${name}`, list.filter((e) => at(e) < 0 && e.equipment !== 'cardio' && partsOf(e, 'secondary').includes(p)), draw);
+    const name = low(PARTS[p]), at = (e) => partsOf(e).indexOf(p), k = known(); const direct = yoursFirst(list.filter((e) => at(e) >= 0).sort((a, b) => at(a) - at(b))), mine = direct.filter((e) => k.has(e.id) || e.custom).sort((a, b) => (at(a) > 0) - (at(b) > 0)), rest = direct.filter((e) => !mine.includes(e));
+    return block('Yours', mine, draw) + block(mine.length ? `More for ${name}` : PARTS[p], rest, draw, rest.length) + block(`Also works ${name}`, list.filter((e) => at(e) < 0 && e.equipment !== 'cardio' && !(p === 'back' && /push/.test(e.movement)) && partsOf(e, 'secondary').includes(p)), draw);
   };
   const results = (q, draw, add) => {
     const all = App.exSearch(App.allExercises(), q), k = known(), fit = new Map(all.map((e) => [e, App.exScore(e, q)])); const hit = all.filter((e) => fit.get(e)).map((e) => [e, fit.get(e) + (k.has(e.id) || e.custom ? 0.3 : 0)]).sort((a, b) => b[1] - a[1]).map(([e]) => e), near = all.filter((e) => !fit.get(e)), name = q.trim().replace(/\s+/g, ' '); // among equal matches the ones he knows come first
@@ -87,19 +87,20 @@
   L.mount = () => {
     const el = UI.el('lb-q'), box = UI.el('lb'); if (!el) return; Fig.paint(UI.el('lb-bodies')); // before the pictures in the list, which are painted when they come near
     // While he searches the figure folds away, so the list starts right under the field instead of behind the keyboard. Putting the keyboard away without having typed ends the search, but not when it was the list he moved: that would jump under his finger.
+    // The filters come to stand where the field was: UI.changed keeps the second of two quick taps off them. Here and wherever else something glides away under the finger it holds 200 ms longer than usual.
     let drag = false; bindSearch(el, UI.el('lb-list'), (v) => { L.q = v; box.classList.toggle('lb-q', !!v.trim()); drawList(); if (window.scrollY > 0) window.scrollTo(0, 0); }, () => { drag = true; });
-    el.addEventListener('focus', () => { drag = false; L.find = true; box.classList.add('lb-find'); });
+    el.addEventListener('focus', () => { drag = false; if (!L.find) UI.changed(200); L.find = true; box.classList.add('lb-find'); });
     el.addEventListener('blur', () => setTimeout(() => { if (drag || L.q || !el.isConnected || document.activeElement === el) return; L.find = false; box.classList.remove('lb-find'); }, 200)); // not at once: a tap on a row must still hit that row
-    UI.el('lb-bodies').addEventListener('click', (e) => { let p = Fig.muscleAt(e); if (!p) return; if (p === 'core' && e.target.dataset.view === 'back') p = 'back'; setPart(p === L.part ? null : p); });
+    UI.el('lb-bodies').addEventListener('click', (e) => { let p = Fig.muscleAt(e); if (!p) return; if (p === 'core' && e.target.dataset.view === 'back') p = 'back'; UI.changed(); setPart(p === L.part ? null : p); });
     const bar = UI.el('lb-bar'); new IntersectionObserver((es) => { if (!el.isConnected) return; L.away = !es[es.length - 1].isIntersecting; bar.classList.toggle('on', L.away); }, { rootMargin: `-${Math.round(parseFloat(getComputedStyle(bar).top) || 0)}px 0px 0px` }).observe(el); // the field has scrolled away: a search button slides in beside the filters
     if (L.enter) { L.enter = false; const rail = UI.el('lb-chips'); centre(rail, UI.q('.chip.on', rail)); }
     if (App.params.exId) { const id = App.params.exId; App.params = {}; App.exercisePage(id); }
   };
   L.leave = () => { L.q = ''; L.part = L.was = null; L.find = L.away = false; L.enter = true; };
-  App.actions['lb-part'] = () => setPart(null);
+  App.actions['lb-part'] = () => { UI.changed(200); setPart(null); };
   App.actions['lb-seek'] = () => { UI.haptic(); window.scrollTo(0, 0); UI.el('lb-q').focus({ preventScroll: true }); };
-  App.actions['lb-cancel'] = () => { const el = UI.el('lb-q'); L.q = el.value = ''; L.find = false; el.blur(); UI.q('#lb .clear').classList.add('hidden'); UI.el('lb').classList.remove('lb-find', 'lb-q'); drawList(true); window.scrollTo(0, 0); };
-  App.actions['lb-scope'] = (b) => { L.scope = b.dataset.v; UI.haptic(); const bar = UI.el('lb-chips'); lightChips(bar, (d) => d.v === L.scope); centre(bar, UI.q('.chip.on', bar), true); drawList(true); toTop(); };
+  App.actions['lb-cancel'] = () => { UI.changed(200); const el = UI.el('lb-q'); L.q = el.value = ''; L.find = false; el.blur(); UI.q('#lb .clear').classList.add('hidden'); UI.el('lb').classList.remove('lb-find', 'lb-q'); drawList(true); window.scrollTo(0, 0); };
+  App.actions['lb-scope'] = (b) => { UI.changed(200); L.scope = b.dataset.v; UI.haptic(); const bar = UI.el('lb-chips'); lightChips(bar, (d) => d.v === L.scope); centre(bar, UI.q('.chip.on', bar), true); drawList(true); toTop(); };
   App.actions['lb-guide'] = (b) => { const g = EVIDENCE.guides[+b.dataset.i]; if (g) UI.sheet(`<h2>${h(g.title)}</h2><div class="lb-guide">${g.html}</div>`); };
   App.actions['ex-new'] = (b) => App.newExerciseSheet(b.dataset.q || '', (id) => { L.q = ''; L.find = false; UI.closeSheet(); if (App.tab === 'library') App.render(); App.exercisePage(id); });
 
@@ -114,8 +115,8 @@
   // opts: tab = 'how' | 'history' | 'adjust'; from: 'workout' = no button at the bottom; pick = { on(), label(), run(), other(id) } when a sheet waits for a choice
   App.exercisePage = (id, opts) => {
     if (!Engine.ex(id)) { UI.toast('That exercise was deleted'); return; } const o = opts || {};
-    const st = { id, o, tab: TABS.includes(o.tab) ? o.tab : 'how', drawn: false, slow: false, wrong: false, held: false, stuck: false, min: 0, open: {}, other: {}, at: performance.now(), save: L.saver((patch) => savePref(id, patch), leaveField) }; P.push(st);
-    UI.page(() => pageHtml(st), { cls: 'lb-page', foot: o.from !== 'workout', mount: () => mountPage(st), onClose: () => { P.splice(P.indexOf(st), 1); clearTimeout(st.wait); st.save.flush(true); if (placed === id) placed = null; Fig.speed(1); if (st.wrong) Fig.mistake(false); } }); // the workout may show the same figure next
+    const st = { id, o, tab: TABS.includes(o.tab) ? o.tab : 'how', drawn: false, slow: false, wrong: false, held: Fig.calm(), stuck: false, min: 0, open: {}, other: {}, at: performance.now(), save: L.saver((patch) => savePref(id, patch), leaveField) }; P.push(st);
+    UI.page(() => pageHtml(st), { cls: 'lb-page', foot: o.from !== 'workout', mount: () => mountPage(st), onClose: () => { P.splice(P.indexOf(st), 1); clearTimeout(st.wait); st.save.flush(true); if (placed === id) placed = null; Fig.speed(1); if (Fig.calm()) Fig.play(false); if (st.wrong) Fig.mistake(false); } }); // the workout may show the same figure next
   };
   L.pageOf = () => (top() || {}).id;
   App.actions['open-ex'] = (b) => { const id = b.dataset.ex, pick = top() && top().o.pick; App.exercisePage(id, { tab: b.dataset.tab, from: b.dataset.from, pick: pick && pick.other(id) }); };
@@ -125,7 +126,8 @@
   // Pausing keeps the 3D drawing the same picture, so after two minutes the figure goes on by itself and can come to rest like always
   const pace = (st) => Fig.speed(st.held ? 0 : st.slow ? 0.5 : 1);
   const holdBtn = (on) => `<button class="ib" data-action="ex-hold" aria-label="${on ? 'Play' : 'Pause'}" aria-pressed="${on}">${UI.icon(on ? 'play' : 'pause')}</button>`;
-  const hold = (st, on) => { clearTimeout(st.wait); if (st.held === on) return; st.held = on; if (on) st.wait = setTimeout(() => hold(st, false), 120000); if (top() !== st) return; pace(st); UI.q('#page [data-action=ex-hold]').outerHTML = holdBtn(on); };
+  // With Reduce Motion (Fig.calm) the figure stands still until he presses Play.
+  const hold = (st, on) => { clearTimeout(st.wait); if (st.held === on) return; st.held = on; if (on && !Fig.calm()) st.wait = setTimeout(() => hold(st, false), 120000); if (top() !== st) return; pace(st); if (Fig.calm()) Fig.play(!on); UI.q('#page [data-action=ex-hold]').outerHTML = holdBtn(on); };
   const dots = (ex) => {
     const main = ex.primary || [], also = (ex.secondary || []).filter((m) => !main.some((k) => k === m || covers(k, m))); if (!main.length) return '<span>No muscles set yet</span>';
     return `<span><i></i>${h(say(main))}</span>${also.length ? `<span><i class="also"></i>${h(say(also))}</span>` : ''}`;
@@ -133,7 +135,7 @@
   const facts = (ex) => {
     const f = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`; let out;
     if (ex.equipment === 'cardio') { const c = ex.cardio || {}, d = c.defaults || {}; out = f(d.minutes || 20, 'minutes') + f(c.intensity === 'vigorous' ? 'Hard' : 'Moderate', 'effort') + (d.incline > 1 ? f(`${d.incline}%`, 'incline') : d.speedKmh ? f(d.speedKmh, 'km/h') : ''); }
-    else { const p = pr(), [a, b] = Engine.repRangeFor(ex, p); out = f(a === b ? a : `${a}–${b}`, ex.timed ? 'seconds' : ex.unilateral ? 'reps a side' : 'reps') + (ex.timed ? f(Engine.DEFAULTS.sets[p.experience || 'beginner'].normal, 'sets') : f(Engine.rirFor(ex, p), 'left in reserve')) + f(UI.clock(Engine.restFor(ex, p.settings, p)), 'rest'); }
+    else { const p = pr(), [a, b] = Engine.repRangeFor(ex, p); out = f(a === b ? a : `${a}–${b}`, ex.timed ? 'seconds' : ex.unilateral ? 'reps a side' : 'reps') + (ex.timed ? f(Engine.DEFAULTS.sets[p.experience || 'beginner'].normal, 'sets') : f(Engine.rirFor(ex, p), 'left on set 1')) + f(UI.clock(Engine.restFor(ex, p.settings, p)), 'rest'); }
     return `<div class="stats lb-facts">${out}</div>`;
   };
   const foot = (ex, st) => {
@@ -144,7 +146,7 @@
   const pageHtml = (st) => {
     const ex = Engine.ex(st.id); if (!ex) return `<header class="stage"><div class="hd">${back}<h1>Not here</h1></div><div style="height:16px"></div></header><div class="empty"><h2>This exercise was deleted</h2></div>`;
     return `<header class="stage lb-top"><div class="hd">${back}<span class="sp"></span>${ex.custom ? `<button class="ib lb-word" data-action="cx-edit" data-ex="${h(ex.id)}">Edit</button>` : ''}</div>${Fig.slot(ex, `lb-fig ${loaded() ? 'ready' : ''}`)}<div class="shade"></div>
-        <div class="lb-tools ${ex.custom ? 'low' : ''}"><button class="ib lb-word" data-action="ex-side" aria-label="Turn the figure">Side</button>${ex.custom ? '' : `<button class="ib lb-word" data-action="ex-slow" aria-label="Half speed" aria-pressed="${st.slow}">½×</button>${holdBtn(st.held)}`}</div>
+        <div class="lb-tools ${ex.custom ? 'low' : ''}"><button class="ib lb-word" data-action="ex-side" aria-label="Turn the figure">Turn</button>${ex.custom ? '' : `<button class="ib lb-word" data-action="ex-slow" aria-label="Half speed" aria-pressed="${st.slow}">½×</button>${holdBtn(st.held)}`}</div>
         <div class="lb-copy">${Fig.mistakeText(ex.id) ? form(st) : ''}<h1>${h(ex.name)}</h1><div class="lb-dots">${dots(ex)}</div></div></header>
       ${facts(ex)}<div class="lb-stick ${st.stuck ? 'on' : ''}">${back}${glide('ex-tab', ['How to', 'Your history', 'Adjust'], TABS.indexOf(st.tab), 'lb-tabs', true)}</div><div class="lb-tab" id="lb-tab" style="min-height:${st.min}px">${tabHtml(ex, st)}</div>${foot(ex, st)}`;
   };
@@ -156,17 +158,17 @@
     if (facts) new IntersectionObserver((es) => { if (!facts.isConnected) return; st.stuck = !es[es.length - 1].isIntersecting; stick.classList.toggle('on', st.stuck); }, { root: UI.el('page'), rootMargin: `-${stick.offsetHeight + 40}px 0px 0px` }).observe(facts); // the back button of the header has scrolled away: one slides in beside the tabs
     Fig.load().then(() => setTimeout(() => {
       if (top() !== st) return; const copy = UI.q('#page .lb-copy'), h1 = copy && UI.q('h1', copy); if (copy && Fig.mistakeText(st.id)) { UI.qa('#page [data-action=ex-see]').forEach((b) => b.classList.remove('hidden')); if (!UI.q('.lb-form', copy)) { h1.insertAdjacentHTML('beforebegin', form(st)); h1.previousElementSibling.classList.add('late'); } } // the first time the text is only known once the 3D is there
-      if (!again) return; pace(st); if (st.wrong) Fig.mistake(true);
-    }, 40), () => { const t = UI.q('#page .lb-tools'); if (t) t.remove(); });
+      if (!again) return; pace(st); if (Fig.calm()) Fig.play(!st.held); if (st.wrong) Fig.mistake(true);
+    }, 40), () => {}); // no 3D on this phone: the style sheet hides everything that needs it
   };
   const mountTab = (st) => { const root = UI.el('lb-tab'); if (!root) return; UI.qa('textarea', root).forEach(L.grow); if (st.tab === 'history') scrub(root); if (st.tab === 'adjust') st.save.bind(root); };
-  App.actions['ex-side'] = () => { UI.haptic(); Fig.turn(90); };
+  App.actions['ex-side'] = () => { UI.haptic(); Fig.look(); };
   App.actions['ex-slow'] = (b) => { const st = top(); if (!st) return; st.slow = !st.slow; UI.haptic(); hold(st, false); pace(st); b.setAttribute('aria-pressed', st.slow); };
   App.actions['ex-hold'] = () => { const st = top(); if (st) { UI.haptic(); hold(st, !st.held); } };
-  App.actions['ex-form'] = (b) => { const st = top(); if (!st || !Fig.mistake(b.dataset.i === '1')) return; UI.haptic(); hold(st, false); st.wrong = L.glideTo(b) === 1; b.parentNode.classList.toggle('bad', st.wrong); };
+  App.actions['ex-form'] = (b) => { const st = top(); if (!st || !Fig.mistake(b.dataset.i === '1')) return; UI.haptic(); if (!Fig.calm()) hold(st, false); st.wrong = L.glideTo(b) === 1; b.parentNode.classList.toggle('bad', st.wrong); };
   App.actions['ex-session'] = (b) => App.sessionPage(b.dataset.id); // not open-session: that one closes the sheet this page may stand on
   App.actions['ex-note'] = () => { UI.qa('#page .lb-tabs button')[2].click(); };
-  App.actions['ex-see'] = () => { const st = top(), b = UI.qa('#page .lb-form button')[1]; if (!st || !b) return; UI.el('page').scrollTo({ top: 0, behavior: 'smooth' }); if (!st.wrong) setTimeout(() => App.actions['ex-form'](b), 250); };
+  App.actions['ex-see'] = () => { const st = top(), b = UI.qa('#page .lb-form button')[1]; if (!st || !b) return; UI.changed(200); UI.el('page').scrollTo({ top: 0, behavior: 'smooth' }); if (!st.wrong) setTimeout(() => App.actions['ex-form'](b), 250); };
   App.actions['ex-tab'] = (b) => {
     const st = top(), i = +b.dataset.i; if (!st || TABS[i] === st.tab) return; UI.haptic(); L.glideTo(b); st.tab = TABS[i];
     // the tabs stay where the thumb is: the page is kept long enough for that, and with the tabs stuck to the top the new content starts right under them
@@ -175,7 +177,7 @@
   };
   const early = (st) => !st || performance.now() - st.at < 450; // second half of a double tap on the row that opened the page
   App.actions['ex-add'] = () => { const st = top(); if (early(st)) return; UI.timer.unlock(); UI.haptic(); const open = Store.activeSession(); App.addToWorkout([st.id]); if (open) { UI.closeAll(); App.go('workout'); UI.toast(`${(Engine.ex(st.id) || {}).name} added`); } };
-  App.actions['ex-go'] = () => { if (early(top())) return; UI.timer.unlock(); UI.closeAll(); App.go('workout'); };
+  App.actions['ex-go'] = () => { const st = top(); if (early(st)) return; UI.timer.unlock(); UI.closeAll(); App.go('workout', { exId: st.id }); };
   App.actions['ex-pick'] = () => { const st = top(); if (!early(st)) st.o.pick.run(); };
 
   // ---------- how to ----------
@@ -191,19 +193,27 @@
       ${cues.length ? `${knows ? '' : '<h2 class="lab">Do it</h2>'}<ol class="lb-steps">${cues.map((c) => `<li><p>${prose(c)}</p></li>`).join('')}</ol>` : ''}
       ${bad.length ? `<div class="lb-both"><h2 class="lab">Common mistakes</h2><button class="link ${Fig.mistakeText(ex.id) ? '' : 'hidden'}" data-action="ex-see">See one</button></div><ul class="lb-bad">${bad.map((m) => { const [a, ...b] = m.split(' — '), why = b.join(', '); return `<li>${UI.icon('x')}<p><b>${prose(a)}</b>${why ? `<span>${prose(why.charAt(0).toUpperCase() + why.slice(1))}</span>` : ''}</p></li>`; }).join('')}</ul>` : ''}
       ${ex.tips ? `<div class="card lb-tip"><b>Tip</b><p>${prose(ex.tips)}</p></div>` : ''}<div class="lb-folds">${fold(st, 'photos', 'Photos', photos(ex))}${fold(st, 'sources', 'Sources', sources(ex))}</div>
-      ${similar.length > 1 ? `<div class="sec"><h2>${ex.equipment === 'cardio' ? 'Other cardio' : 'Works the same muscles'}</h2></div><div class="rail lb-sim" id="lb-sim">${similar.map(({ ex: e }) => `<button data-action="open-ex" data-ex="${h(e.id)}">${Fig.thumb(e)}<b>${h(e.name)}</b></button>`).join('')}</div>` : ''}`;
+      ${similar.length > 1 ? `<div class="sec"><h2>${ex.equipment === 'cardio' ? 'Other cardio' : 'Works the same muscles'}</h2></div><div class="rail lb-sim" id="lb-sim">${similar.map(({ ex: e }) => `<button data-action="open-ex" data-ex="${h(e.id)}">${Fig.thumb(e, 'big')}<b>${h(e.name)}</b></button>`).join('')}</div>` : ''}`;
   };
 
   // ---------- your history ----------
-  // every time it was done, newest first; the warm-up hold keeps its sets but not the automatic note
-  const logs = (ex) => Store.sessions.filter((s) => s.status === 'done').flatMap((s) => (s.exercises || []).filter((x) => x.exId === ex.id).map((x) => ({ s, x, note: /^From /.test(x.note || '') ? '' : x.note || '', warm: /^From /.test(x.note || ''), sets: (x.sets || []).filter((t) => t.done && t.type !== 'warm' && (t.reps > 0 || t.sec > 0)) }))).filter((l) => l.sets.length || l.note || (l.x.cardio && l.x.cardio.minutes));
+  // Every workout it was done in, newest first. Two rounds in one workout are one entry, like in Engine.history; the hold of the warm-up stays apart, without its automatic note.
+  const logs = (ex) => Store.sessions.filter((s) => s.status === 'done').flatMap((s) => {
+    const out = [];
+    for (const x of s.exercises || []) {
+      if (x.exId !== ex.id) continue; const warm = /^From /.test(x.note || ''), note = warm ? '' : x.note || '', minutes = (x.cardio && x.cardio.minutes) || 0, sets = (x.sets || []).filter((t) => t.done && t.type !== 'warm' && (t.reps > 0 || t.sec > 0));
+      const one = out.find((l) => l.warm === warm); if (!one) { out.push({ s, warm, note, minutes, sets }); continue; }
+      one.sets = one.sets.concat(sets); one.minutes += minutes; one.note = [one.note, note].filter(Boolean).join(' · ');
+    }
+    return out;
+  }).filter((l) => l.sets.length || l.note || l.minutes);
   const whole = (kg) => `${Math.round(Engine.toUser(kg, App.units()))} ${App.units()}`;
   // the one number that shows progress for this kind of exercise: { name, of(log) -> value or null, text(value), down: less is better }
   const measure = (ex, all) => {
-    if (ex.equipment === 'cardio') return { name: 'Minutes', of: (l) => (l.x.cardio && l.x.cardio.minutes) || null, text: (v) => `${Math.round(v)} min` };
+    if (ex.equipment === 'cardio') return { name: 'Minutes', of: (l) => l.minutes || null, text: (v) => `${Math.round(v)} min` };
     const best = (l, f) => (l.sets.length ? Math.max(...l.sets.map(f)) : null); if (ex.timed) return { name: 'Longest hold', of: (l) => best(l, (t) => t.sec || 0) || null, text: (v) => `${Math.round(v)} s` };
     if (ex.inverted) return { name: 'Least help', of: (l) => (l.sets.length ? Math.min(...l.sets.map((t) => t.w || 0)) : null), text: (v) => (v ? App.fmtW(v) : 'none'), down: true };
-    const loaded = all.some((l) => l.sets.some((t) => t.w > 0)); if (!loaded) return { name: 'Most reps in a set', of: (l) => best(l, (t) => t.reps || 0) || null, text: (v) => `${v} reps` };
+    const loaded = all.some((l) => l.sets.some((t) => t.w > 0)); if (!loaded) return { name: 'Most reps in a set', of: (l) => best(l, (t) => t.reps || 0) || null, text: (v) => `${v} ${v === 1 ? 'rep' : 'reps'}` };
     const body = Engine.loadType(ex) === 'bodyweight' && ex.loadable ? App.bodyweightKg() || 0 : 0; // dips and pull-ups lift the body too: the number is what could hang on it for one rep, shown with a plus
     return { name: 'Estimated max', max: true, of: (l) => { const v = best(l, (t) => (t.w || body ? Engine.e1rm((t.w || 0) + body, t.reps, 0) : 0)); return v ? v - body : null; }, text: (v) => `${body ? '+' : ''}${whole(v)}` };
   };
@@ -239,9 +249,10 @@
     svg.addEventListener('pointermove', (e) => { if (!from) return; if (on) show(e); else if (Math.abs(e.clientX - from.clientX) > 6) begin(e); });
     svg.addEventListener('pointerup', (e) => { if (from && !on) show(e); end(); }); svg.addEventListener('pointercancel', end);
   };
-  // the same target the finish screen shows: as many sets as last time
+  // The target of the finish screen, from the day after on the one for a workout today, with what counts today, like sport the day before. Nothing while it is in the open workout, which shows its own.
   const next = (ex, last) => {
-    if (ex.equipment === 'cardio' || !last) return ''; const r = App.recommend(ex, { plannedSets: last.sets.length }); if (r.isNew || !r.plan.length) return ''; const why = r.rationale.join(' ').split(/(?<=[.!?])\s+(?=[A-Z0-9])/).filter((t) => !/^Last time/.test(t)).slice(0, 2).join(' ');
+    const today = Engine.today(), open = App.live.session || Store.activeSession(); if (ex.equipment === 'cardio' || !last || (open && open.exercises.some((x) => x.exId === ex.id))) return '';
+    const r = App.recommendNext(ex, last.s.date < today ? { date: today, preview: false } : null); if (r.isNew || !r.plan.length) return ''; const why = App.reasons(r.rationale, r.plan).main;
     return `<div class="lab">Next time</div><div class="li plain lb-next"><span class="sp"><b>${h(App.fmtSets(ex, r.plan))}</b>${why ? `<span class="cap">${h(why)}</span>` : ''}</span></div>`;
   };
   const past = (ex) => {
@@ -250,14 +261,14 @@
     plot = { m, pts }; const chart = pts.some((q) => q.v !== pts[0].v) ? trend(m, pts) : ''; // the same every time: a flat line says nothing
     const said = (l) => { const r = l.sets.map((t) => t.rir), left = !ex.timed && r.some((v) => v != null) ? `${r.map((v) => (v == null ? '?' : v >= 5 ? '5+' : v)).join(', ')} ${r.length === 1 && r[0] === 1 ? 'rep' : 'reps'} left` : ''; return [UI.fmtDate(l.s.date, { weekday: 'short', month: 'short', day: 'numeric' }), left, l.warm ? 'in your warm-up' : '', l.s.approx ? 'from memory' : ''].filter(Boolean).join(' · '); };
     const gold = (l) => (((l.s.totals || {}).prs || []).some((q) => q.exId === ex.id) ? '<span class="pill gold">Record</span>' : '');
-    return `${pts.length > 1 || (pts.length && m.max) ? `<div class="card lb-card"><div class="lb-reads"><div class="lb-read" aria-live="polite">${reading(pts.length - 1)}</div>${best && !ex.timed ? `<div><span class="cap">Best set</span><b class="num">${bigSet(ex, best.t)}</b><span class="cap">${h(short(best.date))}</span></div>` : ''}</div>${chart}</div>` : ''}${next(ex, all.find((l) => l.sets.length))}
-      <div class="lab">${all.length === 1 ? 'Done once' : `Done ${all.length} times`}</div><div class="list lb-logs">${all.map((l) => `<button class="li plain" data-action="ex-session" data-id="${h(l.s.id)}"><span class="sp"><b>${l.sets.length ? h(App.fmtSets(ex, l.sets)) : l.x.cardio && l.x.cardio.minutes ? `${h(l.x.cardio.minutes)} min` : 'No sets'}${gold(l)}</b><span class="cap">${h(said(l))}</span>${l.note ? `<span class="lb-note">${h(l.note)}</span>` : ''}</span>${UI.icon('chev')}</button>`).join('')}</div>`;
+    return `${pts.length > 1 || (pts.length && m.max) ? `<div class="card lb-card"><div class="lb-reads"><div class="lb-read" aria-live="polite">${reading(pts.length - 1)}</div>${best && !ex.timed ? `<div><span class="cap">Best set</span><b class="num">${bigSet(ex, best.t)}</b><span class="cap">${h(short(best.date))}</span></div>` : ''}</div>${chart}</div>` : ''}${next(ex, all.find((l) => l.sets.length && !l.warm))}
+      <div class="lab">${all.length === 1 ? 'Done once' : `Done ${all.length} times`}</div><div class="list lb-logs">${all.map((l) => `<button class="li plain" data-action="ex-session" data-id="${h(l.s.id)}"><span class="sp"><b>${l.sets.length ? h(App.fmtSets(ex, l.sets)) : l.minutes ? `${h(l.minutes)} min` : 'No sets'}${gold(l)}</b><span class="cap">${h(said(l))}</span>${l.note ? `<span class="lb-note">${h(l.note)}</span>` : ''}</span>${UI.icon('chev')}</button>`).join('')}</div>`;
   };
   // "45 lb × 10" with small units, for one line in big type
   const bigSet = (ex, t) => h(App.fmtSet(ex, t)).replace(/ (lb|kg|s|reps)\b/, ' <small>$1</small>').replace(' × ', ' <small>×</small> ');
 
   // ---------- fields that save themselves ----------
-  // Fields report when they lose focus, chips at once. The write waits until nobody is typing: new data redraws the page, and iOS would drop the keyboard.
+  // Fields report when they lose focus, chips at once. A number is selected as soon as he taps it (after the phone has put its cursor there), so typing replaces it: "9" behind "12" would be 129. The write waits until nobody is typing: new data redraws the page, and iOS would drop the keyboard.
   // write(patch) stores the changes; collect(field) reads a field whose text changed, on leaving it or when the app goes to the background.
   const savers = new Set();
   L.saver = (write, collect) => {
@@ -265,7 +276,7 @@
     const show = () => { if (!s.root || !s.said) return; const el = UI.q(`[data-saved="${s.said.k}"]`, s.root), left = 1700 - (performance.now() - s.said.at); if (!el || left <= 0) return; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), left); };
     s.put = (k, patch) => { Object.assign(s.patch, patch); s.said = { k, at: performance.now() }; show(); setTimeout(s.flush, 90); };
     s.flush = (now) => { if (!Object.keys(s.patch).length || (now !== true && UI.typing())) return; const p = s.patch; s.patch = {}; write(p); };
-    s.bind = (root) => { savers.forEach((x) => { if (!x.root.isConnected) savers.delete(x); }); savers.add(s); if (s.root !== root) { s.root = root; root.addEventListener('focusout', (e) => { if (e.target.matches('[data-f]')) collect(e.target); setTimeout(s.flush, 90); }); } show(); };
+    s.bind = (root) => { savers.forEach((x) => { if (!x.root.isConnected) savers.delete(x); }); savers.add(s); if (s.root !== root) { s.root = root; root.addEventListener('focusout', (e) => { if (e.target.matches('[data-f]')) collect(e.target); setTimeout(s.flush, 90); }); root.addEventListener('focusin', (e) => { if (e.target.matches('.n[data-f]')) setTimeout(() => { if (document.activeElement === e.target) e.target.setSelectionRange(0, e.target.value.length); }, 60); }); } show(); };
     s.hide = () => { const a = document.activeElement; if (a && s.root.contains(a) && a.matches('[data-f]')) collect(a); s.flush(true); };
     return s;
   };
@@ -273,7 +284,7 @@
   L.saved = (k) => `<span class="lb-saved" data-saved="${k}" role="status">Saved</span>`;
   L.grow = (el) => { if (window.CSS && CSS.supports('field-sizing', 'content')) return; const fit = () => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; }; fit(); el.addEventListener('input', fit); };
   // "Other" opens the keypad at once, with the old number selected; the page then scrolls the field above the keys
-  L.typeIn = (id) => { const el = UI.el(id); if (el) { el.focus({ preventScroll: true }); el.setSelectionRange(0, el.value.length); } };
+  L.typeIn = (id) => { const el = UI.el(id); if (el) { UI.changed(200); el.focus({ preventScroll: true }); el.setSelectionRange(0, el.value.length); } };
   L.wrong = (el) => { el.animate([0, -8, 7, -5, 3, 0].map((x) => ({ translate: `${x}px 0` })), { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 400, easing: 'ease-out' }); UI.haptic(true); };
 
   // Common ranges as chips, any other as two numbers. act is the action for both.
@@ -312,7 +323,7 @@
   // ---------- stand-ins, best first ----------
   // "isolation", "core" and "cardio" say what an exercise is, not how it moves: those are compared by their muscles only.
   const moveOf = (ex) => (!ex.movement || ['isolation', 'core', 'cardio'].includes(ex.movement) ? null : ex.movement);
-  const PLAIN = /^(dumbbell|barbell|machine|cable|smith|seated|standing|bodyweight|body|weight|supported|bar|ez|one|arm|leg|lat|up|on|and|the)$/; // words that say little about how an exercise feels; "incline" or "overhead" say a lot
+  const PLAIN = /^(dumbbell|barbell|machine|cable|smith|seated|standing|bodyweight|body|weight|supported|bar|ez|one|arm|leg|lat|ab|triceps|up|on|and|the)$/; // words that say little about how an exercise feels; "incline" or "overhead" say a lot
   const sayings = (ex) => ex.name.toLowerCase().split(/[^a-z]+/).filter((w) => w && !PLAIN.test(w));
   const TOOL = { barbell: 'barbell', dumbbell: 'dumbbells', machine: 'machine', cable: 'cable', bodyweight: 'body weight' };
   L.standIns = (ex) => {
@@ -320,33 +331,33 @@
     return App.allExercises().filter((e) => e.id !== ex.id && (e.equipment === 'cardio') === cardio && Engine.equipmentOk(e, p) && !Engine.excludedByInjury(e.id, p)).map((e) => {
       const its = partsOf(e), theirs = e.primary || [], sameMove = !!move && e.movement === move, at = its.indexOf(mine[0]); if (!cardio && !sameMove && at < 0) return null;
       const lead = theirs[0] === main[0] ? 3 : alike(theirs[0], main[0]) ? 2 : 0, all = its.length === mine.length && main.every((m) => theirs.some((n) => alike(m, n)));
-      const score = (sameMove ? 5 : 0) + lead + (at === 0 ? 3 : at > 0 ? 1 : 0) + Math.min(3, theirs.filter((m) => main.includes(m)).length) + (e.category === ex.category ? (ex.category === 'isolation' ? 3.5 : 1.5) : 0) + Math.min(2, sayings(e).filter((w) => said.includes(w)).length) * 1.5 + (k.has(e.id) ? 1.5 : 0) + (plan.has(e.id) ? 0.5 : 0);
+      const score = (sameMove ? 5 : 0) + lead + (at === 0 ? 3 : at > 0 ? 1 : 0) + Math.min(3, theirs.filter((m) => main.includes(m)).length) + (e.category === ex.category ? (ex.category === 'isolation' ? 3.5 : 1.5) : 0) + Math.min(2, sayings(e).filter((w) => said.includes(w)).length) * 1.5 + (k.has(e.id) ? 1.5 : 0) + (plan.has(e.id) ? 0.5 : 0) - (Engine.avoids(e.id, p) ? 20 : 0);
       const why = cardio ? cardioLine(e) : `${all ? 'Same muscles' : at === 0 && !sameMove ? `Also ${low(PARTS[mine[0]])}` : sameMove ? 'Same movement' : `Works ${low(PARTS[mine[0]])} too`}, ${e.equipmentNote === 'other' ? 'other equipment' : e.fixedBar ? 'fixed bar' : TOOL[e.equipment]}`;
-      return { ex: e, score, why };
-    }).filter(Boolean).sort((a, b) => b.score - a.score);
+      return { ex: e, score, why, last: Engine.avoids(e.id, p) }; // what he keeps taking out of his workouts goes to the end
+    }).filter(Boolean).sort((a, b) => a.last - b.last || b.score - a.score);
   };
 
   // ---------- suggestions ----------
-  // body parts that are due, most needed first; exercises already chosen for this workout count as done
+  // body parts that are due, most needed first; exercises already chosen for this workout count as done. A day of the plan is not about today: nothing is due there
   const due = (given) => {
-    if (!known().size) return []; const now = given.length ? [{ id: 'now', status: 'done', date: Engine.today(), exercises: given.map((id) => ({ exId: id, sets: [1, 2, 3].map(() => ({ done: true, reps: 1 })) })) }] : [];
-    const n = Engine.muscleNeeds(now.concat(Store.sessions), pr()); return Object.keys(n).filter((g) => g !== 'core' && n[g].need >= 0.45).sort((a, b) => n[b].need - n[a].need).slice(0, 2);
+    if (!known().size || A.plan) return []; const now = given.length ? [{ id: 'now', status: 'done', date: Engine.today(), exercises: given.map((id) => ({ exId: id, sets: [1, 2, 3].map(() => ({ done: true, reps: 1 })) })) }] : [];
+    const n = Engine.muscleNeeds(now.concat(Store.sessions), pr()); return Object.keys(n).filter((g) => g !== 'core' && n[g].need >= Engine.DEFAULTS.need.due).sort((a, b) => n[b].need - n[a].need).slice(0, 2);
   };
-  // for one body part: ones he has done, then the ones in his plan (the day that fits today first), then big lifts before small ones
+  // For one body part: ones he has done, then the ones in his plan (the day that fits today first), then the ones he did in the last days (like in a planned day, see Engine.dayToday), then big lifts before small ones. What he always takes out is not suggested.
   const choices = (p) => {
-    const prof = pr(), days = (prof.program || {}).days || [], plan = Engine.rankDays(prof.program, Store.sessions, prof).flatMap((d) => days[d.index].exercises.map((x) => x.exId)), k = known(); const rank = (e) => (k.has(e.id) ? 0 : plan.includes(e.id) ? 1 + plan.indexOf(e.id) / 1000 : Engine.isCompound(e) ? 2 : 3);
-    return yoursFirst(App.allExercises().filter((e) => mainPart(e) === p && Engine.equipmentOk(e, prof) && !Engine.excludedByInjury(e.id, prof))).sort((a, b) => rank(a) - rank(b));
+    const prof = pr(), soon = Engine.addDays(Engine.today(), -Engine.DEFAULTS.habits.soon), days = (prof.program || {}).days || [], plan = Engine.rankDays(prof.program, Store.sessions, prof).flatMap((d) => days[d.index].exercises.map((x) => x.exId)), k = known(); const rank = (e) => (k.has(e.id) ? (k.get(e.id).date >= soon ? 1.5 : 0) : plan.includes(e.id) ? 1 + plan.indexOf(e.id) / 1000 : Engine.isCompound(e) ? 2 : 3);
+    return yoursFirst(App.allExercises().filter((e) => mainPart(e) === p && Engine.equipmentOk(e, prof) && !Engine.excludedByInjury(e.id, prof) && !Engine.avoids(e.id, prof))).sort((a, b) => rank(a) - rank(b));
   };
   const suggested = (o) => {
     const given = o.exclude || [], seen = new Set(given), out = []; const take = (list, n) => { const r = []; for (const e of list) if (e && r.length < n && !seen.has(e.id)) { seen.add(e.id); r.push(e); } return r; };
-    const near = Engine.ex(o.near || given[given.length - 1] || ''), k = known(); if (near) out.push([`Goes with ${near.name}`, take(Engine.goesWith(near.id, Store.sessions).map((id) => Engine.ex(id)), 4)]);
+    const near = Engine.ex(o.near || given[given.length - 1] || ''), k = known(); if (near) out.push([`Goes with ${near.name}`, take(Engine.goesWith(near.id, Store.sessions).filter((id) => !Engine.avoids(id, pr())).map((id) => Engine.ex(id)), 4)]);
     due(given).forEach((p) => out.push([`${PARTS[p]} ${/s$/.test(PARTS[p]) ? 'are' : 'is'} due`, take(choices(p), 3)]));
     if (!k.size) { const p = pr(), d = Engine.rankDays(p.program, Store.sessions, p)[0]; if (d) out.push([`From your plan, ${d.name}`, take(p.program.days[d.index].exercises.map((x) => Engine.ex(x.exId)), 8)]); }
-    out.push(['Recent', take([...k.values()].map((r) => r.ex), 8)]); return out;
+    const late = Engine.addDays(Engine.today(), -Engine.DEFAULTS.need.restDays), rest = (r) => (r.date > late ? 1 : 0); out.push(['Recent', take([...k.values()].sort((a, b) => rest(a) - rest(b)).map((r) => r.ex), 8)]); return out; // what still rests comes last
   };
 
   // ---------- add and swap sheets ----------
-  // The open one: { kind: 'add' | 'swap', o: options, picks: ids in the order they were tapped, q, part, kit, away: true while the new-exercise form is in its place }
+  // The open one: { kind: 'add' | 'swap', o: options, picks: ids in the order they were tapped, q, part, kit, plan: opened from the page of a plan day, away: true while the new-exercise form is in its place }
   let A = null;
   const PART_CHIPS = [['chest', 'Chest'], ['back', 'Back'], ['shoulders', 'Shoulders'], ['biceps', 'Biceps'], ['triceps', 'Triceps'], ['legs', 'Legs'], ['core', 'Abs'], ['forearms', 'Forearms']];
   const one = () => A.kind === 'swap' || A.o.single;
@@ -358,7 +369,7 @@
     const a = A, q = a.q.trim(); if (q) return results(q, pickRow(line), 'as-new');
     if (a.kind === 'swap') {
       const ex = Engine.ex(a.id), k = known(), free = (e) => !(a.o.exclude || []).includes(e.id), fits = (ex ? L.standIns(ex) : []).filter((x) => free(x.ex)), why = new Map(fits.map((x) => [x.ex.id, x.why])), items = fits.map((x) => x.ex); const text = (e) => { const r = k.get(e.id); return `${why.get(e.id)}${r && r.best ? ` · ${App.fmtSet(e, r.best)}` : ''}`; };
-      if (items.length) return block('Best swaps', items.slice(0, 6), pickRow(text)) + block('Also possible', items.slice(6), pickRow(text));
+      const n = Math.min(6, fits.filter((x) => !x.last).length) || 6; if (items.length) return block('Best swaps', items.slice(0, n), pickRow(text)) + block('Also possible', items.slice(n), pickRow(text));
       return `<p class="cap lb-say">${ex && bare(ex) ? 'It has no muscles set, so the app cannot tell what is similar.' : 'Nothing else works the same muscles.'} Here is everything.</p>${block('Yours', yours().filter(free), pickRow(line))}<div class="lb-all">All exercises</div>${byPart(App.allExercises().filter(free), pickRow(line))}`;
     }
     let all = App.allExercises(); if (a.kit) all = all.filter((e) => e.equipment === a.kit);
@@ -378,14 +389,14 @@
     A = a; const ex = a.kind === 'swap' ? Engine.ex(a.id) : null, title = a.o.title || (ex ? 'Swap exercise' : '');
     UI.sheet(`<div class="top lb-head">${title ? `<h2 class="lb-title">${h(title)}</h2>` : ''}${ex ? `<p class="cap clip">Instead of ${h(ex.name)}</p>` : ''}<div class="lb-bar2">${field('as-q', a.q, `Search ${count()} exercises`)}<button class="ib" data-action="sheet-close" aria-label="Close">${UI.icon('x')}</button></div>${ex ? '' : `<div class="rail" id="as-chips">${sheetChips()}</div>`}</div>
       <div class="sheet-scroll" id="as-list">${sheetList()}</div><div class="foot ${a.picks.length ? '' : 'hidden'}" id="as-foot">${footHtml()}</div>`, () => { if (a.away || A !== a) return; A = null; const k = a.picks.length; if (k && !a.used) UI.toast(`${k} ${k === 1 ? 'exercise' : 'exercises'} not added`, '', { label: 'Go back', run: () => openSheet(a) }); }, { tall: true, cls: `lb-sheet ${a.q.trim() ? 'lb-q' : ''}`, label: title || 'Add exercises' });
-    a.away = false; UI.el('as-q').addEventListener('focus', () => UI.el('sheet').classList.add('lb-low')); bindSearch(UI.el('as-q'), UI.el('as-list'), (v) => { A.q = v; UI.el('sheet').classList.toggle('lb-q', !!v.trim()); drawSheet(); });
+    a.away = false; UI.el('as-q').addEventListener('focus', () => { const c = UI.el('sheet').classList; if (!c.contains('lb-low')) UI.changed(200); c.add('lb-low'); }); bindSearch(UI.el('as-q'), UI.el('as-list'), (v) => { A.q = v; UI.el('sheet').classList.toggle('lb-q', !!v.trim()); drawSheet(); });
   };
   const drawSheet = (fresh) => { const box = UI.el('as-list'); box.innerHTML = sheetList(); box.scrollTop = 0; Fig.paint(box); if (fresh) swapIn(box); };
   const drawFoot = () => { const f = UI.el('as-foot'); if (!f) return; const was = !f.classList.contains('hidden'), n = A.picks.length; f.innerHTML = footHtml(); f.classList.toggle('hidden', !n); f.classList.toggle('in', !was && !!n); };
   const toggle = (id) => { const i = A.picks.indexOf(id), on = i < 0; if (on) A.picks.push(id); else A.picks.splice(i, 1); UI.haptic(); UI.qa(`[data-row="${CSS.escape(id)}"]`, UI.el('as-list')).forEach((r) => { r.classList.toggle('on', on); const c = UI.q('.lb-hit', r); if (c) c.setAttribute('aria-checked', on); }); drawFoot(); };
   const choose = (ids) => { const a = A; a.used = true; UI.closeSheet(); A = null; if (a.kind === 'swap') a.done(ids[0]); else if (a.o.onPick) a.o.onPick(ids); };
   // o: { title, button(n) -> text, single, exclude: ids already there, near: exercise in progress, onPick(ids) }
-  App.addSheet = (o) => openSheet({ kind: 'add', o: o || {}, picks: [], q: '', part: null, kit: null });
+  App.addSheet = (o) => openSheet({ kind: 'add', o: o || {}, picks: [], q: '', part: null, kit: null, plan: UI.pageOpen() }); // a workout is not on a page
   App.swapSheet = (id, done, o) => openSheet({ kind: 'swap', id, done, o: Object.assign({ exclude: [id] }, o), picks: [], q: '' });
 
   App.actions['as-pick'] = (b) => { const id = b.dataset.ex, now = performance.now(); if (!A) return; if (A.kind === 'swap' && id === A.id) { UI.closeSheet(); return; } if (one()) { UI.haptic(); choose([id]); return; } if (A.last === id && now - A.lastAt < 350) return; A.last = id; A.lastAt = now; toggle(id); }; // a double tap must not take the pick back
@@ -393,10 +404,10 @@
   // what the button on an exercise page does while a sheet waits for a choice. Exercises opened from that page belong to the same choice, and picking one leads back to the sheet.
   const pickOf = (a, id) => ({ on: () => a.picks.includes(id), label: () => (a.kind === 'swap' ? 'Swap to this' : a.o.single ? 'Choose this' : a.picks.includes(id) ? 'Take it out again' : 'Pick this'), run: () => { while (top() && top().o.pick) UI.closePage(); if (one()) choose([id]); else toggle(id); }, other: (x) => pickOf(a, x) });
   App.actions['as-look'] = (b) => { if (A) App.exercisePage(b.dataset.ex, { pick: pickOf(A, b.dataset.ex) }); };
-  const filter = (b, change) => { change(b.dataset.v); UI.haptic(); const box = UI.el('as-chips'); lightChips(box, (d) => (d.action === 'as-all' ? !A.part && !A.kit : d.action === 'as-part' ? A.part === d.v : A.kit === d.v)); centre(box, b, true); drawSheet(true); };
+  const filter = (b, change) => { UI.changed(200); change(b.dataset.v); UI.haptic(); const box = UI.el('as-chips'); lightChips(box, (d) => (d.action === 'as-all' ? !A.part && !A.kit : d.action === 'as-part' ? A.part === d.v : A.kit === d.v)); centre(box, b, true); drawSheet(true); };
   App.actions['as-all'] = (b) => filter(b, () => { A.part = A.kit = null; });
   App.actions['as-part'] = (b) => filter(b, (v) => { A.part = A.part === v ? null : v; });
   App.actions['as-kit'] = (b) => filter(b, (v) => { A.kit = A.kit === v ? null : v; });
   // the form for a new exercise takes the place of this sheet; both ways out lead back to it with everything still picked
-  App.actions['as-new'] = (b) => { const a = A; a.away = true; App.newExerciseSheet(b.dataset.q || '', (id) => { if (a.kind === 'swap' || a.o.single) { A = a; a.away = false; choose([id]); return; } if (!a.picks.includes(id)) a.picks.push(id); a.q = ''; openSheet(a); }, { label: a.kind === 'swap' ? 'Save and swap' : a.o.single ? 'Save and choose' : 'Save and pick', onCancel: () => openSheet(a) }); };
+  App.actions['as-new'] = (b) => { const a = A; App.newExerciseSheet(b.dataset.q || '', (id) => { if (a.kind === 'swap' || a.o.single) { A = a; a.away = false; choose([id]); return; } if (a.used) { a.picks = []; a.used = false; } if (!a.picks.includes(id)) a.picks.push(id); a.q = ''; openSheet(a); }, { label: a.kind === 'swap' ? 'Save and swap' : a.o.single ? 'Save and choose' : 'Save and pick', onOpen: () => { a.away = true; }, onCancel: () => openSheet(a) }); };
 })();

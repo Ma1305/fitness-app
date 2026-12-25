@@ -4380,7 +4380,6 @@ window.EXERCISES = [
   ],
   "unilateral": false,
   "sources": [
-   "https://www.fitnessandpower.com/training/bodybuilding-exercises/biceps-exercises/barbell-curls",
    "https://www.acefitness.org/resources/pros/expert-articles/9033/building-better-biceps-evidence-based-exercises-for-strength-and-function/"
   ],
   "id": "barbell-curl",
@@ -5938,8 +5937,7 @@ window.EXERCISES = [
   "unilateral": false,
   "sources": [
    "https://www.nasm.org/resource-center/exercise-library/box-jumps",
-   "https://tonygentilcore.com/2013/02/exercises-you-should-be-doing-better-box-jumps/",
-   "https://www.stack.com/a/box-jump-mistakes/"
+   "https://tonygentilcore.com/2013/02/exercises-you-should-be-doing-better-box-jumps/"
   ],
   "id": "box-jump",
   "img": "Front_Box_Jump",

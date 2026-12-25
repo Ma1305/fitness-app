@@ -1,4 +1,4 @@
-/* Every exercise's movement, by group. The format is described in tools/MOVES.md. */
+/* Every exercise's movement, by group. The format is described in tools/figure/MOVES.md. */
 import { MOVES as m0 } from './moves/basics.js';
 import { MOVES as m1 } from './moves/arm-variants.js';
 import { MOVES as m2 } from './moves/back-variants.js';

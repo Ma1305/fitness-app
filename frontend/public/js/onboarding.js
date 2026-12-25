@@ -6,11 +6,10 @@
   const EQUIP = [['barbell', 'Barbell and rack'], ['dumbbell', 'Dumbbells'], ['machine', 'Machines'], ['cable', 'Cables'], ['bodyweight', 'Pull-up bar, dip bars'], ['cardio', 'Treadmill, bike, rower']];
   const AREAS = [['lower-back', 'Lower back'], ['knees', 'Knees'], ['shoulders', 'Shoulders'], ['wrists', 'Wrists']];
   const WEEK = { fullbody: 'Full body every time, two workouts in turns.', upperlower: 'Two upper body and two lower body days.', five: 'Upper, lower, push, pull and legs.', ppl: 'Push, pull and legs, twice.' };
-  const label = (list, v) => (list.find((x) => x[0] === v) || ['', ''])[1];
   App.GOAL_LABEL = Object.fromEntries(GOALS.map(([k, t]) => [k, t]));
   App.EXP_LABEL = Object.fromEntries(LEVELS.map(([k, t]) => [k, k === 'adaptive' ? 'The app decides' : t]));
   // a workout picked on Today belongs to the plan it was picked from; in another plan its number may not exist
-  App.planChanged = () => { const t = App.screens.today; if (t && t.plan) t.plan.day = null; };
+  App.planChanged = () => { const t = App.screens.today; if (t && t.plan) { t.plan.day = null; t.plan.keep = []; } };
   // a swipe in from the left edge goes back, like everywhere on the iPhone
   App.swipeBack = (when, back) => {
     let from = null;
@@ -33,16 +32,16 @@
     { id: 'restingHr', name: 'Resting heart rate', title: 'Your resting heart rate?', text: 'It makes the cardio zones more exact. Count your pulse for one minute before you get up.', kind: 'number', free: true },
   ];
 
-  // q: id of the question shown, null = the list of answers; was: the answer before it was opened
-  const O = (App.onboarding = { q: null, data: null, start: null, editing: false, from: null, was: null, at: 0 });
+  // q: id of the question shown, null = the list of answers; was: the answer before it was opened; sure: a body weight he was asked about
+  const O = (App.onboarding = { q: null, data: null, start: null, editing: false, from: null, was: null, sure: null, at: 0 });
   const text = (v) => (v == null ? '' : String(v));
   const inches = (cm) => { const n = Math.round(cm / 2.54); return [Math.floor(n / 12), n % 12]; };
   const fill = (p) => {
     const units = Engine.units(p), kg = p.name ? App.bodyweightKg() : null, [ft, inch] = p.heightCm ? inches(p.heightCm) : ['', ''];
-    return { name: p.name || '', units, goal: p.goal || 'hypertrophy', experience: p.experience || 'adaptive', daysPerWeek: +p.daysPerWeek || 3, sessionMinutes: +p.sessionMinutes || 60, equipment: (p.equipment || EQUIP.map((e) => e[0])).slice(), injuries: (p.injuries || []).slice(), weight: kg ? text(+Engine.toUser(kg, units).toFixed(1)) : '', tall: units === 'lb' ? 'ft' : 'cm', cm: text(p.heightCm), ft: text(ft), inch: text(inch), age: text(p.age), restingHr: text(p.restingHr) };
+    return { name: p.name || '', units, goal: p.goal || 'hypertrophy', experience: p.experience || 'adaptive', daysPerWeek: +p.daysPerWeek || 3, sessionMinutes: +p.sessionMinutes || 60, equipment: (p.equipment || EQUIP.map((e) => e[0])).slice(), injuries: (p.injuries || []).slice(), weight: kg ? text(+kg.toFixed(1)) : '', tall: units === 'lb' ? 'ft' : 'cm', cm: text(p.heightCm), ft: text(ft), inch: text(inch), age: text(p.age), restingHr: text(p.restingHr) };
   };
   App.showOnboarding = (existing) => {
-    App.chrome(false); const p = existing || Store.profile || {}; Object.assign(O, { editing: !!existing, from: { tab: App.tab, params: App.params, top: window.scrollY }, data: fill(p), start: fill(p), q: existing ? null : 'name', was: null, top: 0 });
+    App.chrome(false); const p = existing || Store.profile || {}; Object.assign(O, { editing: !!existing, from: { tab: App.tab, params: App.params, top: window.scrollY }, data: fill(p), start: fill(p), q: existing ? null : 'name', was: null, sure: null, top: 0 });
     // a first run that iOS threw out of memory goes on where it was
     if (!existing) { try { const d = JSON.parse(localStorage.getItem('ob') || 'null'); if (d && Date.now() - d.t < 864e5) { Object.assign(O.data, d.data); O.q = d.q; } } catch (e) { /* storage blocked */ } }
     draw('go');
@@ -56,7 +55,7 @@
     const d = O.data;
     if (q.id === 'name') return d.name.trim() ? '' : 'Type a name to go on.';
     if (q.id === 'equipment') return d.equipment.length ? '' : 'Leave at least one on.';
-    if (q.id === 'weight') { const n = UI.num(d.weight), kg = n == null ? null : Engine.fromUser(n, d.units); return !d.weight.trim() || (kg >= 25 && kg <= 300) ? '' : `Type your weight in ${d.units}, like ${d.units === 'lb' ? '150' : '68.5'}.`; }
+    if (q.id === 'weight') { const kg = UI.num(d.weight); return !d.weight.trim() || (kg >= 25 && kg <= 300) ? '' : 'Type your weight in kg, like 62.5.'; }
     if (q.id === 'height') { const cm = height(d); return cm === null || (cm >= 100 && cm <= 250) ? '' : d.tall === 'ft' ? 'Type feet and inches, like 5 and 9.' : 'Type your height in cm, like 175.'; }
     const L = LIMITS[q.id]; if (!L || !d[q.id].trim()) return ''; const n = UI.num(d[q.id]); return n != null && n >= L[0] && n <= L[1] && Number.isInteger(n) ? '' : L[2];
   };
@@ -67,7 +66,12 @@
   };
   // the answers as they are stored; an untouched height keeps its exact cm
   const stored = (d) => ({ name: d.name.trim(), goal: d.goal, experience: d.experience, daysPerWeek: +d.daysPerWeek, sessionMinutes: +d.sessionMinutes, equipment: EQUIP.map((e) => e[0]).filter((k) => d.equipment.includes(k)), injuries: AREAS.map((e) => e[0]).filter((k) => d.injuries.includes(k)), heightCm: d.ft === O.start.ft && d.inch === O.start.inch && d.cm === O.start.cm ? (UI.num(O.start.cm) || null) : height(d), age: UI.num(d.age), restingHr: UI.num(d.restingHr) });
-  const newWeight = () => (O.data.weight.trim() && O.data.weight !== O.start.weight ? Engine.fromUser(UI.num(O.data.weight), O.data.units) : null);
+  const newWeight = () => (O.data.weight.trim() && O.data.weight !== O.start.weight ? UI.num(O.data.weight) : null);
+  // far from his last weight it is a slip or a number in pounds, which would bend every calculation with it: asked about once, as in the weigh-in
+  const doubt = (q) => {
+    const kg = q.id === 'weight' ? newWeight() : null, was = App.bodyweightKg(); if (!kg || !was || Math.abs(kg / was - 1) <= 0.15 || O.sure === kg) return ''; Object.assign(O, { sure: kg, at: performance.now() });
+    const last = Store.body.find((b) => b.weightKg); return `${App.fmtBody(kg)}? It was ${App.fmtBody(was)}${last ? ` ${UI.ago(last.date)}` : ''}. Tap again if that is right.`;
+  };
   const changes = () => { const a = stored(O.start), b = stored(O.data), out = {}; for (const k in b) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) out[k] = b[k]; return out; };
   // only these decide what the program looks like; a new age or height must not throw away the owner's own changes to it
   const drives = (p) => JSON.stringify([p.goal, p.experience, +p.daysPerWeek, +p.sessionMinutes, (p.equipment || []).slice().sort(), (p.injuries || []).slice().sort()]);
@@ -75,7 +79,7 @@
   const shown = (q) => {
     const d = O.data, many = (list, all, none) => { const on = list.filter(([k]) => d[q.id].includes(k)); return !on.length ? none : all && on.length === list.length ? all : on.map((x) => x[1].split(/,| and /)[0]).join(', '); };
     if (q.id === 'goal') return App.GOAL_LABEL[d.goal]; if (q.id === 'experience') return App.EXP_LABEL[d.experience]; if (q.id === 'equipment') return many(EQUIP, 'Full gym', 'None'); if (q.id === 'injuries') return many(AREAS, '', 'None');
-    if (q.id === 'sessionMinutes') return `${d.sessionMinutes} min`; if (q.id === 'weight') return d.weight ? `${d.weight} ${d.units}` : ''; if (q.id === 'restingHr') return d.restingHr ? `${d.restingHr} a minute` : '';
+    if (q.id === 'sessionMinutes') return `${d.sessionMinutes} min`; if (q.id === 'weight') return d.weight ? `${d.weight} kg` : ''; if (q.id === 'restingHr') return d.restingHr ? `${d.restingHr} a minute` : '';
     if (q.id === 'height') { const cm = stored(d).heightCm; return !cm ? '' : d.tall === 'cm' ? `${cm} cm` : `${inches(cm)[0]} ft ${inches(cm)[1]} in`; } return text(d[q.id]);
   };
 
@@ -86,18 +90,18 @@
   const units = (k, list) => `<div class="seg ob-unit">${list.map(([v, t]) => `<button class="${O.data[k] === v ? 'on' : ''}" data-action="ob-unit" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`;
   // the plan these answers lead to, drawn on the body
   const picture = () => { const d = O.data, p = Object.assign({}, Store.profile, stored(d), { settings: App.settings() }); const plan = App.buildPlan(p), day = plan.days[0], n = day.exercises.filter((x) => Engine.ex(x.exId).equipment !== 'cardio').length, min = Math.round(Engine.estimateMinutes(day.exercises, p.settings, p, Engine.pace(Store.sessions)) / 5) * 5; return `${App.planPicture(plan, d.experience, 206)}<p class="cap">${[WEEK[plan.split], O.q === 'daysPerWeek' ? rate(d.daysPerWeek) : `${n} exercises in ${h(day.name)}, about ${min} min.`].filter(Boolean).join('<br>')}</p>`; };
-  const rate = (n) => { const r = O.editing ? Engine.weeklyRate(Store.sessions) : null; return r == null ? '' : `You train about ${+r.toFixed(1)} times a week now${n - r >= 1.5 ? ', so fewer days would fit you better' : ''}.`; };
+  const rate = (n) => { const r = O.editing ? Engine.weeklyRate(Store.sessions) : null, off = Engine.planMismatch({ program: { daysPerWeek: n } }, Store.sessions); return r == null || (!off && n - r >= Engine.DEFAULTS.misfit.days) ? '' : `You train ${App.often(r)} a week now${off ? `, so ${off.better} days would fit you better` : ''}.`; }; // after a break it says nothing
   const body = (q) => {
     const d = O.data;
     if (q.kind === 'text') return `<input class="ob-text" id="ob-name" data-k="name" value="${h(d.name)}" maxlength="30" placeholder="Name" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="Your name">`;
     if (q.kind === 'grid') return `<div class="ob-grid" role="radiogroup">${q.list.map((n) => `<button class="${isOn(q, n) ? 'on' : ''}" data-action="ob-pick" data-v="${n}" role="radio" aria-checked="${isOn(q, n)}">${n}${q.unit ? `<small>${q.unit}</small>` : ''}</button>`).join('')}</div><div class="ob-body">${picture()}</div>`;
     if (q.kind !== 'number') return `<div class="ob-list" role="${q.kind === 'one' ? 'radiogroup' : 'group'}">${q.list.map((o) => option(q, o)).join('')}</div>`;
-    if (q.id === 'weight') return field('weight', d.units, { ph: d.units === 'lb' ? '150' : '68', dec: true, name: `Body weight in ${d.units}` }) + (O.editing ? '' : units('units', [['lb', 'Pounds'], ['kg', 'Kilograms']]));
+    if (q.id === 'weight') return field('weight', 'kg', { ph: '65', dec: true, name: 'Body weight in kg' }) + (O.editing ? '' : `<p class="cap ob-ask">Weights at your gym are marked in</p>${units('units', [['lb', 'Pounds'], ['kg', 'Kilograms']])}`);
     if (q.id === 'height') return (d.tall === 'cm' ? field('cm', 'cm', { ph: '175', name: 'Height in cm' }) : `<div class="g2">${field('ft', 'ft', { ph: '5', name: 'Feet' })}${field('inch', 'in', { ph: '9', dec: true, name: 'Inches' })}</div>`) + units('tall', [['ft', 'Feet and inches'], ['cm', 'Centimetres']]);
     return q.id === 'age' ? field('age', 'years', { ph: '20', name: 'Age in years' }) : field('restingHr', 'a minute', { ph: '60', name: 'Resting heart rate' });
   };
   const empty = (q) => q.free && (q.kind === 'many' ? !O.data[q.id].length : q.id === 'height' ? height(O.data) === null : !O.data[q.id].trim());
-  const nextLabel = (q) => (O.editing ? 'Done' : q === Q[Q.length - 1] ? 'Build my program' : empty(q) ? (q.kind === 'many' ? 'None, go on' : 'Skip') : 'Next');
+  const nextLabel = (q) => (O.editing ? 'Done' : q === Q[Q.length - 1] ? 'Build my plan' : empty(q) ? (q.kind === 'many' ? 'None, go on' : 'Skip') : 'Next');
   const question = (q) => { const i = Q.indexOf(q); return `<div class="hd">${O.editing || i ? `<button class="ib back" data-action="ob-back" aria-label="Back">${UI.icon('back')}</button>` : '<span class="ib bare"></span>'}${O.editing ? '<span class="sp"></span>' : `<div class="ob-dots" role="img" aria-label="Question ${i + 1} of ${Q.length}">${Q.map((_, k) => `<i class="${k === i ? 'now' : k < i ? 'on' : ''}"></i>`).join('')}</div><span class="ib bare"></span>`}</div>
     <div class="ob-q"><h1>${q.title}</h1><p id="ob-say" role="status">${q.text}</p>${body(q)}</div><div class="ob-foot"><button class="btn" data-action="ob-next">${nextLabel(q)}</button></div>`; };
 
@@ -106,8 +110,8 @@
     const ch = changes(), weight = newWeight(), any = weight != null || Object.keys(ch).length, build = rebuilds();
     const row = (q) => { const v = shown(q), was = q.id === 'weight' ? weight != null : (q.id === 'height' ? 'heightCm' : q.id) in ch; return `<button class="ob-row ${was ? 'new' : ''}" data-action="ob-open" data-q="${q.id}"><b>${q.name}</b><span>${h(v) || 'Not set'}</span>${UI.icon('chev')}</button>`; };
     return `<div class="hd"><button class="ib back" data-action="ob-back" aria-label="Back">${UI.icon('back')}</button><h1>Your profile</h1></div>
-      <div class="ob-all"><div class="lab">Your plan</div><div class="ob-card">${Q.filter((q) => q.plan).map(row).join('')}</div><p class="cap">${build && any ? 'Saving builds a new plan. Your workouts and notes stay.' : 'A change here builds a new plan.'}</p><div class="lab">About you</div><div class="ob-card">${Q.filter((q) => !q.plan).map(row).join('')}</div></div>
-      <div class="ob-foot"><button class="btn" data-action="ob-save">${build ? (any ? 'Save and build a new plan' : 'Build my program') : any ? 'Save' : 'Done'}</button></div>`;
+      <div class="ob-all"><div class="lab">Your plan</div><div class="ob-card">${Q.filter((q) => q.plan).map(row).join('')}</div><p class="cap">${build && any ? `Saving builds a new plan${(Store.profile || {}).program ? ' in place of the days you have now' : ''}. Your workouts and notes stay.` : 'A change here builds a new plan.'}</p><div class="lab">About you</div><div class="ob-card">${Q.filter((q) => !q.plan).map(row).join('')}</div></div>
+      <div class="ob-foot"><button class="btn" data-action="ob-save">${build ? (any ? 'Save and build a new plan' : 'Build my plan') : any ? 'Save' : 'Done'}</button></div>`;
   };
 
   // ---------- drawing ----------
@@ -122,11 +126,13 @@
   App.actions['ob-open'] = (b) => { O.top = window.scrollY; show(b.dataset.q, 'go'); focus(); };
   App.actions['ob-next'] = () => {
     if (performance.now() - O.at < 350) return; // the second half of a double tap must not skip a question
-    const i = Q.findIndex((x) => x.id === O.q), bad = problem(Q[i]); if (bad) { fail(bad); focus(); return; }
+    const i = Q.findIndex((x) => x.id === O.q), bad = problem(Q[i]) || doubt(Q[i]); if (bad) { fail(bad); focus(); return; }
     if (O.editing) { show(null, 'back'); return; } if (i === Q.length - 1) { save(); return; } show(Q[i + 1].id, 'go'); focus();
   };
   App.actions['ob-back'] = async () => {
-    if (O.q && O.editing) { if (problem(Q.find((x) => x.id === O.q))) O.data = JSON.parse(O.was); show(null, 'back'); return; } // his answer stays, marked in the list; only one that cannot be used is dropped
+    if (O.q && O.editing) { // his answer stays, marked in the list; only one that cannot be used is dropped
+      const q = Q.find((x) => x.id === O.q), unsure = problem(q) ? '' : doubt(q); if (unsure) { fail(unsure); focus(); return; } if (problem(q)) O.data = JSON.parse(O.was); show(null, 'back'); return;
+    }
     if (O.q) { const i = Q.findIndex((x) => x.id === O.q); if (i > 0) show(Q[i - 1].id, 'back'); return; }
     if ((newWeight() != null || Object.keys(changes()).length) && !(await UI.confirm('Leave without saving?', 'Your changes are not saved yet.', 'Leave', true, 'Keep editing'))) return; leave();
   };
@@ -139,7 +145,7 @@
   };
   App.actions['ob-unit'] = (b) => {
     const { k, v } = b.dataset, d = O.data; if (d[k] === v) return;
-    if (k === 'units') { const n = UI.num(d.weight); if (n != null) d.weight = text(+Engine.toUser(Engine.fromUser(n, d.units), v).toFixed(1)); d.units = v; d.tall = v === 'lb' ? 'ft' : 'cm'; }
+    if (k === 'units') { d.units = v; d.tall = v === 'lb' ? 'ft' : 'cm'; }
     else { const cm = stored(d).heightCm; if (cm > 0) { d.cm = text(cm); [d.ft, d.inch] = inches(cm).map(text); } d.tall = v; }
     draw(); focus();
   };
@@ -162,7 +168,7 @@
     }
     Store.profile = profile; const first = !O.editing; leave(); // the local copy has the program already, so the first screen can draw it
     if (first) setTimeout(Fig.preload, 1200); // app.js only does this when it starts with a program
-    if (first || !old.program) { UI.toast('Your program is ready'); return; }
+    if (first || !old.program) { UI.toast('Your plan is ready'); return; }
     if (!rebuilt) { if (Object.keys(a).length) UI.toast('Profile saved'); return; }
     const before = {}; Object.keys(a).forEach((k) => { if (k !== 'bodyweightKg') before[k] = old[k] == null ? null : old[k]; }); UI.toast('New plan ready', '', { label: 'Undo', run: () => { App.planChanged(); Store.profile = Object.assign({}, Store.profile, before); Store.saveProfile(before); App.refresh(); } });
   };

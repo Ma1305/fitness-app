@@ -73,14 +73,14 @@ export const anchor = (st, to) => (Array.isArray(to) ? to : to === 'bar' ? st.ba
 const cable = (g) => {
   const [px, , pz] = g.p || [0, 0, -1]; const h = g.height || 2.05, top = g.top || 2.2; const f = (g.face || 0) * Math.PI / 180; const F = [Math.sin(f), 0, Math.cos(f)], S = [Math.cos(f), 0, -Math.sin(f)]; const o = group(); const w = (a, b, c) => add(add([px, b, pz], mul(S, a)), mul(F, c));
   if (!g.bare) { for (const s of [-1, 1]) o.add(beam(w(s * 0.13, 0, 0), w(s * 0.13, top, 0), 0.05)); o.add(beam(w(-0.155, top, 0), w(0.155, top, 0), 0.05), beam(w(-0.28, 0.025, 0.02), w(0.28, 0.025, 0.02), 0.05), beam(w(0, 0.025, -0.25), w(0, 0.025, 0.3), 0.05)); for (let i = 0; i < 9; i++) { const c = pad(w(0, 0.12 + i * 0.052, -0.005), [0.17, 0.045, 0.075], [0, g.face || 0, 0], MAT.plate); o.add(c); } o.add(tube(w(-0.055, 0.1, -0.005), w(-0.055, top, -0.005), 0.008, MAT.chrome), tube(w(0.055, 0.1, -0.005), w(0.055, top, -0.005), 0.008, MAT.chrome)); }
-  const pul = w(0, h, 0.085); o.add(disc(pul, S, 0.042, 0.022, MAT.light), beam(w(0, h, 0), pul, 0.03)); const l = line(0.0035); const l2 = line(0.0035); o.add(l); const end = group(); o.add(end); const kind = g.attach || 'handle'; let extra = [];
+  const pul = w(0, h, 0.085); o.add(disc(pul, S, 0.042, 0.022, MAT.light), beam(w(0, h, 0), pul, 0.03)); const l = line(0.0035); o.add(l); const end = group(); o.add(end); const kind = g.attach || 'handle'; let extra = [];
   if (kind === 'rope') { extra = [line(0.013, MAT.rubber), line(0.013, MAT.rubber)]; o.add(...extra, ball([0, 0, 0], 0.02, MAT.chrome)); }
   else if (kind === 'bar') end.add(tube([-(g.w || 0.26), 0, 0], [g.w || 0.26, 0, 0], 0.0145, MAT.chrome));
   else if (kind === 'lat') { const q = g.w || 0.5; end.add(path([[-q - 0.10, -0.085, 0], [-q + 0.06, 0, 0], [q - 0.06, 0, 0], [q + 0.10, -0.085, 0]], 0.0145, MAT.chrome)); }
   else if (kind === 'v') { end.add(tube([-0.055, 0, -0.05], [-0.055, 0, 0.06], 0.0145, MAT.chrome), tube([0.055, 0, -0.05], [0.055, 0, 0.06], 0.0145, MAT.chrome), tube([-0.055, 0, -0.05], [0, 0, -0.12], 0.009, MAT.chrome), tube([0.055, 0, -0.05], [0, 0, -0.12], 0.009, MAT.chrome)); }
   else if (kind === 'handle') { end.add(tube([-0.055, 0, 0], [0.055, 0, 0], 0.0155, MAT.grip), tube([-0.058, 0, 0], [0, 0, -0.10], 0.005, MAT.chrome), tube([0.058, 0, 0], [0, 0, -0.10], 0.005, MAT.chrome)); }
   else if (kind === 'cuff') { const c = mesh(new T.TorusGeometry(0.052, 0.013, 10, 28), MAT.rubber); c.rotation.x = Math.PI / 2; end.add(c); }
-  void l2; const knot = extra.length ? o.children[o.children.length - 1] : null;
+  const knot = extra.length ? o.children[o.children.length - 1] : null;
   return { obj: o, update: (st) => {
     const target = anchor(st, g.to || 'hands'); const dir = norm(sub(target, pul)); let stop = target;
     if (extra.length) { const c = add(target, mul(dir, -(g.ropeLength || 0.16))); stop = c; knot.position.copy(V(c)); ['L', 'R'].forEach((s, i) => { const a = st.side[s]; const tip = add(a.gripW, mul(a.thumbW, a.gripW[1] > c[1] ? 0.06 : -0.06)); extra[i].userData.set(c, tip); }); }

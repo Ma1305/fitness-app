@@ -12,7 +12,6 @@
 
   // No validated per-sport residual-fatigue curve exists; the constants are a weak-evidence heuristic in Engine.DEFAULTS.sportFatigue.
   const MODEL = Object.assign({ loadFactor: Engine.DEFAULTS.sleepLoadFactor }, Engine.DEFAULTS.sportFatigue);
-  A.MODEL = MODEL;
   const endMs = (s) => { const t = Date.parse(s.endedAt || ''); return isNaN(t) ? Engine.parse(s.date).getTime() + 12 * 36e5 : t; };
   const refMs = (date) => (date === Engine.today() ? Date.now() : Engine.parse(date).getTime() + 12 * 36e5);
   const effort = (a, variant) => (a.rpe != null ? Math.min(MODEL.effortClamp[1], Math.max(MODEL.effortClamp[0], a.rpe / MODEL.rpeFull)) : MODEL.effortByIntensity[a.intensity || Engine.metsIntensity(variant.mets)] || MODEL.effortByIntensity.moderate);
@@ -38,6 +37,7 @@
     return { residual: res, top };
   };
   A.residual = (sessions, date) => A.residualDetail(sessions, date).residual;
+  Engine.sportTired = A.residual;
 
   const sportName = (s) => s.dayName || (A.find(s.activity.id) || {}).name || 'Activity';
   const whenText = (s, date) => { const d = Math.round((Engine.parse(date) - Engine.parse(s.date)) / 864e5); return d <= 0 ? 'earlier today' : d === 1 ? 'yesterday' : `${d} days ago`; };
@@ -95,10 +95,6 @@
   const NO_EFFORT = 'Skip it if you are not sure.';
   const effortOf = (rpe) => (rpe == null ? null : EFFORT[rpe < 5 ? 0 : rpe < 7 ? 1 : rpe < 9 ? 2 : 3]);
   A.effortWord = (rpe) => { const e = effortOf(rpe); return e ? e[1] : ''; };
-  A.describe = (s) => {
-    const a = (s && s.activity) || {}; const act = A.find(a.id); const v = act ? A.variant(act, a.variantId) : null;
-    return [v && act.variants.length > 1 && act.id !== 'other' ? kind(v) : '', a.minutes ? `${a.minutes} min` : '', a.rpe != null ? A.effortWord(a.rpe).toLowerCase() : '', a.kcal ? `about ${a.kcal} kcal` : '', s && s.approx ? 'from memory' : ''].filter(Boolean).join(' · ');
-  };
   const kind = (v) => ({ casual: 'Casual', social: 'Social', competitive: 'Competitive', match: 'Match', hitting: 'Hitting', doubles: 'Doubles', singles: 'Singles' }[v.id] || v.label.replace(/ \(.*\)$/, ''));
 
   // ---------- what was played before ----------
@@ -112,37 +108,49 @@
     const past = recent().slice(0, 6), last = past[0]; const row = (id, name, sub, extra) => `<button class="li" data-action="act-open" data-act="${h(id)}" ${extra || ''}><span class="tile">${icon(id)}</span><span class="sp"><b class="clip">${h(name)}</b>${sub ? `<span class="cap">${h(sub)}</span>` : ''}</span>${UI.icon('chev')}</button>`;
     const fresh = list().filter((a) => a.id === 'other' || !past.some((s) => s.activity.id === a.id)); const again = (d, t) => `<button class="btn sm ${d ? 'q' : ''}" data-action="act-again" data-id="${h(last.id)}" data-d="${d}">${t}</button>`;
     UI.sheet(`<h2>Log a sport</h2>${last ? `<div class="card ac-last"><button class="row" data-action="act-open" data-act="${h(last.activity.id)}" data-id="${h(last.id)}"><span class="tile">${icon(last.activity.id)}</span><span class="sp"><span class="cap">Same as last time</span><b class="t-row">${h(sportName(last))}</b><span class="cap">${h(about(last))}</span></span><span class="t-accent t-row">Change</span></button><div class="g2">${again(0, 'Log today')}${again(1, 'Yesterday')}</div></div>` : ''}
-      <div class="list">${past.slice(1).map((s) => row(s.activity.id, sportName(s), `Last: ${about(s)}, ${UI.ago(s.date)}`, `data-id="${h(s.id)}"`)).join('')}${fresh.map((a) => row(a.id, a.id === 'other' ? 'Another sport' : a.name, a.id === 'other' ? 'Type what it was' : '')).join('')}</div>`); UI.changed();
+      <div class="list">${past.slice(1).map((s) => row(s.activity.id, sportName(s), `Last: ${about(s)}, ${UI.ago(s.date)}`, `data-id="${h(s.id)}"`)).join('')}${fresh.map((a) => row(a.id, a.id === 'other' ? 'Another sport' : a.name, a.id === 'other' ? 'Type what it was' : '')).join('')}</div>`, () => { const x = held; held = null; if (x) lost(x); }); UI.changed();
   };
 
   // ---------- logging sheet ----------
-  const S = (A.form = { actId: null, variantId: null, minutes: '', rpe: null, name: '', notes: '', timed: false }); // timed: he set the date or the start himself
+  // timed: he set the date or the start himself; src: the entry the form was filled from, base: its answers, own: what he had set before the form was drawn again; done: logged, or left on purpose
+  const S = (A.form = { actId: null, variantId: null, minutes: '', rpe: null, name: '', notes: '', timed: false, src: null, base: null, own: {}, done: true });
   const MINUTES = [30, 45, 60, 90, 120];
   const minutes = () => { const n = UI.num(S.minutes); return n > 0 && n <= 900 ? Math.round(n) : 0; };
   // a sport without a type of its own: the effort stands in for it
   const variantId = () => (S.actId === 'other' ? (S.rpe == null ? 'moderate' : S.rpe < 5 ? 'light' : S.rpe < 7 ? 'moderate' : 'vigorous') : S.variantId);
+  // no game ends later than now
+  const inTime = (when, min) => { const last = Date.now() - min * 6e4; if (!when || !when.backdated || Date.parse(when.startedAt) <= last) return when; const t = new Date(last); return Object.assign({}, when, { date: Engine.ymd(t), startedAt: t.toISOString() }); };
   const estimate = () => {
-    const v = A.variant(A.find(S.actId), variantId()), min = minutes(); if (!min) return 'Counts toward your weekly cardio.';
+    const v = A.variant(A.find(S.actId), variantId()), min = minutes(), date = inTime(App.readWhen('act-when'), min).date, monday = Engine.weekStart(new Date()), past = date >= monday ? '' : date >= Engine.addDays(monday, -7) ? 'last week' : 'that week'; if (!min) return past ? `Counts toward the cardio of ${past}.` : 'Counts toward your weekly cardio.';
     const kg = App.bodyweightKg(), kcal = Engine.cardioKcal({ mets: v.mets, minutes: min, weightKg: kg }), level = Engine.metsIntensity(v.mets), goal = Engine.DEFAULTS.cardioWeeklyMinutes, counts = level === 'vigorous' ? min * 2 : min;
-    return [kcal ? `About ${kcal} kcal.` : 'Add your body weight to see calories.', level === 'light' ? 'Too light to count as cardio.' : counts >= goal ? 'That is your cardio for the week.' : `Counts as ${counts} of your ${goal} cardio minutes.`].join(' ');
+    return [kcal ? `About ${kcal} kcal.` : 'Add your body weight to see calories.', level === 'light' ? 'Too light to count as cardio.' : past ? `Counts as ${counts} cardio minutes for ${past}.` : counts >= goal ? 'That is your cardio for the week.' : `Counts as ${counts} of your ${goal} cardio minutes.`].join(' ');
   };
-  const openForm = (actId, src) => {
-    const act = A.find(actId); if (!act) return; const a = src && src.activity;
-    Object.assign(S, { actId: act.id, variantId: a && act.variants.some((v) => v.id === a.variantId) ? a.variantId : act.variants[0].id, minutes: a && a.minutes ? String(a.minutes) : '', rpe: a && a.rpe != null ? a.rpe : null, name: src && act.id === 'other' ? sportName(src).replace(/^Other sport$/, '') : '', notes: '', timed: false });
+  // ---------- answers that must not get lost ----------
+  const whenSet = () => { const root = UI.el('act-when'), earlier = !!root && UI.q('[data-when-mode] .on', root).dataset.v === 'earlier', val = (k) => (earlier && S.timed ? UI.q(`[data-when="${k}"]`, root).value : ''); return { earlier, date: val('date'), time: val('time') }; };
+  // what he set himself, null when that is nothing: it comes back when the sheet was closed by mistake, and goes along when he picks another sport
+  const given = () => { const now = { variantId: S.variantId, minutes: S.minutes, rpe: S.rpe, name: S.name.trim(), notes: S.notes.trim(), when: whenSet() }, own = {}; for (const k in now) if (k in S.own || JSON.stringify(now[k]) !== JSON.stringify(S.base[k])) own[k] = now[k]; return Object.keys(own).length ? { actId: S.actId, src: S.src, own } : null; };
+  const lost = (x) => UI.toast('Not logged', '', { label: 'Go back', run: () => openForm(x.actId, x.src, x.own) });
+  let held = null; // the answers while he picks another sport
+
+  const openForm = (actId, src, mine) => {
+    const act = A.find(actId); if (!act) return; const a = src && src.activity, has = (id) => act.variants.some((v) => v.id === id); S.done = true;
+    const base = { variantId: a && has(a.variantId) ? a.variantId : act.variants[0].id, minutes: a && a.minutes ? String(a.minutes) : '', rpe: a && a.rpe != null ? a.rpe : null, name: src && act.id === 'other' ? sportName(src).replace(/^Other sport$/, '') : '', notes: '', when: { earlier: false, date: '', time: '' } };
+    const now = Object.assign({}, base, mine); if (!has(now.variantId)) now.variantId = base.variantId; if (act.id !== 'other') now.name = ''; const { when } = now; delete now.when; Object.assign(S, now, { actId: act.id, src: src || null, base, own: mine || {}, timed: !!when.date });
     const other = act.id === 'other', on = (x) => (x ? 'on' : ''), own = S.minutes && !MINUTES.includes(+S.minutes), eff = effortOf(S.rpe);
     UI.sheet(`<div class="sheet-scroll"><div class="row between ac-head"><h2>${h(other ? S.name || 'Another sport' : act.name)}</h2><button class="link" data-action="activity-start">Change</button></div>
       ${other ? `<div class="field"><label for="act-name">What was it?</label><input class="input" id="act-name" value="${h(S.name)}" maxlength="40" placeholder="Volleyball" autocapitalize="sentences" autocomplete="off" enterkeyhint="done"></div>` : ''}
       ${act.variants.length > 1 && !other ? `<div class="field"><span class="label">What kind?</span><div class="seg mo-glide" data-pick="variantId" style="--n:${act.variants.length};--i:${act.variants.findIndex((v) => v.id === S.variantId)}">${act.variants.map((v) => `<button class="${on(v.id === S.variantId)}" data-v="${h(v.id)}">${h(kind(v))}</button>`).join('')}</div></div>` : ''}
       <div class="field"><span class="label">How many minutes?</span><div class="ac-min" data-pick="minutes">${MINUTES.map((n) => `<button class="${on(+S.minutes === n)}" data-v="${n}">${n}</button>`).join('')}<input class="${on(own)}" id="act-min" inputmode="numeric" maxlength="3" value="${own ? h(S.minutes) : ''}" placeholder="Other" autocomplete="off" enterkeyhint="done" aria-label="Another number of minutes"></div></div>
       <div class="field"><span class="label">How hard was it?</span><div class="seg mo-glide ${eff ? '' : 'none'}" data-pick="rpe" style="--n:4;--i:${Math.max(0, EFFORT.indexOf(eff))}">${EFFORT.map((e) => `<button class="${on(e === eff)}" data-v="${e[0]}">${e[1]}</button>`).join('')}</div><div class="help" id="act-feel">${eff ? eff[2] : NO_EFFORT}</div></div>
-      ${App.whenFields('act-when', { askDuration: false, minutes: +S.minutes || 60 })}
-      <div class="field"><label for="act-notes">Note</label><textarea class="input ac-note" id="act-notes" rows="1" maxlength="500" placeholder="Who with, how it went"></textarea></div></div>
-      <div class="foot"><p class="cap" id="act-est">${h(estimate())}</p><button class="btn" data-action="activity-save">Save</button></div>`, null, { cls: 'ac pin', label: `Log ${act.name}` });
-    App.bindWhen('act-when'); UI.changed();
+      ${App.whenFields('act-when', { askDuration: false, minutes: +S.minutes || 60, earlier: when.earlier })}
+      <div class="field"><label for="act-notes">Note</label><textarea class="input ac-note" id="act-notes" rows="1" maxlength="500" placeholder="Who with, how it went">${h(S.notes)}</textarea></div></div>
+      <div class="foot"><p class="cap" id="act-est"></p><button class="btn" data-action="activity-save">Save</button></div>`, () => { if (S.done) return; S.done = true; const x = given(); if (x) lost(x); }, { cls: 'ac pin', label: `Log ${act.name}` });
+    if (when.date) ['date', 'time'].forEach((k) => { UI.q(`#act-when [data-when="${k}"]`).value = when[k]; }); S.done = false; App.bindWhen('act-when', refresh); refresh(); grow(UI.el('act-notes')); UI.changed();
   };
   // until he picks a time himself, Earlier means "it ended just now", so the start moves with the minutes
   const follow = () => { const root = UI.el('act-when'), min = minutes(); if (!root || !min || S.timed) return; const t = new Date(Date.now() - min * 6e4), two = (n) => String(n).padStart(2, '0'); t.setMinutes(Math.floor(t.getMinutes() / 5) * 5); UI.q('[data-when="date"]', root).value = Engine.ymd(t); UI.q('[data-when="time"]', root).value = `${two(t.getHours())}:${two(t.getMinutes())}`; };
-  const refresh = () => { const el = UI.el('act-est'); if (el) el.textContent = estimate(); follow(); };
+  const refresh = () => { follow(); const el = UI.el('act-est'); if (el) el.textContent = estimate(); };
+  const grow = (el) => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; };
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('.ac [data-pick] button'); if (!b) return; const box = b.parentNode, k = box.dataset.pick; UI.haptic();
     S[k] = k !== 'rpe' ? b.dataset.v : b.classList.contains('on') ? null : +b.dataset.v; // a second tap takes the effort back
@@ -152,8 +160,8 @@
     refresh();
   });
   document.addEventListener('input', (e) => {
-    const id = e.target.id; if (id === 'act-name') S.name = e.target.value; else if (e.target.closest('#act-when')) S.timed = true;
-    else if (id === 'act-notes') { const box = e.target.closest('.sheet-scroll'); S.notes = e.target.value; e.target.style.height = 'auto'; e.target.style.height = `${e.target.scrollHeight}px`; box.scrollTop += Math.max(0, e.target.getBoundingClientRect().bottom + 12 - box.getBoundingClientRect().bottom); } // a long note keeps its last line in view
+    const id = e.target.id; if (id === 'act-name') S.name = e.target.value; else if (e.target.closest('#act-when')) { S.timed = true; refresh(); }
+    else if (id === 'act-notes') { const box = e.target.closest('.sheet-scroll'); S.notes = e.target.value; grow(e.target); box.scrollTop += Math.max(0, e.target.getBoundingClientRect().bottom + 12 - box.getBoundingClientRect().bottom); } // a long note keeps its last line in view
     else if (id === 'act-min') { S.minutes = e.target.value.trim(); e.target.classList.toggle('on', !!S.minutes); UI.qa('.ac-min button').forEach((x) => x.classList.remove('on')); refresh(); }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && ['act-name', 'act-min'].includes(e.target.id)) e.target.blur(); });
@@ -177,16 +185,16 @@
     };
   };
   const save = (o) => {
-    const last = Date.now() - o.minutes * 6e4; if (o.when && o.when.backdated && Date.parse(o.when.startedAt) > last) { const t = new Date(last); o.when = Object.assign({}, o.when, { date: Engine.ymd(t), startedAt: t.toISOString() }); } // no game ends later than now
-    const s = A.buildSession(Object.assign({ id: Store.newId(), bodyweightKg: App.bodyweightKg(), units: App.units() }, o)); Store.saveSession(s); UI.closeSheet(); UI.haptic(true);
+    S.done = true; held = null; const s = A.buildSession(Object.assign({ id: Store.newId(), bodyweightKg: App.bodyweightKg(), units: App.units() }, o, { when: inTime(o.when, o.minutes) })); Store.saveSession(s); UI.closeSheet(); UI.haptic(true);
     const n = Engine.daysBetween(s.date, Engine.today()); UI.toast(`${s.dayName} logged${n ? ` for ${n === 1 ? 'yesterday' : UI.fmtDate(s.date)}` : ''}`, '', { label: 'Undo', run: () => Store.deleteSession(s.id) });
   };
 
   App.actions['activity-start'] = (b) => {
     if (!list().length) { UI.toast('No sports loaded'); return; }
+    held = b && b.closest && b.closest('.sheet.ac') ? given() : null; S.done = true; // "Change" in the form
     const id = b && b.dataset && b.dataset.act; if (id && A.find(id)) { openForm(id, recent().find((s) => s.activity.id === id)); return; } picker();
   };
-  App.actions['act-open'] = (b) => openForm(b.dataset.act, b.dataset.id ? Store.sessions.find((s) => s.id === b.dataset.id) : null);
+  App.actions['act-open'] = (b) => { const x = held; held = null; openForm(b.dataset.act, b.dataset.id ? Store.sessions.find((s) => s.id === b.dataset.id) : null, x && x.own); };
   App.actions['act-again'] = (b) => {
     const src = Store.sessions.find((s) => s.id === b.dataset.id); if (!src) return; const a = src.activity; let when = null;
     if (+b.dataset.d) { const t = new Date(src.startedAt), d = Engine.parse(Engine.addDays(Engine.today(), -b.dataset.d)); d.setHours(t.getHours() || 18, t.getMinutes() || 0, 0, 0); when = { backdated: true, date: Engine.ymd(d), startedAt: d.toISOString(), endedAt: null }; } // yesterday: at the same time of day as last time

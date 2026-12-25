@@ -1,6 +1,6 @@
 /* Turns a pose description into bone transforms. Hands and feet are placed by inverse kinematics, so feet stay planted and hands stay on the bar.
    Metres; +y up, the figure faces +z at rest, +x is its left. */
-import { add, sub, mul, dot, cross, len, norm, mix, clamp, smooth, perp, ID, qmul, qinv, qrot, axis, X, Y, Z, qslerp, qfrom, qframe, twistOf } from './math.js';
+import { add, sub, mul, dot, cross, len, norm, clamp, smooth, perp, ID, qmul, qinv, qrot, axis, X, Y, Z, qslerp, qfrom, qframe, twistOf } from './math.js';
 
 const SPINE = ['spine05', 'spine04', 'spine03', 'spine02', 'spine01'], NECK = ['neck01', 'neck02', 'neck03', 'head'];
 const FLEX = [0.14, 0.34, 0.56, 0.80, 1], TWIST = [0.06, 0.18, 0.38, 0.72, 1];
@@ -41,7 +41,7 @@ export class Rig {
   frame(name) { const m = { chest: 'spine01', hips: 'hips', head: 'head', back: 'spine02' }[name]; const o = { chest: [0, 1.36, 0.02], back: [0, 1.36, -0.12], hips: this.hipMid, head: [0, 1.68, 0.05] }[name]; return { R: this.R[m], P: this.carry(m, o) }; }
 
   solve(pose) {
-    const J = this.J; const out = (this.info = { miss: {}, joints: {} });
+    const J = this.J; this.info = { miss: {}, joints: {} };
     const [pitch, yaw, roll] = pose.rot || [0, 0, 0]; const Rh = qmul(qmul(Y(yaw), X(pitch)), Z(-roll));
     this.set('hips', Rh, add(pose.hips || this.hipMid, qrot(Rh, sub(J.hips, this.hipMid))));
     const [sf, ss, st] = pose.spine || [0, 0, 0]; let parent = 'hips';
